@@ -80,3 +80,35 @@ export function formatDate(date: string | null | undefined): string {
 export function formatDateTime(iso: string | null | undefined): string {
     return iso ? new Date(iso).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
 }
+
+/** One commission ledger line (D9, A6, dashboard). */
+export interface CommissionLine {
+    id: number;
+    memberId: number;
+    memberName: string | null;
+    kind: 'books' | 'clothing' | 'skipped' | 'reversal' | 'fee';
+    source: 'books_order' | 'shopify_order' | 'fee_schedule' | null;
+    sourceRef: string | null;
+    buyer: { id: number; name: string } | null;
+    level: number | null;
+    depth: number | null;
+    bucket: 'L1' | 'L2_5' | null;
+    rule: string;
+    ruleCode: string;
+    grossCents: number;
+    netCents: number;
+    planVersion: string;
+    earnedAt: string;
+    releaseAt: string;
+    held: boolean;
+    reverses: number | null;
+}
+
+export interface DeflationMeter {
+    grossCents: number;
+    netCents: number;
+    bracket: number;
+    ratePercent: string;
+    bracketCents: number;
+    nextBoundaryCents: number;
+}

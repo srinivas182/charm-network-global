@@ -1,3 +1,5 @@
+import CommissionLineRow from '@/components/cng/commission-line';
+import DeflationMeterBar from '@/components/cng/deflation-meter';
 import StatusBadge from '@/components/cng/status-badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -5,7 +7,7 @@ import AppLayout from '@/layouts/app-layout';
 import { formatCents } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem, type MemberStatus, type SharedData } from '@/types';
-import { formatDate, type MemberStatusInfo } from '@/types/commerce';
+import { type CommissionLine, type DeflationMeter, formatDate, formatDateTime, type MemberStatusInfo } from '@/types/commerce';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { AlertTriangle, Copy, Network } from 'lucide-react';
 import { useState } from 'react';
@@ -15,6 +17,13 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' 
 interface Props {
     me: MemberStatusInfo;
     team: Record<number, Partial<Record<MemberStatus, number>>>;
+    money: {
+        availableCents: number;
+        heldCents: number;
+        nextRelease: { at: string; cents: number } | null;
+        deflation: DeflationMeter;
+        recent: CommissionLine[];
+    };
 }
 
 function Stat({ label, value, hint, tone }: { label: string; value: string; hint?: React.ReactNode; tone?: 'good' | 'warn' }) {
@@ -30,7 +39,7 @@ function Stat({ label, value, hint, tone }: { label: string; value: string; hint
 }
 
 /** D3 · Dashboard (active) and D4 · Dashboard (dormant). */
-export default function Dashboard({ me, team }: Props) {
+export default function Dashboard({ me, team, money }: Props) {
     const { auth } = usePage<SharedData>().props;
     const [copied, setCopied] = useState(false);
     const cycle = me.cycle;
@@ -130,6 +139,38 @@ export default function Dashboard({ me, team }: Props) {
                     />
                 </div>
 
+                <div className="grid gap-4 sm:grid-cols-3">
+                    <Stat
+                        label="Withdrawable now"
+                        value={formatCents(money.availableCents)}
+                        tone={money.availableCents < 0 ? 'warn' : 'good'}
+                        hint={
+                            <Link href="/wallet" className="underline">
+                                Open wallet
+                            </Link>
+                        }
+                    />
+                    <Stat
+                        label="In the 13-day hold"
+                        value={formatCents(money.heldCents)}
+                        hint={
+                            money.nextRelease
+                                ? `Next: ${formatCents(money.nextRelease.cents)} on ${formatDateTime(money.nextRelease.at)}`
+                                : 'Nothing on hold'
+                        }
+                    />
+                    <Card>
+                        <CardHeader className="pb-2">
+                            <CardDescription className="text-xs font-semibold tracking-wide uppercase">
+                                Deflation this cycle (Levels 2–5)
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <DeflationMeterBar meter={money.deflation} />
+                        </CardContent>
+                    </Card>
+                </div>
+
                 <div className="grid gap-4 lg:grid-cols-2">
                     <Card>
                         <CardHeader className="flex-row items-center justify-between">
@@ -189,8 +230,17 @@ export default function Dashboard({ me, team }: Props) {
                                 <Link href="/shop">Share the clothing collection</Link>
                             </Button>
                         </CardContent>
-                        <CardContent className="text-muted-foreground border-t pt-4 text-sm">
-                            Withdrawable earnings, the 13-day hold and recent commissions appear here when the commission engine goes live next week.
+                        <CardContent className="border-t pt-4">
+                            <p className="mb-1 text-sm font-semibold">Recent commissions</p>
+                            {money.recent.length === 0 ? (
+                                <p className="text-muted-foreground text-sm">None yet — share your link to start earning.</p>
+                            ) : (
+                                <ul className="divide-y">
+                                    {money.recent.map((line) => (
+                                        <CommissionLineRow key={line.id} line={line} />
+                                    ))}
+                                </ul>
+                            )}
                         </CardContent>
                     </Card>
                 </div>

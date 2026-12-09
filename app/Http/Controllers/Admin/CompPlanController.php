@@ -47,6 +47,8 @@ final class CompPlanController
             'forfeited_downline' => ['required', Rule::in(CompPlan::RECIPIENTS)],
             'books_unqualified_upline' => ['required', Rule::in(['roll_up', 'company'])],
             'clothing_unqualified_upline' => ['required', Rule::in(['roll_up', 'company'])],
+            'clothing_mid_cycle_method' => ['required', Rule::in(CompPlan::MID_CYCLE_METHODS)],
+            'restart_purchase_pays' => ['required', 'boolean'],
             'autoship_retry_days' => ['required', 'array', 'min:1', 'max:4'],
             'autoship_retry_days.*' => ['integer', 'min:1', 'max:20'],
             'autoship_reminder_days' => ['required', 'integer', 'min:1', 'max:14'],
@@ -68,6 +70,7 @@ final class CompPlanController
         rsort($rules['restart_reminder_days']);
         $rules['autoship_reminder_days'] = (int) $rules['autoship_reminder_days'];
         $rules['shopify_manual_assign_days'] = (int) $rules['shopify_manual_assign_days'];
+        $rules['restart_purchase_pays'] = (bool) $rules['restart_purchase_pays'];
 
         try {
             $version = $amender->amend($rules, $effective, (string) $data['reason'], $user);

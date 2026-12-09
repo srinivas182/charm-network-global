@@ -24,6 +24,7 @@ final class BooksOrders
             return;
         }
 
+        $restart = $order->member->isDormant();
         $this->cycles->recordBooksPurchase($order->member, $order);
 
         Fulfilment::query()->firstOrCreate(['order_id' => $order->id]);
@@ -31,6 +32,6 @@ final class BooksOrders
         CommitOrderTax::dispatch($order->id)->afterCommit();
         SendOrderToPrinter::dispatch($order->id)->afterCommit();
 
-        BooksOrderPaid::dispatch($order);
+        BooksOrderPaid::dispatch($order, $restart);
     }
 }

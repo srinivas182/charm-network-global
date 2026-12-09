@@ -63,6 +63,12 @@ class DatabaseSeeder extends Seeder
         foreach (range(1, 4) as $i) {
             $child = $registrar->register(User::factory()->create(['name' => "Team Member {$i}"]), $first);
             $buy($child);
+            $child->refresh();
+            $childMethod = $child->defaultPaymentMethod();
+            if ($childMethod !== null && $child->openCycle() !== null) {
+                app(Autoship::class)->start($child, Address::fromArray(self::ADDRESS + ['name' => "Team Member {$i}"]), $childMethod, $child->openCycle()->ends_on);
+                app(ShopifyOrderSync::class)->apply(['id' => 9200 + $i, 'name' => '#12'.$i, 'email' => $child->user->email, 'financial_status' => 'paid', 'created_at' => now()->toIso8601String(), 'current_subtotal_price' => (string) (150 * $i).'.00']);
+            }
             $registrar->register(User::factory()->create(['name' => "Level 2 Member {$i}"]), $child);
         }
 

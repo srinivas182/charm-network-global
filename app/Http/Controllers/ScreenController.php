@@ -16,8 +16,6 @@ final class ScreenController
 {
     /** @var array<string, array{route: string, code: string, title: string, purpose: string, week: int}> */
     public const MEMBER_SCREENS = [
-        'wallet' => ['route' => 'wallet', 'code' => 'D8', 'title' => 'Wallet & payouts', 'purpose' => 'What you can withdraw now, what is on hold and when it releases, and your Paymenture link.', 'week' => 3],
-        'commissions' => ['route' => 'commissions', 'code' => 'D9', 'title' => 'Commission history', 'purpose' => 'Every commission explained: who bought, which level, and the rule that set the amount.', 'week' => 3],
         'retail-log' => ['route' => 'retail-log', 'code' => 'D10', 'title' => 'Retail sales log', 'purpose' => 'Record sales to outside customers and track your monthly retail percentage.', 'week' => 4],
         'kyc-tax' => ['route' => 'kyc-tax', 'code' => 'D11', 'title' => 'KYC & tax forms', 'purpose' => "Upload your driver's licence, sign your W-9 or W-8BEN, and download your 1099-NEC.", 'week' => 4],
         'security' => ['route' => 'security', 'code' => 'D13', 'title' => 'Security & privacy', 'purpose' => 'Sign-in safety, active sessions, message settings and your data requests.', 'week' => 1],
@@ -26,8 +24,6 @@ final class ScreenController
 
     /** @var array<string, array{route: string, capability: string, code: string, title: string, purpose: string, week: int}> */
     public const ADMIN_SCREENS = [
-        '' => ['route' => 'overview', 'capability' => 'dashboard.view', 'code' => 'A1', 'title' => 'Overview', 'purpose' => 'Daily health, payouts due in the next 14 days, and the work list.', 'week' => 3],
-        'ledger' => ['route' => 'ledger', 'capability' => 'ledger.view', 'code' => 'A6', 'title' => 'Commission ledger', 'purpose' => 'Every credit and reversal with the exact rule that produced it.', 'week' => 3],
         'payouts' => ['route' => 'payouts', 'capability' => 'payouts.manage', 'code' => 'A7', 'title' => 'Escrow & payouts', 'purpose' => 'The 13-day hold, daily releases, Paymenture funding and blocked payouts.', 'week' => 4],
         'refunds' => ['route' => 'refunds', 'capability' => 'orders.refund', 'code' => 'A8', 'title' => 'Refunds & clawbacks', 'purpose' => 'Refunds, chargebacks, 3-day cancellations and negative balances.', 'week' => 4],
         'overrides' => ['route' => 'overrides', 'capability' => 'overrides.set', 'code' => 'A9', 'title' => 'Member overrides', 'purpose' => 'Controlled exceptions to the standard rules, each with a reason.', 'week' => 4],

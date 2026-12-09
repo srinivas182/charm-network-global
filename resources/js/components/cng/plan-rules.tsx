@@ -13,6 +13,8 @@ export interface PlanRules {
     forfeited_downline: 'roll_up' | 'company' | 'root';
     books_unqualified_upline: 'roll_up' | 'company';
     clothing_unqualified_upline: 'roll_up' | 'company';
+    clothing_mid_cycle_method: 'difference' | 'full' | 'standalone';
+    restart_purchase_pays: boolean;
     autoship_retry_days: number[];
     autoship_reminder_days: number;
     restart_reminder_days: number[];
@@ -30,6 +32,16 @@ const recipients = {
     company: { title: 'CNG keeps it', note: 'Nobody receives that level’s commission.' },
     root: { title: 'Treat the downline as under root 3333', note: 'Company-owned, and the downline loses their visible upline.' },
 } as const;
+
+const midCycle = [
+    [
+        'difference',
+        'A · Paying the difference to the new rank',
+        '$700 (CP7) then $640 more → $70 then $263.33; the cycle total is the CP13 amount, $333.33.',
+    ],
+    ['full', 'B · The full new-rank amount again', '$70 then $333.33; the cycle total is $403.33.'],
+    ['standalone', 'C · Pricing each purchase on its own', '$70 then $60 (the $640 alone is CP6); the cycle total is $130.'],
+] as const;
 
 const days = (s: string) =>
     s
@@ -81,6 +93,8 @@ export function PlanRulesCard({ rules, canChange }: { rules: PlanRules; canChang
                 forfeited_downline: form.forfeited_downline,
                 books_unqualified_upline: form.books_unqualified_upline,
                 clothing_unqualified_upline: form.clothing_unqualified_upline,
+                clothing_mid_cycle_method: form.clothing_mid_cycle_method,
+                restart_purchase_pays: form.restart_purchase_pays,
                 autoship_retry_days: days(form.retry),
                 autoship_reminder_days: form.autoship_reminder_days,
                 restart_reminder_days: days(form.reminders),
@@ -136,6 +150,59 @@ export function PlanRulesCard({ rules, canChange }: { rules: PlanRules; canChang
                             disabled={!canChange}
                         />
                         <p className="text-muted-foreground text-xs">Checklist Scenario D suggests “CNG keeps it”. To be confirmed by William.</p>
+                    </div>
+                </div>
+                <div className="grid gap-5 md:grid-cols-2">
+                    <div className="grid content-start gap-2">
+                        <p className="text-sm font-semibold">Mid-cycle clothing upgrades are paid by…</p>
+                        {midCycle.map(([value, title, note]) => (
+                            <label
+                                key={value}
+                                className="flex gap-2 rounded-lg border p-2.5 text-sm has-[:checked]:border-[#0F7B6C] has-[:checked]:bg-[#0F7B6C]/5"
+                            >
+                                <input
+                                    type="radio"
+                                    name="mid-cycle"
+                                    className="mt-1"
+                                    checked={form.clothing_mid_cycle_method === value}
+                                    disabled={!canChange}
+                                    onChange={() => set('clothing_mid_cycle_method', value)}
+                                />
+                                <span>
+                                    <span className="font-medium">{title}</span>
+                                    <span className="text-muted-foreground block text-xs">{note}</span>
+                                </span>
+                            </label>
+                        ))}
+                        <p className="text-muted-foreground text-xs">To be confirmed by William. MCS recommends A.</p>
+                    </div>
+                    <div className="grid content-start gap-2">
+                        <p className="text-sm font-semibold">A dormant member&apos;s restart purchase…</p>
+                        {(
+                            [
+                                [false, 'Pays nothing to uplines', 'QA-23: “$0.00 to and from a dormant member”.'],
+                                [true, 'Pays uplines like any Books purchase', 'Rewards the sponsor who brought the member back.'],
+                            ] as const
+                        ).map(([value, title, note]) => (
+                            <label
+                                key={String(value)}
+                                className="flex gap-2 rounded-lg border p-2.5 text-sm has-[:checked]:border-[#0F7B6C] has-[:checked]:bg-[#0F7B6C]/5"
+                            >
+                                <input
+                                    type="radio"
+                                    name="restart"
+                                    className="mt-1"
+                                    checked={form.restart_purchase_pays === value}
+                                    disabled={!canChange}
+                                    onChange={() => set('restart_purchase_pays', value)}
+                                />
+                                <span>
+                                    <span className="font-medium">{title}</span>
+                                    <span className="text-muted-foreground block text-xs">{note}</span>
+                                </span>
+                            </label>
+                        ))}
+                        <p className="text-muted-foreground text-xs">To be confirmed by William.</p>
                     </div>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

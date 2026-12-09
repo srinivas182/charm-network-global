@@ -6,11 +6,15 @@ use App\Domain\Commerce\Address;
 use App\Domain\Commerce\Autoship;
 use App\Domain\Commerce\BooksCheckout;
 use App\Domain\Commerce\CardDetails;
+use App\Domain\Commissions\CommissionEntry;
 use App\Domain\CompPlan\CompPlan;
+use App\Domain\CompPlan\PlanRulesAmender;
 use App\Domain\Members\Member;
 use App\Domain\Members\MemberRegistrar;
 use App\Domain\Security\LogSmsVerifier;
 use App\Domain\Security\TwoFactorService;
+use App\Domain\Shopify\ShopifyOrder;
+use App\Domain\Shopify\ShopifyOrderSync;
 use App\Models\User;
 use Database\Seeders\CompPlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -103,4 +107,50 @@ function activeMember(?Member $sponsor = null, bool $autoship = true, string $to
     }
 
     return $member->refresh();
+}
+
+/** A sponsor line under root: [0] is the top, the last is the newest. Each member is active on auto-ship. */
+function sponsorLine(int $count): array
+{
+    $line = [];
+    $sponsor = null;
+
+    for ($i = 0; $i < $count; $i++) {
+        $sponsor = activeMember($sponsor);
+        $line[] = $sponsor;
+    }
+
+    return $line;
+}
+
+/** Changes plan rules from now on (a new plan version, as A10 does). */
+function setPlanRules(array $rules): void
+{
+    try {
+        app(PlanRulesAmender::class)->amend($rules, now()->toImmutable()->addSecond(), 'test', owner());
+    } catch (InvalidArgumentException) {
+        return; // already the rule in force
+    }
+    test()->travel(2)->seconds();
+}
+
+/** A paid Shopify clothing order for a member (their own purchase, matched by email). */
+function wearOrder(Member $member, string $amount): ShopifyOrder
+{
+    static $id = 700000;
+    $id++;
+
+    return app(ShopifyOrderSync::class)->apply([
+        'id' => $id, 'name' => '#'.$id, 'email' => $member->user->email, 'financial_status' => 'paid',
+        'created_at' => now()->toIso8601String(), 'current_subtotal_price' => $amount,
+    ]);
+}
+
+/** Commission lines a source order produced, as [member id => net cents] for paid lines. */
+function paidBy(string $sourceType, int $sourceId): array
+{
+    return CommissionEntry::query()
+        ->where(['source_type' => $sourceType, 'source_id' => $sourceId])
+        ->whereIn('kind', ['books', 'clothing'])->orderBy('level')
+        ->pluck('net_cents', 'member_id')->all();
 }

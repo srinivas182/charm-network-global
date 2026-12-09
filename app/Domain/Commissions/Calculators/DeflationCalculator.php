@@ -71,4 +71,13 @@ final class DeflationCalculator
 
         return $parts;
     }
+
+    /** "100", "50", "12.5", "6.25" … for 1/denominator, without floats. */
+    public static function percentText(int $denominator): string
+    {
+        $scaled = intdiv(1_000_000, max(1, $denominator)); // percent × 10,000
+        $fraction = rtrim(str_pad((string) ($scaled % 10_000), 4, '0', STR_PAD_LEFT), '0');
+
+        return intdiv($scaled, 10_000).($fraction === '' ? '' : '.'.$fraction);
+    }
 }
