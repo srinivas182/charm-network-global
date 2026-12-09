@@ -1,0 +1,69 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Vite;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Baseline security headers on every web response.
+ *
+ * CSP allows only our own origin plus the Vite dev server locally and Google
+ * Fonts for the Inter font. Payment card fields (NMI Collect.js) and Sentry are
+ * added when those integrations land.
+ */
+final class SecurityHeaders
+{
+    public function handle(Request $request, Closure $next): Response
+    {
+        /** @var Response $response */
+        $response = $next($request);
+
+        $headers = $response->headers;
+        $headers->set('X-Content-Type-Options', 'nosniff');
+        $headers->set('X-Frame-Options', 'DENY');
+        $headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
+        $headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(self)');
+        $headers->set('Cross-Origin-Opener-Policy', 'same-origin');
+
+        if (app()->isProduction()) {
+            $headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+        }
+
+        if (! $headers->has('Content-Security-Policy')) {
+            $headers->set('Content-Security-Policy', $this->contentSecurityPolicy());
+        }
+
+        return $response;
+    }
+
+    private function contentSecurityPolicy(): string
+    {
+        $dev = Vite::isRunningHot() ? ' '.$this->viteOrigin() : '';
+        $devWs = $dev === '' ? '' : ' '.str_replace('http', 'ws', trim($dev));
+
+        return implode('; ', [
+            "default-src 'self'",
+            "script-src 'self' 'unsafe-inline'{$dev}",
+            "style-src 'self' 'unsafe-inline' https://fonts.bunny.net{$dev}",
+            "font-src 'self' https://fonts.bunny.net data:",
+            "img-src 'self' data: blob:",
+            "connect-src 'self'{$dev}{$devWs}",
+            "frame-ancestors 'none'",
+            "base-uri 'self'",
+            "form-action 'self'",
+            "object-src 'none'",
+        ]);
+    }
+
+    private function viteOrigin(): string
+    {
+        $hot = @file_get_contents(public_path('hot'));
+
+        return is_string($hot) ? rtrim(trim($hot), '/') : '';
+    }
+}
