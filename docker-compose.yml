@@ -1,0 +1,47 @@
+# Local development: `docker compose up -d`, then see README "Run locally".
+services:
+  app:
+    build: { context: ., dockerfile: docker/php/Dockerfile }
+    volumes: [".:/var/www/html"]
+    depends_on: [mysql, redis]
+
+  horizon:
+    build: { context: ., dockerfile: docker/php/Dockerfile }
+    command: php artisan horizon
+    volumes: [".:/var/www/html"]
+    depends_on: [mysql, redis]
+
+  scheduler:
+    build: { context: ., dockerfile: docker/php/Dockerfile }
+    command: php artisan schedule:work
+    volumes: [".:/var/www/html"]
+    depends_on: [mysql, redis]
+
+  nginx:
+    image: nginx:1.27-alpine
+    ports: ["8080:80"]
+    volumes:
+      - ".:/var/www/html"
+      - "./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro"
+    depends_on: [app]
+
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: cng
+      MYSQL_USER: cng
+      MYSQL_PASSWORD: secret
+      MYSQL_ROOT_PASSWORD: secret
+    ports: ["3306:3306"]
+    volumes: ["mysql-data:/var/lib/mysql"]
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports: ["8025:8025"]
+
+volumes:
+  mysql-data:

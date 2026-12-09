@@ -1,0 +1,134 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain\CompPlan;
+
+use App\Support\Money\Money;
+use InvalidArgumentException;
+
+/**
+ * Read-only, typed view of one compensation plan version's settings.
+ * The commission engine only ever reads plan values through this class.
+ */
+final class CompPlan
+{
+    /**
+     * @param  array<string, mixed>  $settings
+     */
+    public function __construct(public readonly string $version, private readonly array $settings)
+    {
+        CompPlanValidator::assertValid($settings);
+    }
+
+    public function payableLevels(): int
+    {
+        return (int) $this->settings['payable_levels'];
+    }
+
+    public function rootMemberId(): int
+    {
+        return (int) $this->settings['root_member_id'];
+    }
+
+    public function booksPrice(): Money
+    {
+        return Money::cents((int) $this->settings['books']['price_cents']);
+    }
+
+    public function booksAmountForLevel(int $level): Money
+    {
+        $this->assertLevel($level);
+
+        return Money::cents((int) $this->settings['books']['level_cents'][$level - 1]);
+    }
+
+    public function clothingQualifyingMinimum(): Money
+    {
+        return Money::cents((int) $this->settings['clothing']['qualifying_min_cents']);
+    }
+
+    /**
+     * CP rank (1-13) for a member's cumulative clothing spend in the cycle, or null below CP1.
+     */
+    public function clothingRankForSpend(Money $spend): ?int
+    {
+        foreach ($this->clothingBrackets() as $bracket) {
+            $max = $bracket['max_cents'];
+
+            if ($spend->cents >= $bracket['min_cents'] && ($max === null || $spend->cents <= $max)) {
+                return $bracket['rank'];
+            }
+        }
+
+        return null;
+    }
+
+    public function clothingAmountFor(int $rank, int $level): Money
+    {
+        $this->assertLevel($level);
+
+        foreach ($this->clothingBrackets() as $bracket) {
+            if ($bracket['rank'] === $rank) {
+                return Money::cents($bracket['level_cents'][$level - 1]);
+            }
+        }
+
+        throw new InvalidArgumentException("Unknown clothing rank [CP{$rank}].");
+    }
+
+    public function deflationBracket(): Money
+    {
+        return Money::cents((int) $this->settings['deflation']['bracket_cents']);
+    }
+
+    /** @return list<int> */
+    public function deflatedLevels(): array
+    {
+        return array_values(array_map('intval', $this->settings['deflation']['levels']));
+    }
+
+    public function cycleDays(): int
+    {
+        return (int) $this->settings['cycle']['days'];
+    }
+
+    public function restartWindowDays(): int
+    {
+        return (int) $this->settings['cycle']['restart_window_days'];
+    }
+
+    public function holdDays(): int
+    {
+        return (int) $this->settings['payouts']['hold_days'];
+    }
+
+    public function chargebackFee(): Money
+    {
+        return Money::cents((int) $this->settings['fees']['chargeback_fee_cents']);
+    }
+
+    /** @return array<string, mixed> */
+    public function toArray(): array
+    {
+        return $this->settings;
+    }
+
+    /**
+     * @return list<array{rank: int, min_cents: int, max_cents: int|null, level_cents: list<int>}>
+     */
+    private function clothingBrackets(): array
+    {
+        /** @var list<array{rank: int, min_cents: int, max_cents: int|null, level_cents: list<int>}> $brackets */
+        $brackets = $this->settings['clothing']['brackets'];
+
+        return $brackets;
+    }
+
+    private function assertLevel(int $level): void
+    {
+        if ($level < 1 || $level > $this->payableLevels()) {
+            throw new InvalidArgumentException("Level [{$level}] is outside the payable levels.");
+        }
+    }
+}
