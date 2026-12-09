@@ -78,6 +78,10 @@
             "@lint",
             "@analyse",
             "@test"
+        ],
+        "perf": [
+            "@php artisan config:clear --ansi",
+            "@php -d memory_limit=4G vendor/bin/pest --group=performance"
         ]
     },
     "extra": {

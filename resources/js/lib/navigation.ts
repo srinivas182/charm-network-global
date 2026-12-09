@@ -45,25 +45,30 @@ export const memberNav: NavItem[] = [
 ];
 
 export const adminNav: NavItem[] = [
-    { title: 'Overview', url: '/admin', icon: Gauge, code: 'A1' },
-    { title: 'Members', url: '/admin/members', icon: Users, code: 'A2' },
-    { title: 'Genealogy', url: '/admin/genealogy', icon: Network, code: 'A3' },
-    { title: 'Books orders & Lulu', url: '/admin/books-orders', icon: BookOpen, code: 'A4' },
-    { title: 'Shopify clothing orders', url: '/admin/shopify-orders', icon: ShoppingBag, code: 'A5' },
-    { title: 'Commission ledger', url: '/admin/ledger', icon: BadgeDollarSign, code: 'A6' },
-    { title: 'Escrow & payouts', url: '/admin/payouts', icon: Wallet, code: 'A7' },
-    { title: 'Refunds & clawbacks', url: '/admin/refunds', icon: RotateCcw, code: 'A8' },
-    { title: 'Member overrides', url: '/admin/overrides', icon: SlidersHorizontal, code: 'A9' },
-    { title: 'Comp plan settings', url: '/admin/comp-plan', icon: Settings2, code: 'A10' },
-    { title: 'KYC & retail logs', url: '/admin/kyc', icon: FileCheck2, code: 'A11' },
-    { title: 'Tax: Avalara & 1099', url: '/admin/tax', icon: Scale, code: 'A12' },
-    { title: 'Privacy requests', url: '/admin/privacy', icon: KeyRound, code: 'A13' },
-    { title: 'Staff roles', url: '/admin/staff', icon: UserCog, code: 'A14' },
-    { title: 'Integrations health', url: '/admin/integrations', icon: HeartPulse, code: 'A15' },
-    { title: 'Audit log', url: '/admin/audit-log', icon: FileSearch, code: 'A16' },
+    { title: 'Overview', url: '/admin', capability: 'dashboard.view', icon: Gauge, code: 'A1' },
+    { title: 'Members', url: '/admin/members', capability: 'members.view', icon: Users, code: 'A2' },
+    { title: 'Genealogy', url: '/admin/genealogy', capability: 'members.view', icon: Network, code: 'A3' },
+    { title: 'Books orders & Lulu', url: '/admin/books-orders', capability: 'orders.view', icon: BookOpen, code: 'A4' },
+    { title: 'Shopify clothing orders', url: '/admin/shopify-orders', capability: 'orders.view', icon: ShoppingBag, code: 'A5' },
+    { title: 'Commission ledger', url: '/admin/ledger', capability: 'ledger.view', icon: BadgeDollarSign, code: 'A6' },
+    { title: 'Escrow & payouts', url: '/admin/payouts', capability: 'payouts.manage', icon: Wallet, code: 'A7' },
+    { title: 'Refunds & clawbacks', url: '/admin/refunds', capability: 'orders.refund', icon: RotateCcw, code: 'A8' },
+    { title: 'Member overrides', url: '/admin/overrides', capability: 'overrides.set', icon: SlidersHorizontal, code: 'A9' },
+    { title: 'Comp plan settings', url: '/admin/comp-plan', capability: 'comp_plan.view', icon: Settings2, code: 'A10' },
+    { title: 'KYC & retail logs', url: '/admin/kyc', capability: 'kyc.review', icon: FileCheck2, code: 'A11' },
+    { title: 'Tax: Avalara & 1099', url: '/admin/tax', capability: 'tax.view', icon: Scale, code: 'A12' },
+    { title: 'Privacy requests', url: '/admin/privacy', capability: 'privacy.manage', icon: KeyRound, code: 'A13' },
+    { title: 'Staff roles', url: '/admin/staff', capability: 'staff.manage', icon: UserCog, code: 'A14' },
+    { title: 'Integrations health', url: '/admin/integrations', capability: 'integrations.view', icon: HeartPulse, code: 'A15' },
+    { title: 'Audit log', url: '/admin/audit-log', capability: 'audit_log.view', icon: FileSearch, code: 'A16' },
 ];
 
 export type BackOffice = 'member' | 'admin';
+
+/** Only the Super Admin items this staff user's role allows. */
+export function adminNavFor(capabilities: string[]): NavItem[] {
+    return adminNav.filter((item) => item.capability === undefined || capabilities.includes(item.capability));
+}
 
 export function backOfficeFor(url: string): BackOffice {
     return url === '/admin' || url.startsWith('/admin/') || url.startsWith('/admin?') ? 'admin' : 'member';

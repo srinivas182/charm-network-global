@@ -23,11 +23,26 @@ return [
     // Root member: visitors without a sponsor link are placed under this ID.
     'root_member_id' => (int) env('CNG_ROOT_MEMBER_ID', 3333),
 
-    // Temporary Super Admin access until roles arrive in Sprint 1:
-    // comma-separated emails allowed into /admin and Horizon.
-    'bootstrap_admins' => array_values(array_filter(array_map(
-        'trim',
-        explode(',', (string) env('CNG_BOOTSTRAP_ADMINS', '')),
-    ))),
+    // Owner account created by `php artisan cng:install` (William Isaac Mills, root member).
+    'owner' => [
+        'name' => env('CNG_OWNER_NAME', 'William Isaac Mills'),
+        'email' => env('CNG_OWNER_EMAIL', 'owner@cng.test'),
+        'phone' => env('CNG_OWNER_PHONE'),
+    ],
+
+    // Versions of the documents a member accepts when joining (D1). Bump when the text changes.
+    'agreements' => [
+        'distributor_agreement' => env('CNG_AGREEMENT_VERSION', '2026-12'),
+        'cancellation_right' => '2026-12',
+        'income_disclosure' => env('CNG_IDS_VERSION', '2026-12'),
+        'age_18' => '2026-12', // Minimum age 18 — TO BE CONFIRMED by CNG
+        'sms_consent' => '2026-12',
+    ],
+
+    // The client's Shopify store (clothing). Member links append ?ref=<id or name>.
+    'shop_url' => env('CNG_SHOP_URL', 'https://billyisaac.shop'),
+
+    // How long a sponsor link is remembered for a visitor (days).
+    'sponsor_cookie_days' => 30,
 
 ];

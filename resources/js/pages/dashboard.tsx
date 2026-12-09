@@ -1,8 +1,10 @@
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, usePage } from '@inertiajs/react';
+import { Copy } from 'lucide-react';
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' }];
 
@@ -36,6 +38,21 @@ export default function Dashboard() {
                         </Card>
                     ))}
                 </div>
+                {auth.member && (
+                    <Card>
+                        <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <CardDescription className="text-xs font-semibold tracking-wide uppercase">
+                                    Your personal link · ID {auth.member.id}
+                                </CardDescription>
+                                <CardTitle className="mt-1 text-lg break-all">{auth.member.link}</CardTitle>
+                            </div>
+                            <Button variant="outline" onClick={() => navigator.clipboard.writeText(auth.member?.link ?? '')}>
+                                <Copy className="size-4" /> Copy link
+                            </Button>
+                        </CardHeader>
+                    </Card>
+                )}
                 <Card>
                     <CardHeader>
                         <CardTitle className="text-base">Your back office is being built</CardTitle>

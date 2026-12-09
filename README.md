@@ -27,8 +27,27 @@ docker compose exec app php artisan migrate --seed
 npm ci && npm run dev
 ```
 
-- App: http://localhost:8080. The demo admin is `admin@cng.test` (set its password with "Forgot password"; emails land in Mailpit at http://localhost:8025).
+- App: http://localhost:8080. Local demo accounts (password `password`):
+  - `owner@cng.test` (Owner, root member 3333);
+  - `support@cng.test` (Support staff);
+  - `jane@cng.test` (member, link `/jane`).
+- SMS codes are shown on screen in local test mode and written to `storage/logs`. Emails land in Mailpit at http://localhost:8025.
 - Queue dashboard: http://localhost:8080/horizon.
+
+## First install on CNG's server
+
+```bash
+php artisan migrate --force
+php artisan cng:install --email=<owner email> --phone="<owner mobile>"
+```
+
+This creates the staff roles, comp plan v30 and root member 3333 (the Owner), then emails the Owner a link to set their password. Production must use Twilio Verify (`TWILIO_DRIVER=twilio`).
+
+## Scale test
+
+```bash
+composer perf     # seeds 100,000 members and checks genealogy queries stay under 200 ms
+```
 
 ## Checks (run before pushing)
 

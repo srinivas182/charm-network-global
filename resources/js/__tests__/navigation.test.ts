@@ -27,3 +27,13 @@ describe('navigation', () => {
         expect(isActive('/wallet', '/wallet-history')).toBe(false);
     });
 });
+
+describe('adminNavFor', () => {
+    it('shows only the screens a role may open', async () => {
+        const { adminNavFor } = await import('../lib/navigation');
+        const support = adminNavFor(['dashboard.view', 'members.view']).map((i) => i.url);
+
+        expect(support).toEqual(['/admin', '/admin/members', '/admin/genealogy']);
+        expect(adminNavFor([])).toEqual([]);
+    });
+});

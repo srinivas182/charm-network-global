@@ -62,7 +62,8 @@ final class SecurityHeaders
 
     private function viteOrigin(): string
     {
-        $hot = @file_get_contents(public_path('hot'));
+        $path = public_path('hot');
+        $hot = is_file($path) ? file_get_contents($path) : false;
 
         return is_string($hot) ? rtrim(trim($hot), '/') : '';
     }
