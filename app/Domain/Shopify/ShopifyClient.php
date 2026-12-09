@@ -1,0 +1,182 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain\Shopify;
+
+use App\Domain\Integrations\ConnectionTester;
+use App\Domain\Integrations\IntegrationConfig;
+use App\Domain\Integrations\IntegrationNotConfigured;
+use App\Domain\Integrations\IntegrationVault;
+use App\Domain\Integrations\Provider;
+use App\Domain\Integrations\TestResult;
+use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Cache\Repository as Cache;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Factory as Http;
+use RuntimeException;
+
+/**
+ * Shopify Admin GraphQL API for an app created in the Dev Dashboard.
+ *
+ * The app's client ID and secret are exchanged for an access token with the client
+ * credentials grant; the token lasts about a day and is refreshed automatically.
+ * Webhooks are signed with the client secret (X-Shopify-Hmac-Sha256).
+ */
+final class ShopifyClient implements ConnectionTester
+{
+    public const API_VERSION = '2026-10';
+
+    public const TOPICS = ['ORDERS_PAID', 'ORDERS_UPDATED', 'ORDERS_CANCELLED'];
+
+    public function __construct(
+        private readonly Http $http,
+        private readonly IntegrationVault $vault,
+        private readonly Cache $cache,
+    ) {}
+
+    public function test(IntegrationConfig $config): TestResult
+    {
+        try {
+            $this->token($config, fresh: true);
+            $shop = $this->graphql($config, '{ shop { name myshopifyDomain } }');
+        } catch (ConnectionException) {
+            return TestResult::failed('Could not reach Shopify. Check the store address and the server\'s internet connection.');
+        } catch (RuntimeException $e) {
+            return TestResult::failed($e->getMessage());
+        }
+
+        return TestResult::ok('Connected to '.($shop['shop']['name'] ?? 'the store').'. Next, select Register webhooks.');
+    }
+
+    /** @return list<string> topics registered */
+    public function registerWebhooks(string $url): array
+    {
+        $config = $this->config();
+        $done = [];
+
+        foreach (self::TOPICS as $topic) {
+            $data = $this->graphql($config, 'mutation ($topic: WebhookSubscriptionTopic!, $sub: WebhookSubscriptionInput!) { webhookSubscriptionCreate(topic: $topic, webhookSubscription: $sub) { userErrors { field message } webhookSubscription { id } } }', [
+                'topic' => $topic,
+                'sub' => ['uri' => $url, 'format' => 'JSON'],
+            ]);
+
+            $errors = $data['webhookSubscriptionCreate']['userErrors'] ?? [];
+
+            // "Address for this topic has already been taken" means it is already registered.
+            if ($errors !== [] && ! str_contains(strtolower((string) ($errors[0]['message'] ?? '')), 'already been taken')) {
+                throw new RuntimeException("Shopify refused the {$topic} webhook: ".($errors[0]['message'] ?? 'unknown error'));
+            }
+
+            $done[] = $topic;
+        }
+
+        return $done;
+    }
+
+    /**
+     * Orders updated since a moment, in the same shape as the webhook payload, for the nightly reconciliation.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function ordersUpdatedSince(CarbonImmutable $since): array
+    {
+        $config = $this->config();
+        $orders = [];
+        $cursor = null;
+
+        do {
+            $data = $this->graphql($config, 'query ($q: String!, $after: String) { orders(first: 100, after: $after, query: $q) { pageInfo { hasNextPage endCursor } nodes { legacyResourceId name email createdAt cancelledAt displayFinancialStatus customAttributes { key value } currentSubtotalPriceSet { shopMoney { amount } } customer { email } } } }', [
+                'q' => 'updated_at:>='.$since->toIso8601String(),
+                'after' => $cursor,
+            ]);
+
+            foreach ($data['orders']['nodes'] ?? [] as $node) {
+                $orders[] = [
+                    'id' => (int) $node['legacyResourceId'],
+                    'name' => $node['name'],
+                    'email' => $node['email'] ?? ($node['customer']['email'] ?? null),
+                    'created_at' => $node['createdAt'],
+                    'cancelled_at' => $node['cancelledAt'],
+                    'financial_status' => strtolower((string) $node['displayFinancialStatus']),
+                    'note_attributes' => array_map(fn (array $a): array => ['name' => $a['key'], 'value' => $a['value']], $node['customAttributes'] ?? []),
+                    'current_subtotal_price' => $node['currentSubtotalPriceSet']['shopMoney']['amount'] ?? '0',
+                ];
+            }
+
+            $cursor = ($data['orders']['pageInfo']['hasNextPage'] ?? false) ? $data['orders']['pageInfo']['endCursor'] : null;
+        } while ($cursor !== null);
+
+        return $orders;
+    }
+
+    public function signatureIsValid(string $body, string $signature): bool
+    {
+        $config = $this->vault->config(Provider::Shopify);
+
+        return $config !== null && $signature !== ''
+            && hash_equals(base64_encode(hash_hmac('sha256', $body, $config->get('client_secret'), true)), $signature);
+    }
+
+    /**
+     * @param  array<string, mixed>  $variables
+     * @return array<string, mixed>
+     */
+    private function graphql(IntegrationConfig $config, string $query, array $variables = []): array
+    {
+        $response = $this->http->timeout(30)
+            ->withHeaders(['X-Shopify-Access-Token' => $this->token($config)])
+            ->post('https://'.$this->domain($config).'/admin/api/'.self::API_VERSION.'/graphql.json', ['query' => $query, 'variables' => (object) $variables]);
+
+        if (! $response->successful() || $response->json('errors') !== null) {
+            throw new RuntimeException('Shopify returned an error: '.mb_substr($response->body(), 0, 300));
+        }
+
+        return (array) $response->json('data', []);
+    }
+
+    private function token(IntegrationConfig $config, bool $fresh = false): string
+    {
+        $key = 'shopify.token.'.hash('sha256', $this->domain($config).$config->get('client_id'));
+
+        if (! $fresh && is_string($cached = $this->cache->get($key))) {
+            return $cached;
+        }
+
+        $response = $this->http->asForm()->timeout(15)->post('https://'.$this->domain($config).'/admin/oauth/access_token', [
+            'grant_type' => 'client_credentials',
+            'client_id' => $config->get('client_id'),
+            'client_secret' => $config->get('client_secret'),
+        ]);
+
+        $token = $response->json('access_token');
+
+        if (! $response->successful() || ! is_string($token)) {
+            $error = (string) ($response->json('error') ?? '');
+
+            throw new RuntimeException($error === 'shop_not_permitted'
+                ? 'Shopify refused: the app must be created in the same Shopify organisation as the store (see step 1).'
+                : 'Shopify did not accept the client ID and secret, or the app is not installed on this store yet.');
+        }
+
+        $this->cache->put($key, $token, max(60, (int) $response->json('expires_in', 86399) - 300));
+
+        return $token;
+    }
+
+    private function domain(IntegrationConfig $config): string
+    {
+        $domain = strtolower(trim(preg_replace('#^https?://#', '', $config->get('shop_domain')) ?? '', '/'));
+
+        if (! preg_match('/^[a-z0-9][a-z0-9-]*\.myshopify\.com$/', $domain)) {
+            throw new RuntimeException('The store address must end in .myshopify.com (Shopify admin → Settings → Domains).');
+        }
+
+        return $domain;
+    }
+
+    private function config(): IntegrationConfig
+    {
+        return $this->vault->config(Provider::Shopify) ?? throw IntegrationNotConfigured::for(Provider::Shopify);
+    }
+}

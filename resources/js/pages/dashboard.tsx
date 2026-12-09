@@ -1,23 +1,45 @@
-import { Badge } from '@/components/ui/badge';
+import StatusBadge from '@/components/cng/status-badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
-import { type BreadcrumbItem, type SharedData } from '@/types';
-import { Head, usePage } from '@inertiajs/react';
-import { Copy } from 'lucide-react';
+import { formatCents } from '@/lib/money';
+import { cn } from '@/lib/utils';
+import { type BreadcrumbItem, type MemberStatus, type SharedData } from '@/types';
+import { formatDate, type MemberStatusInfo } from '@/types/commerce';
+import { Head, Link, usePage } from '@inertiajs/react';
+import { AlertTriangle, Copy, Network } from 'lucide-react';
+import { useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' }];
 
-const cards = [
-    { label: 'Status', hint: 'Active, dormant or restart window' },
-    { label: '30-day cycle', hint: 'Day of cycle and reset date' },
-    { label: 'Books auto-ship', hint: 'Next charge and card' },
-    { label: 'Clothing rank', hint: 'CP rank and gap to the next' },
-];
+interface Props {
+    me: MemberStatusInfo;
+    team: Record<number, Partial<Record<MemberStatus, number>>>;
+}
 
-/** D3 · Dashboard — layout shell in Sprint 0; live data arrives in Weeks 2–3. */
-export default function Dashboard() {
+function Stat({ label, value, hint, tone }: { label: string; value: string; hint?: React.ReactNode; tone?: 'good' | 'warn' }) {
+    return (
+        <Card>
+            <CardHeader className="pb-2">
+                <CardDescription className="text-xs font-semibold tracking-wide uppercase">{label}</CardDescription>
+                <CardTitle className={cn('text-xl', tone === 'warn' && 'text-amber-700', tone === 'good' && 'text-emerald-700')}>{value}</CardTitle>
+            </CardHeader>
+            {hint && <CardContent className="text-muted-foreground text-sm">{hint}</CardContent>}
+        </Card>
+    );
+}
+
+/** D3 · Dashboard (active) and D4 · Dashboard (dormant). */
+export default function Dashboard({ me, team }: Props) {
     const { auth } = usePage<SharedData>().props;
+    const [copied, setCopied] = useState(false);
+    const cycle = me.cycle;
+    const dormant = me.dormant;
+
+    const copy = async () => {
+        await navigator.clipboard.writeText(me.link);
+        setCopied(true);
+    };
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -25,42 +47,153 @@ export default function Dashboard() {
             <div className="flex flex-1 flex-col gap-4 p-4 md:p-6">
                 <div className="flex flex-wrap items-center gap-3">
                     <h1 className="text-2xl font-semibold tracking-tight">Welcome back, {auth.user.name}</h1>
-                    <Badge variant="secondary">Screen D3</Badge>
+                    <StatusBadge status={me.status} />
+                    <span className="text-muted-foreground text-sm">
+                        ID {me.id}
+                        {me.sponsor && ` · Sponsor ${me.sponsor.name} (${me.sponsor.id})`}
+                    </span>
                 </div>
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    {cards.map((card) => (
-                        <Card key={card.label}>
-                            <CardHeader className="pb-2">
-                                <CardDescription className="text-xs font-semibold tracking-wide uppercase">{card.label}</CardDescription>
-                                <CardTitle className="text-muted-foreground text-xl">—</CardTitle>
-                            </CardHeader>
-                            <CardContent className="text-muted-foreground text-sm">{card.hint}</CardContent>
-                        </Card>
-                    ))}
-                </div>
-                {auth.member && (
-                    <Card>
-                        <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
-                            <div>
-                                <CardDescription className="text-xs font-semibold tracking-wide uppercase">
-                                    Your personal link · ID {auth.member.id}
-                                </CardDescription>
-                                <CardTitle className="mt-1 text-lg break-all">{auth.member.link}</CardTitle>
+
+                {dormant && (
+                    <Card className="border-amber-300 bg-amber-50">
+                        <CardHeader className="gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <div className="flex gap-3">
+                                <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-700" />
+                                <div>
+                                    <CardTitle className="text-lg text-amber-900">
+                                        {dormant.daysLeft} day{dormant.daysLeft === 1 ? '' : 's'} left to keep your place
+                                    </CardTitle>
+                                    <CardDescription className="text-amber-900/80">
+                                        Your account is dormant because there was no Books purchase in your last cycle. While dormant you earn $0.00
+                                        and your team's purchases pay nothing through you. Buy a Books Package by{' '}
+                                        <strong>{formatDate(dormant.deadline)}</strong> to become active again — your place in the tree is kept.
+                                    </CardDescription>
+                                </div>
                             </div>
-                            <Button variant="outline" onClick={() => navigator.clipboard.writeText(auth.member?.link ?? '')}>
-                                <Copy className="size-4" /> Copy link
-                            </Button>
+                            <div className="flex shrink-0 gap-2">
+                                <Button asChild className="bg-[#0F7B6C] hover:bg-[#0c6a5d]">
+                                    <Link href="/books">Buy Books &amp; restart</Link>
+                                </Button>
+                            </div>
                         </CardHeader>
                     </Card>
                 )}
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="text-base">Your back office is being built</CardTitle>
-                        <CardDescription>
-                            Earnings, the 13-day hold, your team and recent commissions appear here as each part goes live during the next five weeks.
-                        </CardDescription>
-                    </CardHeader>
-                </Card>
+
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <Stat
+                        label="Status"
+                        value={dormant ? 'Dormant' : me.status === 'active' ? 'Active' : 'Pending'}
+                        tone={dormant ? 'warn' : 'good'}
+                        hint={
+                            dormant
+                                ? `Dormant since ${formatDate(dormant.since)}`
+                                : cycle?.hasBooks
+                                  ? 'Books purchase made this cycle'
+                                  : 'Buy Books this cycle to stay active'
+                        }
+                    />
+                    <Stat
+                        label="30-day cycle"
+                        value={cycle ? `Day ${cycle.day} of ${cycle.days}` : '—'}
+                        hint={cycle ? `Resets on ${formatDate(cycle.resetsOn)}` : 'Starts with your next Books purchase'}
+                    />
+                    <Stat
+                        label="Books auto-ship"
+                        value={me.autoship ? (me.autoship.status === 'past_due' ? 'Payment declined' : 'On') : 'Off'}
+                        tone={me.autoship?.status === 'past_due' ? 'warn' : undefined}
+                        hint={
+                            me.autoship ? (
+                                <>
+                                    {me.autoship.status === 'past_due'
+                                        ? `Retrying ${formatDate(me.autoship.nextRetryOn)} · `
+                                        : `Next ${formatDate(me.autoship.nextChargeOn)} · `}
+                                    {me.autoship.card}
+                                </>
+                            ) : (
+                                <Link href="/books" className="underline">
+                                    Turn on auto-ship to unlock clothing earnings
+                                </Link>
+                            )
+                        }
+                    />
+                    <Stat
+                        label="Clothing rank"
+                        value={cycle?.cpRank ? `CP${cycle.cpRank}` : 'Not ranked'}
+                        tone={me.clothingQualified ? 'good' : undefined}
+                        hint={
+                            cycle?.nextRank
+                                ? `${formatCents(cycle.nextRank.needCents)} more of your own clothing this cycle reaches CP${cycle.nextRank.rank}`
+                                : cycle?.cpRank
+                                  ? 'Top rank this cycle'
+                                  : `Own clothing over ${formatCents(me.clothingMinimumCents - 1)} this cycle starts at CP1`
+                        }
+                    />
+                </div>
+
+                <div className="grid gap-4 lg:grid-cols-2">
+                    <Card>
+                        <CardHeader className="flex-row items-center justify-between">
+                            <div>
+                                <CardTitle className="text-base">My team by level</CardTitle>
+                                <CardDescription>
+                                    Earnings come from 5 levels. Amber means dormant: they need a Books purchase to keep their place.
+                                </CardDescription>
+                            </div>
+                            <Button asChild variant="outline" size="sm">
+                                <Link href="/team">
+                                    <Network className="size-4" /> Open
+                                </Link>
+                            </Button>
+                        </CardHeader>
+                        <CardContent>
+                            <table className="w-full text-sm">
+                                <thead className="text-muted-foreground text-left text-xs uppercase">
+                                    <tr>
+                                        <th className="py-1 font-semibold">Level</th>
+                                        <th className="py-1 text-right font-semibold">Active</th>
+                                        <th className="py-1 text-right font-semibold">Dormant</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {[1, 2, 3, 4, 5].map((level) => (
+                                        <tr key={level} className="border-t">
+                                            <td className="py-1.5">Level {level}</td>
+                                            <td className="py-1.5 text-right tabular-nums">{team[level]?.active ?? 0}</td>
+                                            <td
+                                                className={cn(
+                                                    'py-1.5 text-right tabular-nums',
+                                                    (team[level]?.dormant ?? 0) > 0 && 'font-semibold text-amber-700',
+                                                )}
+                                            >
+                                                {team[level]?.dormant ?? 0}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader>
+                            <CardDescription className="text-xs font-semibold tracking-wide uppercase">
+                                Your personal link · ID {me.id}
+                            </CardDescription>
+                            <CardTitle className="text-lg break-all">{me.link}</CardTitle>
+                        </CardHeader>
+                        <CardContent className="flex flex-wrap gap-2">
+                            <Button variant="outline" onClick={copy}>
+                                <Copy className="size-4" /> {copied ? 'Copied' : 'Copy link'}
+                            </Button>
+                            <Button asChild variant="outline">
+                                <Link href="/shop">Share the clothing collection</Link>
+                            </Button>
+                        </CardContent>
+                        <CardContent className="text-muted-foreground border-t pt-4 text-sm">
+                            Withdrawable earnings, the 13-day hold and recent commissions appear here when the commission engine goes live next week.
+                        </CardContent>
+                    </Card>
+                </div>
             </div>
         </AppLayout>
     );

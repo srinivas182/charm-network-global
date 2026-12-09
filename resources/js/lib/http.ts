@@ -41,6 +41,7 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
 
 export const getJson = <T>(url: string) => request<T>('GET', url);
 export const postJson = <T>(url: string, body: unknown = {}) => request<T>('POST', url, body);
+export const putJson = <T>(url: string, body: unknown = {}) => request<T>('PUT', url, body);
 
 /** First validation message for a field, if any. */
 export function firstError(error: unknown, field: string): string | undefined {

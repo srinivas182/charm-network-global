@@ -25,6 +25,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $phone_e164
  * @property CarbonImmutable|null $phone_verified_at
  * @property int|null $member_id
+ * @property string|null $annual_plan
+ * @property bool $sms_consent
+ * @property CarbonImmutable|null $agreements_accepted_at
  * @property CarbonImmutable $expires_at
  * @property-read Member $sponsor
  */
@@ -36,6 +39,8 @@ final class EnrollmentDraft extends Model
 
     public const STEP_PLAN = 'plan';
 
+    public const STEP_BOOKS = 'books';
+
     public const STEP_DONE = 'done';
 
     protected $table = 'enrollment_drafts';
@@ -46,7 +51,12 @@ final class EnrollmentDraft extends Model
 
     protected function casts(): array
     {
-        return ['phone_verified_at' => 'immutable_datetime', 'expires_at' => 'immutable_datetime'];
+        return [
+            'phone_verified_at' => 'immutable_datetime',
+            'expires_at' => 'immutable_datetime',
+            'agreements_accepted_at' => 'immutable_datetime',
+            'sms_consent' => 'boolean',
+        ];
     }
 
     /** @return BelongsTo<Member, $this> */

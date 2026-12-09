@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace App\Domain\Members;
 
+use App\Domain\Commerce\PaymentMethod;
+use App\Domain\Commerce\Subscription;
+use App\Domain\Cycles\MemberCycle;
 use App\Models\User;
+use App\Support\Clock\BusinessDateCast;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * A distributor. The primary key IS the member ID people see (root 3333).
@@ -23,6 +28,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonImmutable|null $activated_at
  * @property-read User $user
  * @property-read Member|null $sponsor
+ * @property CarbonImmutable|null $cycle_anchor_at
+ * @property CarbonImmutable|null $dormant_at
+ * @property CarbonImmutable|null $restart_deadline
+ * @property CarbonImmutable|null $forfeited_at
+ * @property-read Subscription|null $subscription
  */
 final class Member extends Model
 {
@@ -50,6 +60,10 @@ final class Member extends Model
         return [
             'joined_at' => 'immutable_datetime',
             'activated_at' => 'immutable_datetime',
+            'cycle_anchor_at' => 'immutable_datetime',
+            'dormant_at' => 'immutable_datetime',
+            'restart_deadline' => BusinessDateCast::class,
+            'forfeited_at' => 'immutable_datetime',
         ];
     }
 
@@ -69,6 +83,44 @@ final class Member extends Model
     public function directs(): HasMany
     {
         return $this->hasMany(self::class, 'sponsor_id');
+    }
+
+    /** @return HasOne<Subscription, $this> */
+    public function subscription(): HasOne
+    {
+        return $this->hasOne(Subscription::class);
+    }
+
+    /** @return HasMany<PaymentMethod, $this> */
+    public function paymentMethods(): HasMany
+    {
+        return $this->hasMany(PaymentMethod::class);
+    }
+
+    public function defaultPaymentMethod(): ?PaymentMethod
+    {
+        return $this->paymentMethods()->where('is_default', true)->latest('id')->first();
+    }
+
+    /** @return HasMany<MemberCycle, $this> */
+    public function cycles(): HasMany
+    {
+        return $this->hasMany(MemberCycle::class);
+    }
+
+    public function openCycle(): ?MemberCycle
+    {
+        return $this->cycles()->whereNull('closed_at')->latest('number')->first();
+    }
+
+    public function isActive(): bool
+    {
+        return $this->status === self::STATUS_ACTIVE;
+    }
+
+    public function isDormant(): bool
+    {
+        return $this->status === self::STATUS_DORMANT;
     }
 
     public function isRoot(): bool

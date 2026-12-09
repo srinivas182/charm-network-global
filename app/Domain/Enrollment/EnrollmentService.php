@@ -9,7 +9,6 @@ use App\Domain\Members\MemberRegistrar;
 use App\Domain\Members\SponsorResolver;
 use App\Domain\Members\UsernamePolicy;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -73,39 +72,59 @@ final class EnrollmentService
      *
      * @param  array{ip: string|null, user_agent: string|null}  $context
      */
-    public function complete(EnrollmentDraft $draft, string $annualPlan, bool $smsConsent, array $context): Member
+    /** Step 3: annual plan and agreements. Nothing is created until payment in step 4. */
+    public function savePlan(EnrollmentDraft $draft, string $annualPlan, bool $smsConsent): void
     {
         if ($draft->phone_verified_at === null || $draft->phone_e164 === null) {
             throw ValidationException::withMessages(['phone' => 'Please verify your phone number first.']);
         }
 
-        return DB::transaction(function () use ($draft, $annualPlan, $smsConsent, $context): Member {
-            $locked = EnrollmentDraft::query()->whereKey($draft->id)->lockForUpdate()->firstOrFail();
+        $draft->forceFill([
+            'annual_plan' => $annualPlan,
+            'sms_consent' => $smsConsent,
+            'agreements_accepted_at' => now(),
+            'step' => EnrollmentDraft::STEP_BOOKS,
+        ])->save();
+    }
 
-            if (! $locked->isUsable()) {
-                throw ValidationException::withMessages(['plan' => 'This sign-up has already been completed or has expired.']);
-            }
+    /** Checked before charging the card, so a taken email or phone never gets charged. */
+    public function assertCanComplete(EnrollmentDraft $draft): void
+    {
+        if (! $draft->isUsable() || $draft->agreements_accepted_at === null || $draft->annual_plan === null) {
+            throw ValidationException::withMessages(['card' => 'This sign-up has already been completed or has expired.']);
+        }
 
-            $this->assertStillAvailable($locked);
+        $this->assertStillAvailable($draft);
+    }
 
-            $user = new User(['name' => $locked->name, 'email' => $locked->email]);
-            $user->forceFill([
-                'password' => $locked->password_hash,
-                'phone_e164' => $locked->phone_e164,
-                'phone_verified_at' => $locked->phone_verified_at,
-            ]);
-            $user->save(); // the "hashed" cast keeps an already-hashed password as is
+    /**
+     * Creates the account and member after payment approval. Runs inside the join
+     * payment's transaction; the member stays pending until the Books purchase activates it.
+     *
+     * @param  array{ip?: string|null, user_agent?: string|null}  $context
+     */
+    public function complete(EnrollmentDraft $draft, array $context): Member
+    {
+        $locked = EnrollmentDraft::query()->whereKey($draft->id)->lockForUpdate()->firstOrFail();
+        $this->assertCanComplete($locked);
 
-            // The sponsor may have been forfeited while this join was open: fall back to root.
-            $sponsor = $locked->sponsor->canSponsor() ? $locked->sponsor : $this->sponsors->root();
-            $member = $this->registrar->register($user, $sponsor, $locked->username, $annualPlan);
+        $user = new User(['name' => $locked->name, 'email' => $locked->email]);
+        $user->forceFill([
+            'password' => $locked->password_hash,
+            'phone_e164' => $locked->phone_e164,
+            'phone_verified_at' => $locked->phone_verified_at,
+        ]);
+        $user->save(); // the "hashed" cast keeps an already-hashed password as is
 
-            $this->agreements->recordJoin($user, $smsConsent, $context);
+        // The sponsor may have been forfeited while this join was open: fall back to root.
+        $sponsor = $locked->sponsor->canSponsor() ? $locked->sponsor : $this->sponsors->root();
+        $member = $this->registrar->register($user, $sponsor, $locked->username, (string) $locked->annual_plan);
 
-            $locked->forceFill(['step' => EnrollmentDraft::STEP_DONE, 'member_id' => $member->id])->save();
+        $this->agreements->recordJoin($user, $locked->sms_consent, $context + ['accepted_at' => $locked->agreements_accepted_at]);
 
-            return $member;
-        });
+        $locked->forceFill(['step' => EnrollmentDraft::STEP_DONE, 'member_id' => $member->id])->save();
+
+        return $member;
     }
 
     private function assertStillAvailable(EnrollmentDraft $draft): void

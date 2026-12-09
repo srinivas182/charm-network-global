@@ -3,21 +3,40 @@
 namespace App\Providers;
 
 use App\Domain\Admin\Capability;
+use App\Domain\Commerce\FeeWallet;
+use App\Domain\Commerce\NoFeeWallet;
+use App\Domain\Integrations\IntegrationNotConfigured;
+use App\Domain\Integrations\IntegrationVault;
+use App\Domain\Integrations\Provider;
 use App\Domain\Members\SponsorResolver;
+use App\Domain\Payments\FakeGateway;
+use App\Domain\Payments\Nmi\NmiGateway;
+use App\Domain\Payments\PaymentGateway;
+use App\Domain\Printing\FakePrint;
+use App\Domain\Printing\LuluClient;
+use App\Domain\Printing\PrintService;
 use App\Domain\Security\LogSmsVerifier;
 use App\Domain\Security\SmsVerifier;
 use App\Domain\Security\TwilioVerifySmsVerifier;
+use App\Domain\Settings\TimeZoneSetting;
+use App\Domain\Tax\AvalaraTax;
+use App\Domain\Tax\TaxService;
+use App\Domain\Tax\ZeroTax;
 use App\Http\Auth\DeviceRecognizer;
 use App\Models\User;
 use App\Support\Clock\PlatformClock;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Client\Factory as Http;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use RuntimeException;
 
@@ -25,13 +44,33 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->singleton(PlatformClock::class, fn (): PlatformClock => new PlatformClock((string) config('cng.timezone')));
+        // The platform time zone is set by the Owner on A10 (falls back to config before install).
+        $this->app->scoped(PlatformClock::class, fn ($app): PlatformClock => new PlatformClock($app->make(TimeZoneSetting::class)->current()));
+
+        // Provider keys entered on A15. Resolved per request/job, so a key change applies at once.
+        $this->app->scoped(IntegrationVault::class);
+
+        // Each outside service uses CNG's saved keys. Outside production, a stand-in is used until
+        // they are saved, so the whole flow can be demonstrated; production refuses to fake.
+        $this->app->bind(PaymentGateway::class, fn ($app): PaymentGateway => $this->provider($app, Provider::Nmi, NmiGateway::class, FakeGateway::class));
+        $this->app->bind(TaxService::class, fn ($app): TaxService => $this->provider($app, Provider::Avalara, AvalaraTax::class, ZeroTax::class));
+        $this->app->bind(PrintService::class, fn ($app): PrintService => $this->provider($app, Provider::Lulu, LuluClient::class, FakePrint::class));
+
+        // Instalments come from commissions first once the wallet exists (Week 3).
+        $this->app->bind(FeeWallet::class, NoFeeWallet::class);
 
         $this->app->singleton(SponsorResolver::class, fn (): SponsorResolver => new SponsorResolver((int) config('cng.root_member_id')));
 
         $this->app->singleton(LogSmsVerifier::class);
 
-        $this->app->singleton(SmsVerifier::class, function ($app): SmsVerifier {
+        $this->app->scoped(SmsVerifier::class, function ($app): SmsVerifier {
+            // Keys saved on A15 win; the server settings stay as the bootstrap so the Owner can always sign in.
+            $saved = $app->make(IntegrationVault::class)->config(Provider::Twilio);
+
+            if ($saved !== null) {
+                return new TwilioVerifySmsVerifier($app->make(Http::class), $saved->get('account_sid'), $saved->get('auth_token'), $saved->get('verify_service_sid'));
+            }
+
             if (config('services.twilio.driver') === 'twilio') {
                 return new TwilioVerifySmsVerifier(
                     $app->make(Http::class),
@@ -47,6 +86,26 @@ class AppServiceProvider extends ServiceProvider
 
             return $app->make(LogSmsVerifier::class);
         });
+    }
+
+    /**
+     * @template T of object
+     *
+     * @param  class-string<T>  $real
+     * @param  class-string<T>  $standIn
+     * @return T
+     */
+    private function provider(Application $app, Provider $provider, string $real, string $standIn): object
+    {
+        if ($app->make(IntegrationVault::class)->config($provider) !== null) {
+            return $app->make($real);
+        }
+
+        if ($app->isProduction()) {
+            throw IntegrationNotConfigured::for($provider);
+        }
+
+        return $app->make($standIn);
     }
 
     public function boot(): void
@@ -69,6 +128,11 @@ class AppServiceProvider extends ServiceProvider
                 app(DeviceRecognizer::class)->revokeTrust($event->user);
             }
         });
+
+        // Payment attempts have their own limit, separate from page views in the same flow.
+        RateLimiter::for('confirm-code', fn (Request $request): Limit => Limit::perMinute(6)->by('confirm-code|'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
+        RateLimiter::for('integrations', fn (Request $request): Limit => Limit::perMinute(30)->by('integrations|'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
+        RateLimiter::for('checkout', fn (Request $request): Limit => Limit::perMinute(10)->by('checkout|'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
 
         foreach (Capability::cases() as $capability) {
             Gate::define($capability->value, fn (User $user): bool => $user->hasCapability($capability));

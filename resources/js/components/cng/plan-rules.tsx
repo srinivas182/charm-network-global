@@ -1,0 +1,277 @@
+import SmsConfirm from '@/components/cng/sms-confirm';
+import InputError from '@/components/input-error';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { formatDate, formatDateTime } from '@/types/commerce';
+import { router, usePage } from '@inertiajs/react';
+import { Clock, Scale } from 'lucide-react';
+import { useState } from 'react';
+
+export interface PlanRules {
+    forfeited_downline: 'roll_up' | 'company' | 'root';
+    books_unqualified_upline: 'roll_up' | 'company';
+    clothing_unqualified_upline: 'roll_up' | 'company';
+    autoship_retry_days: number[];
+    autoship_reminder_days: number;
+    restart_reminder_days: number[];
+    shopify_manual_assign_days: number;
+}
+
+export interface TimezoneInfo {
+    zone: string;
+    next: { zone: string; from: string } | null;
+    locked: boolean;
+}
+
+const recipients = {
+    roll_up: { title: 'Roll up to the next active upline', note: 'Most common; fairest to active members. Up to 5 qualifying levels are paid.' },
+    company: { title: 'CNG keeps it', note: 'Nobody receives that level’s commission.' },
+    root: { title: 'Treat the downline as under root 3333', note: 'Company-owned, and the downline loses their visible upline.' },
+} as const;
+
+const days = (s: string) =>
+    s
+        .split(/[,\s]+/)
+        .map((d) => parseInt(d, 10))
+        .filter((d) => Number.isInteger(d) && d > 0);
+
+function Choice<T extends string>({
+    name,
+    value,
+    options,
+    onChange,
+    disabled,
+}: {
+    name: string;
+    value: T;
+    options: T[];
+    onChange: (v: T) => void;
+    disabled: boolean;
+}) {
+    return (
+        <div className="grid gap-2">
+            {options.map((o) => (
+                <label key={o} className="flex gap-2 rounded-lg border p-2.5 text-sm has-[:checked]:border-[#0F7B6C] has-[:checked]:bg-[#0F7B6C]/5">
+                    <input type="radio" name={name} className="mt-1" checked={value === o} disabled={disabled} onChange={() => onChange(o)} />
+                    <span>
+                        <span className="font-medium">{recipients[o as keyof typeof recipients].title}</span>
+                        <span className="text-muted-foreground block text-xs">{recipients[o as keyof typeof recipients].note}</span>
+                    </span>
+                </label>
+            ))}
+        </div>
+    );
+}
+
+/** A10 · Business rules: who receives a share a member cannot take, retries, reminders. Saved as a new plan version. */
+export function PlanRulesCard({ rules, canChange }: { rules: PlanRules; canChange: boolean }) {
+    const { errors } = usePage<{ errors: Record<string, string> }>().props;
+    const [form, setForm] = useState({ ...rules, retry: rules.autoship_retry_days.join(', '), reminders: rules.restart_reminder_days.join(', ') });
+    const [effective, setEffective] = useState('');
+    const [reason, setReason] = useState('');
+    const [code, setCode] = useState('');
+    const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }));
+
+    const submit = () =>
+        router.put(
+            '/admin/comp-plan/rules',
+            {
+                forfeited_downline: form.forfeited_downline,
+                books_unqualified_upline: form.books_unqualified_upline,
+                clothing_unqualified_upline: form.clothing_unqualified_upline,
+                autoship_retry_days: days(form.retry),
+                autoship_reminder_days: form.autoship_reminder_days,
+                restart_reminder_days: days(form.reminders),
+                shopify_manual_assign_days: form.shopify_manual_assign_days,
+                effective_at: effective || null,
+                reason,
+                code,
+            },
+            { preserveScroll: true, onSuccess: () => setCode('') },
+        );
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base">
+                    <Scale className="size-4" /> Business rules
+                </CardTitle>
+                <CardDescription>
+                    Changes are saved as a new plan version that starts on the date you choose. Commissions already worked out keep the rule that
+                    applied to them.
+                    {!canChange && ' Only the Owner can change these.'}
+                </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-5">
+                <div className="grid gap-5 md:grid-cols-3">
+                    <div className="grid content-start gap-2">
+                        <p className="text-sm font-semibold">When a position is forfeited, its share goes to…</p>
+                        <Choice
+                            name="forfeit"
+                            value={form.forfeited_downline}
+                            options={['roll_up', 'company', 'root']}
+                            onChange={(v) => set('forfeited_downline', v)}
+                            disabled={!canChange}
+                        />
+                    </div>
+                    <div className="grid content-start gap-2">
+                        <p className="text-sm font-semibold">Books commission for a dormant upline goes to…</p>
+                        <Choice
+                            name="books"
+                            value={form.books_unqualified_upline}
+                            options={['roll_up', 'company']}
+                            onChange={(v) => set('books_unqualified_upline', v)}
+                            disabled={!canChange}
+                        />
+                    </div>
+                    <div className="grid content-start gap-2">
+                        <p className="text-sm font-semibold">Clothing commission for an unqualified upline goes to…</p>
+                        <Choice
+                            name="clothing"
+                            value={form.clothing_unqualified_upline}
+                            options={['roll_up', 'company']}
+                            onChange={(v) => set('clothing_unqualified_upline', v)}
+                            disabled={!canChange}
+                        />
+                        <p className="text-muted-foreground text-xs">Checklist Scenario D suggests “CNG keeps it”. To be confirmed by William.</p>
+                    </div>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="grid gap-1.5">
+                        <Label htmlFor="retry">Auto-ship retries (days after a decline)</Label>
+                        <Input id="retry" value={form.retry} disabled={!canChange} onChange={(e) => set('retry', e.target.value)} />
+                        <p className="text-muted-foreground text-xs">“2, 5” = 3 attempts over 5 days.</p>
+                        <InputError message={errors.autoship_retry_days} />
+                    </div>
+                    <div className="grid gap-1.5">
+                        <Label htmlFor="reminder">Auto-ship reminder (days before)</Label>
+                        <Input
+                            id="reminder"
+                            type="number"
+                            min={1}
+                            max={14}
+                            value={form.autoship_reminder_days}
+                            disabled={!canChange}
+                            onChange={(e) => set('autoship_reminder_days', Number(e.target.value))}
+                        />
+                    </div>
+                    <div className="grid gap-1.5">
+                        <Label htmlFor="restart">Restart reminders (days before deadline)</Label>
+                        <Input id="restart" value={form.reminders} disabled={!canChange} onChange={(e) => set('reminders', e.target.value)} />
+                        <InputError message={errors.restart_reminder_days} />
+                    </div>
+                    <div className="grid gap-1.5">
+                        <Label htmlFor="assign">Shopify manual assignment limit (days)</Label>
+                        <Input
+                            id="assign"
+                            type="number"
+                            min={1}
+                            max={60}
+                            value={form.shopify_manual_assign_days}
+                            disabled={!canChange}
+                            onChange={(e) => set('shopify_manual_assign_days', Number(e.target.value))}
+                        />
+                    </div>
+                </div>
+                {canChange && (
+                    <div className="grid gap-3 border-t pt-4 md:grid-cols-2">
+                        <div className="grid content-start gap-3">
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="effective">Starts</Label>
+                                <Input id="effective" type="datetime-local" value={effective} onChange={(e) => setEffective(e.target.value)} />
+                                <p className="text-muted-foreground text-xs">Leave empty to start straight away.</p>
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="rules-reason">Reason</Label>
+                                <Input
+                                    id="rules-reason"
+                                    placeholder="e.g. William confirmed on the 12 Dec call"
+                                    value={reason}
+                                    onChange={(e) => setReason(e.target.value)}
+                                />
+                                <InputError message={errors.reason ?? errors.rules} />
+                            </div>
+                        </div>
+                        <div className="grid content-start gap-3">
+                            <SmsConfirm endpoint="/admin/confirm-code" code={code} onCode={setCode} error={errors.code} />
+                            <Button onClick={submit} disabled={code.length !== 6 || reason.trim().length < 5}>
+                                Save as a new plan version
+                            </Button>
+                        </div>
+                    </div>
+                )}
+            </CardContent>
+        </Card>
+    );
+}
+
+/** A10 · The single platform time zone for cycles, holds and reports. */
+export function TimezoneCard({ timezone, zones, canChange }: { timezone: TimezoneInfo; zones: string[]; canChange: boolean }) {
+    const { errors } = usePage<{ errors: Record<string, string> }>().props;
+    const [zone, setZone] = useState(timezone.zone);
+    const [from, setFrom] = useState('');
+    const [reason, setReason] = useState('');
+    const [code, setCode] = useState('');
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base">
+                    <Clock className="size-4" /> Platform time zone: {timezone.zone}
+                </CardTitle>
+                <CardDescription>
+                    Decides when each 30-day cycle ends, when the 13-day hold releases and which day a sale counts for. Members always see times in
+                    their own time zone.
+                    {timezone.next && ` Changing to ${timezone.next.zone} from ${formatDateTime(timezone.next.from)}.`}
+                </CardDescription>
+            </CardHeader>
+            {canChange && (
+                <CardContent className="grid gap-3 md:grid-cols-2">
+                    <div className="grid content-start gap-3">
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="zone">Time zone</Label>
+                            <select
+                                id="zone"
+                                className="border-input bg-background h-10 rounded-md border px-3 text-sm"
+                                value={zone}
+                                onChange={(e) => setZone(e.target.value)}
+                            >
+                                {zones.map((z) => (
+                                    <option key={z}>{z}</option>
+                                ))}
+                            </select>
+                            <InputError message={errors.zone} />
+                        </div>
+                        {timezone.locked && (
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="tz-from">Starts on</Label>
+                                <Input id="tz-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+                                <p className="text-muted-foreground text-xs">
+                                    Orders exist, so the change starts at midnight on a future day ({formatDate(from || null)}).
+                                </p>
+                            </div>
+                        )}
+                        <Input placeholder="Reason" value={reason} onChange={(e) => setReason(e.target.value)} />
+                    </div>
+                    <div className="grid content-start gap-3">
+                        <SmsConfirm endpoint="/admin/confirm-code" code={code} onCode={setCode} error={errors.code} />
+                        <Button
+                            disabled={code.length !== 6 || reason.trim().length < 5 || zone === timezone.zone}
+                            onClick={() =>
+                                router.put(
+                                    '/admin/comp-plan/timezone',
+                                    { zone, from: from || null, reason, code },
+                                    { preserveScroll: true, onSuccess: () => setCode('') },
+                                )
+                            }
+                        >
+                            Save time zone
+                        </Button>
+                    </div>
+                </CardContent>
+            )}
+        </Card>
+    );
+}

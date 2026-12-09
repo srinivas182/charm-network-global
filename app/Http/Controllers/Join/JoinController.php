@@ -4,24 +4,32 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Join;
 
+use App\Domain\Commerce\Address;
+use App\Domain\Commerce\CardDetails;
 use App\Domain\CompPlan\CompPlanRepository;
 use App\Domain\Enrollment\EnrollmentDraft;
 use App\Domain\Enrollment\EnrollmentService;
+use App\Domain\Enrollment\JoinCheckout;
+use App\Domain\Integrations\IntegrationNotConfigured;
 use App\Domain\Members\Member;
 use App\Domain\Members\SponsorResolver;
 use App\Domain\Members\UsernamePolicy;
+use App\Domain\Payments\PaymentGateway;
 use App\Domain\Security\LogSmsVerifier;
 use App\Domain\Security\PhoneNumber;
 use App\Domain\Security\SmsDeliveryFailed;
 use App\Domain\Security\TwoFactorService;
+use App\Domain\Tax\TaxUnavailable;
 use App\Http\Auth\SignInFlow;
 use App\Http\Controllers\LandingController;
 use App\Models\User;
 use App\Notifications\ResumeJoinLink;
 use Illuminate\Auth\Events\Registered;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
@@ -168,7 +176,7 @@ final class JoinController
         ]);
     }
 
-    public function storePlan(Request $request, SignInFlow $signIn): RedirectResponse
+    public function storePlan(Request $request): RedirectResponse
     {
         $draft = $this->requireDraft($request, EnrollmentDraft::STEP_PLAN);
         if ($draft instanceof RedirectResponse) {
@@ -187,10 +195,80 @@ final class JoinController
             '*.accepted' => 'Please read and accept this to continue.',
         ]);
 
-        $member = $this->enrollment->complete($draft, $data['annual_plan'], (bool) ($data['sms_consent'] ?? false), [
-            'ip' => $request->ip(),
-            'user_agent' => $request->userAgent(),
+        $this->enrollment->savePlan($draft, $data['annual_plan'], (bool) ($data['sms_consent'] ?? false));
+
+        return redirect()->route('join.books');
+    }
+
+    /** Step 4: Books choice, shipping address, card and order summary. */
+    public function books(Request $request): Response|RedirectResponse
+    {
+        $draft = $this->requireDraft($request, EnrollmentDraft::STEP_BOOKS);
+        if ($draft instanceof RedirectResponse) {
+            return $draft;
+        }
+
+        $tokenizationKey = null;
+
+        try {
+            $tokenizationKey = app(PaymentGateway::class)->tokenizationKey();
+        } catch (IntegrationNotConfigured) {
+            // Card payments are not set up yet; the page explains and disables Pay.
+        }
+
+        return Inertia::render('join/books', [
+            'sponsor' => $this->sponsorProps($draft->sponsor),
+            'prices' => $this->plans->current()->publicPrices(),
+            'annualPlan' => $draft->annual_plan,
+            'name' => $draft->name,
+            'tokenizationKey' => $tokenizationKey,
+            'paymentsReady' => $tokenizationKey !== null || ! app()->isProduction(),
+            'checkoutKey' => (string) Str::uuid(),
         ]);
+    }
+
+    public function quote(Request $request, JoinCheckout $checkout): JsonResponse
+    {
+        $draft = $this->requireDraft($request, EnrollmentDraft::STEP_BOOKS);
+        abort_if($draft instanceof RedirectResponse, 409);
+
+        $data = $request->validate(Address::rules());
+
+        try {
+            return response()->json(['quote' => $checkout->quote($draft, Address::fromArray($data['ship_to']))->toArray()]);
+        } catch (TaxUnavailable $e) {
+            throw ValidationException::withMessages(['ship_to.postal_code' => $e->getMessage()]);
+        }
+    }
+
+    public function pay(Request $request, JoinCheckout $checkout, SignInFlow $signIn): RedirectResponse
+    {
+        $draft = $this->requireDraft($request, EnrollmentDraft::STEP_BOOKS);
+        if ($draft instanceof RedirectResponse) {
+            return $draft;
+        }
+
+        $data = $request->validate(Address::rules() + CardDetails::rules() + [
+            'autoship' => ['required', 'boolean'],
+            'checkout_key' => ['required', 'uuid'],
+        ]);
+
+        try {
+            [$member, $result] = $checkout->pay(
+                $draft,
+                (bool) $data['autoship'],
+                Address::fromArray($data['ship_to']),
+                CardDetails::fromArray($data['card']),
+                (string) $data['checkout_key'],
+                ['ip' => $request->ip(), 'user_agent' => $request->userAgent()],
+            );
+        } catch (TaxUnavailable|IntegrationNotConfigured $e) {
+            throw ValidationException::withMessages(['card' => $e->getMessage()]);
+        }
+
+        if ($member === null) {
+            throw ValidationException::withMessages(['card' => $result->memberMessage()]);
+        }
 
         $request->session()->forget(self::SESSION);
         $member->loadMissing('user');
@@ -209,6 +287,7 @@ final class JoinController
             'memberId' => $member->id,
             'link' => url('/'.$member->linkSlug()),
             'shopLink' => rtrim((string) config('cng.shop_url'), '/').'/?ref='.$member->linkSlug(),
+            'autoshipOn' => $member->subscription?->next_charge_on->toDateString(),
         ]);
     }
 

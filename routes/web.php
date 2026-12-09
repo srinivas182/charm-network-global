@@ -1,16 +1,27 @@
 <?php
 
 use App\Domain\Members\UsernamePolicy;
+use App\Http\Controllers\Admin\BooksOrdersController;
+use App\Http\Controllers\Admin\CompPlanController;
 use App\Http\Controllers\Admin\GenealogyController;
+use App\Http\Controllers\Admin\IntegrationsController;
 use App\Http\Controllers\Admin\MembersController;
+use App\Http\Controllers\Admin\ShopifyOrdersController;
 use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\Join\JoinController;
 use App\Http\Controllers\LandingController;
+use App\Http\Controllers\Member\AnnualFeeController;
+use App\Http\Controllers\Member\BooksController;
+use App\Http\Controllers\Member\DashboardController;
+use App\Http\Controllers\Member\ShopController;
 use App\Http\Controllers\Member\TeamController;
+use App\Http\Controllers\PrintFileController;
 use App\Http\Controllers\ScreenController;
+use App\Http\Controllers\StepUpController;
+use App\Http\Controllers\Webhooks\LuluWebhookController;
+use App\Http\Controllers\Webhooks\ShopifyWebhookController;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
 // D0 · Public landing page (sponsor from a remembered link, otherwise root 3333).
 Route::get('/', [LandingController::class, 'home'])->name('home');
@@ -18,7 +29,14 @@ Route::get('/', [LandingController::class, 'home'])->name('home');
 // Load balancer and uptime monitoring.
 Route::get('health', HealthController::class)->name('health');
 
-// D1 · Join (steps 1–3; Books and payment arrive in Week 2).
+// Provider webhooks: signature-checked, processed exactly once, no session or CSRF.
+Route::post('webhooks/shopify', ShopifyWebhookController::class)->middleware('throttle:600,1')->name('webhooks.shopify');
+Route::post('webhooks/lulu', LuluWebhookController::class)->middleware('throttle:600,1')->name('webhooks.lulu');
+
+// The book's PDFs for Lulu, through expiring signed links only.
+Route::get('print-files/{product}/{kind}', PrintFileController::class)->middleware('signed')->whereIn('kind', ['interior', 'cover'])->name('print-files');
+
+// D1 · Join: account, phone, annual plan, Books and payment.
 Route::middleware(['guest', 'throttle:30,1'])->prefix('join')->name('join')->group(function () {
     Route::get('/', [JoinController::class, 'account']);
     Route::post('/', [JoinController::class, 'storeAccount'])->name('.account');
@@ -27,13 +45,30 @@ Route::middleware(['guest', 'throttle:30,1'])->prefix('join')->name('join')->gro
     Route::post('phone/verify', [JoinController::class, 'verifyPhone'])->name('.phone.verify');
     Route::get('plan', [JoinController::class, 'plan'])->name('.plan');
     Route::post('plan', [JoinController::class, 'storePlan'])->name('.plan.store');
+    Route::get('books', [JoinController::class, 'books'])->name('.books');
+    Route::post('books/quote', [JoinController::class, 'quote'])->name('.books.quote');
+    Route::post('books/pay', [JoinController::class, 'pay'])->middleware('throttle:checkout')->name('.books.pay');
     Route::get('resume/{token}', [JoinController::class, 'resume'])->name('.resume');
 });
 Route::get('join/done', [JoinController::class, 'done'])->middleware('auth')->name('join.done');
 
 // Member (distributor) back office — screens D3 to D14.
 Route::middleware(['auth', 'member'])->group(function () {
-    Route::get('dashboard', fn () => Inertia::render('dashboard'))->name('dashboard');
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+    Route::prefix('books')->name('member.books')->group(function () {
+        Route::get('/', [BooksController::class, 'index']);
+        Route::post('quote', [BooksController::class, 'quote'])->name('.quote');
+        Route::post('buy', [BooksController::class, 'buy'])->middleware('throttle:checkout')->name('.buy');
+        Route::post('card', [BooksController::class, 'changeCard'])->middleware('throttle:checkout')->name('.card');
+        Route::put('address', [BooksController::class, 'changeAddress'])->name('.address');
+        Route::post('skip', [BooksController::class, 'skip'])->name('.skip');
+        Route::put('date', [BooksController::class, 'changeDate'])->name('.date');
+        Route::post('cancel', [BooksController::class, 'cancel'])->name('.cancel');
+    });
+    Route::get('shop', ShopController::class)->name('member.shop');
+    Route::get('annual-fee', AnnualFeeController::class)->name('member.annual-fee');
+    Route::post('account/confirm-code', StepUpController::class)->middleware('throttle:confirm-code')->name('member.step-up');
 
     Route::get('team', [TeamController::class, 'index'])->name('member.team');
     Route::get('team/search', [TeamController::class, 'search'])->name('member.team.search');
@@ -57,6 +92,34 @@ Route::middleware(['auth', 'can:access-admin'])->prefix('admin')->name('admin.')
         Route::post('preview', [GenealogyController::class, 'preview'])->name('.preview');
         Route::post('code', [GenealogyController::class, 'sendCode'])->name('.code');
         Route::post('/', [GenealogyController::class, 'move']);
+    });
+
+    Route::post('confirm-code', StepUpController::class)->middleware('throttle:confirm-code')->name('step-up');
+
+    Route::middleware('can:comp_plan.view')->get('comp-plan', [CompPlanController::class, 'show'])->name('comp-plan');
+    Route::middleware('can:comp_plan.change')->prefix('comp-plan')->name('comp-plan')->group(function () {
+        Route::put('rules', [CompPlanController::class, 'updateRules'])->name('.rules');
+        Route::put('timezone', [CompPlanController::class, 'updateTimezone'])->name('.timezone');
+    });
+
+    Route::middleware('can:orders.view')->group(function () {
+        Route::get('books-orders', [BooksOrdersController::class, 'index'])->name('books-orders');
+        Route::get('shopify-orders', [ShopifyOrdersController::class, 'index'])->name('shopify-orders');
+    });
+    Route::middleware('can:orders.refund')->group(function () {
+        Route::post('books-orders/{order}/resend', [BooksOrdersController::class, 'resend'])->name('books-orders.resend');
+        Route::put('books-orders/{order}/address', [BooksOrdersController::class, 'fixAddress'])->name('books-orders.address');
+        Route::post('shopify-orders/{order}/assign', [ShopifyOrdersController::class, 'assign'])->name('shopify-orders.assign');
+    });
+    Route::middleware('can:integrations.manage')->post('books-product', [BooksOrdersController::class, 'updateProduct'])->name('books-product');
+
+    Route::middleware('can:integrations.view')->get('integrations', [IntegrationsController::class, 'index'])->name('integrations');
+    Route::middleware(['can:integrations.manage', 'throttle:integrations'])->prefix('integrations')->name('integrations')->group(function () {
+        Route::put('{provider}/{mode}', [IntegrationsController::class, 'save'])->name('.save');
+        Route::post('{provider}/{mode}/test', [IntegrationsController::class, 'test'])->name('.test');
+        Route::post('{provider}/mode', [IntegrationsController::class, 'switchMode'])->name('.mode');
+        Route::post('{provider}/webhooks', [IntegrationsController::class, 'registerWebhooks'])->name('.webhooks');
+        Route::post('retry', [IntegrationsController::class, 'retry'])->name('.retry');
     });
 
     Route::middleware('can:staff.manage')->prefix('staff')->name('staff')->group(function () {

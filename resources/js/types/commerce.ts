@@ -1,0 +1,82 @@
+import { type MemberStatus } from '@/types';
+
+export type Address = {
+    name: string;
+    line1: string;
+    line2: string;
+    city: string;
+    region: string;
+    postal_code: string;
+    country: string;
+    phone: string;
+};
+
+export const emptyAddress = (name = ''): Address => ({ name, line1: '', line2: '', city: '', region: '', postal_code: '', country: 'US', phone: '' });
+
+export interface QuoteLine {
+    kind: 'books' | 'shipping' | 'join_fee' | 'lump_sum' | 'instalment';
+    description: string;
+    quantity: number;
+    amount_cents: number;
+    commissionable: boolean;
+}
+
+export interface Quote {
+    lines: QuoteLine[];
+    tax_cents: number;
+    total_cents: number;
+}
+
+/** What the secure card fields give back: a one-time token and display details only. */
+export type CardResult = {
+    token: string;
+    brand: string | null;
+    last4: string | null;
+    expiry: string | null;
+};
+
+/** The member's own status, cycle, auto-ship and clothing rank (D3, D4, D6, D7). */
+export interface MemberStatusInfo {
+    id: number;
+    status: MemberStatus;
+    sponsor: { id: number; name: string } | null;
+    link: string;
+    shopLink: string;
+    cycle: {
+        number: number;
+        day: number;
+        days: number;
+        startsOn: string;
+        resetsOn: string;
+        hasBooks: boolean;
+        clothingCents: number;
+        cpRank: number | null;
+        nextRank: { rank: number; needCents: number } | null;
+    } | null;
+    clothingQualified: boolean;
+    clothingMinimumCents: number;
+    autoship: {
+        status: 'active' | 'past_due';
+        nextChargeOn: string;
+        nextRetryOn: string | null;
+        failedAttempts: number;
+        card: string | null;
+        shipTo: Address;
+        skipped: boolean;
+    } | null;
+    dormant: { since: string | null; deadline: string | null; daysLeft: number | null } | null;
+}
+
+/** "2026-12-10" → "Dec 10, 2026" without shifting the day across time zones. */
+export function formatDate(date: string | null | undefined): string {
+    if (!date) {
+        return '—';
+    }
+    const [y, m, d] = date.slice(0, 10).split('-').map(Number);
+
+    return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+}
+
+export function formatDateTime(iso: string | null | undefined): string {
+    return iso ? new Date(iso).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
+}

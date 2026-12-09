@@ -26,6 +26,7 @@ enum Capability: string
     case ManagePrivacy = 'privacy.manage';
     case ManageStaff = 'staff.manage';
     case ViewIntegrations = 'integrations.view';
+    case ManageIntegrations = 'integrations.manage';
     case ViewAuditLog = 'audit_log.view';
 
     public function label(): string
@@ -47,6 +48,7 @@ enum Capability: string
             self::ManagePrivacy => 'Handle privacy requests',
             self::ManageStaff => 'Manage staff and roles',
             self::ViewIntegrations => 'View integrations health',
+            self::ManageIntegrations => 'Enter integration keys and go live',
             self::ViewAuditLog => 'View the audit log',
         };
     }

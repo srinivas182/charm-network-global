@@ -67,6 +67,26 @@ return [
         'hold_days' => 13,
     ],
 
+    // Business rules CNG can change from A10 (each change is a new plan version with a start date).
+    'rules' => [
+        // Who receives the share of a forfeited position: the next active upline ('roll_up'),
+        // CNG ('company'), or the downline is treated as sitting under root 3333 ('root').
+        'forfeited_downline' => 'roll_up',
+        // Books commissions for an upline who is dormant at the time of the sale.
+        'books_unqualified_upline' => 'roll_up',
+        // Clothing commissions for an upline without auto-ship + own clothing over $99.99.
+        // Checklist Scenario D suggests 'company'; TO BE CONFIRMED by William.
+        'clothing_unqualified_upline' => 'roll_up',
+        // Auto-ship: days after the first declined charge on which it is retried (3 attempts over 5 days).
+        'autoship_retry_days' => [2, 5],
+        // Auto-ship: days before the charge date that the member is reminded.
+        'autoship_reminder_days' => 3,
+        // Days before the restart deadline that dormant members are reminded.
+        'restart_reminder_days' => [14, 7, 3, 1],
+        // Days after a Shopify order during which staff may assign it to a member.
+        'shopify_manual_assign_days' => 14,
+    ],
+
     'fees' => [
         'join_fee_cents' => 3333,
         'instalment_cents' => 5555,

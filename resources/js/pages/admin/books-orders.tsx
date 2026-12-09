@@ -1,0 +1,331 @@
+import AddressFields from '@/components/cng/address-fields';
+import Pager, { type Paginated } from '@/components/cng/pager';
+import InputError from '@/components/input-error';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import AppLayout from '@/layouts/app-layout';
+import { formatCents } from '@/lib/money';
+import { cn } from '@/lib/utils';
+import { type SharedData } from '@/types';
+import { type Address, emptyAddress, formatDateTime } from '@/types/commerce';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { BookOpen, Check, FileUp, Search } from 'lucide-react';
+import { Fragment, useState } from 'react';
+
+interface OrderRow {
+    id: number;
+    reference: string;
+    createdAt: string | null;
+    member: { id: number; name: string } | null;
+    source: 'join' | 'one_time' | 'autoship';
+    totalCents: number;
+    status: 'pending' | 'paid' | 'failed' | 'voided';
+    taxStatus: 'none' | 'quoted' | 'committed' | 'failed';
+    print: { status: string; jobId: string | null; tracking: string | null; problem: string | null } | null;
+    shipTo: Address | null;
+}
+
+interface Props {
+    orders: Paginated<OrderRow>;
+    filter: string;
+    search: string;
+    stats: { ordersToday: number; retrying: number; printing: number; problems: number };
+    product: { podPackageId: string | null; hasInterior: boolean; hasCover: boolean; printReady: boolean };
+    canManage: boolean;
+}
+
+const filters = [
+    ['all', 'All'],
+    ['autoship', 'Auto-ship'],
+    ['one_time', 'One-time'],
+    ['join', 'First orders'],
+    ['payment_failed', 'Payment failed'],
+    ['print_problem', 'Print problem'],
+] as const;
+
+const sourceLabel = { join: 'First order', one_time: 'One-time', autoship: 'Auto-ship' } as const;
+const printTone: Record<string, string> = { shipped: 'text-emerald-700', problem: 'text-red-700 font-semibold' };
+
+/** A4 · Books orders and Lulu. */
+export default function BooksOrders({ orders, filter, search, stats, product, canManage }: Props) {
+    const { flash, auth } = usePage<SharedData>().props;
+    const [q, setQ] = useState(search);
+    const [fixing, setFixing] = useState<number | null>(null);
+    const canFix = auth.capabilities.includes('orders.refund');
+
+    const go = (params: Record<string, string>) =>
+        router.get('/admin/books-orders', { filter, q, ...params }, { preserveState: true, preserveScroll: true });
+
+    return (
+        <AppLayout
+            breadcrumbs={[
+                { title: 'Super Admin', href: '/admin' },
+                { title: 'Books orders & Lulu', href: '/admin/books-orders' },
+            ]}
+        >
+            <Head title="Books orders & Lulu" />
+            <div className="flex flex-1 flex-col gap-4 p-4 md:p-6">
+                <div className="flex flex-wrap items-center gap-3">
+                    <h1 className="text-2xl font-semibold tracking-tight">Books orders &amp; Lulu</h1>
+                    <Badge variant="secondary">A4</Badge>
+                </div>
+                {flash.status && (
+                    <p className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{flash.status}</p>
+                )}
+
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                    {[
+                        ['Paid today', stats.ordersToday, null],
+                        ['Auto-ships retrying', stats.retrying, 'payment_failed'],
+                        ['Printing', stats.printing, null],
+                        ['Print problems', stats.problems, 'print_problem'],
+                    ].map(([label, value, f]) => (
+                        <button
+                            key={label as string}
+                            disabled={!f}
+                            onClick={() => f && go({ filter: f as string })}
+                            className={cn(
+                                'bg-card rounded-xl border p-4 text-left',
+                                f && 'hover:border-foreground/30',
+                                label === 'Print problems' && (value as number) > 0 && 'border-red-300',
+                            )}
+                        >
+                            <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">{label}</p>
+                            <p className="text-2xl font-semibold tabular-nums">{value as number}</p>
+                        </button>
+                    ))}
+                </div>
+
+                <ProductCard product={product} canManage={canManage} />
+
+                <Card>
+                    <CardHeader className="gap-3">
+                        <div className="flex flex-wrap gap-2">
+                            {filters.map(([value, label]) => (
+                                <Button
+                                    key={value}
+                                    size="sm"
+                                    variant={filter === value ? 'default' : 'outline'}
+                                    onClick={() => go({ filter: value })}
+                                >
+                                    {label}
+                                </Button>
+                            ))}
+                        </div>
+                        <form
+                            className="flex max-w-md gap-2"
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                go({ q });
+                            }}
+                        >
+                            <Input placeholder="Order reference or member ID" value={q} onChange={(e) => setQ(e.target.value)} />
+                            <Button type="submit" variant="outline">
+                                <Search className="size-4" />
+                            </Button>
+                        </form>
+                    </CardHeader>
+                    <CardContent className="overflow-x-auto">
+                        <table className="w-full min-w-[860px] text-sm">
+                            <thead className="text-muted-foreground text-left text-xs uppercase">
+                                <tr>
+                                    <th className="py-2 font-semibold">Order</th>
+                                    <th className="py-2 font-semibold">Date</th>
+                                    <th className="py-2 font-semibold">Member</th>
+                                    <th className="py-2 font-semibold">Type</th>
+                                    <th className="py-2 text-right font-semibold">Total</th>
+                                    <th className="py-2 pl-4 font-semibold">Payment</th>
+                                    <th className="py-2 font-semibold">Tax</th>
+                                    <th className="py-2 font-semibold">Printing</th>
+                                    <th className="py-2" />
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {orders.data.length === 0 && (
+                                    <tr>
+                                        <td colSpan={9} className="text-muted-foreground py-6 text-center">
+                                            No orders match.
+                                        </td>
+                                    </tr>
+                                )}
+                                {orders.data.map((o) => (
+                                    <Fragment key={o.id}>
+                                        <tr className="border-t align-top">
+                                            <td className="py-2 font-mono text-xs">{o.reference}</td>
+                                            <td className="py-2">{formatDateTime(o.createdAt)}</td>
+                                            <td className="py-2">
+                                                {o.member ? (
+                                                    <Link href={`/admin/members?q=${o.member.id}`} className="underline">
+                                                        {o.member.name} ({o.member.id})
+                                                    </Link>
+                                                ) : (
+                                                    '—'
+                                                )}
+                                            </td>
+                                            <td className="py-2">{sourceLabel[o.source]}</td>
+                                            <td className="py-2 text-right tabular-nums">{formatCents(o.totalCents)}</td>
+                                            <td className={cn('py-2 pl-4 capitalize', o.status === 'failed' && 'text-red-700')}>
+                                                {o.status === 'failed' ? 'Declined' : o.status}
+                                            </td>
+                                            <td className={cn('py-2 capitalize', o.taxStatus === 'failed' && 'text-red-700')}>{o.taxStatus}</td>
+                                            <td className={cn('py-2', printTone[o.print?.status ?? ''])}>
+                                                {o.print ? o.print.status.replace('_', ' ') : '—'}
+                                                {o.print?.tracking && (
+                                                    <a href={o.print.tracking} target="_blank" rel="noreferrer" className="ml-1 underline">
+                                                        track
+                                                    </a>
+                                                )}
+                                                {o.print?.problem && <p className="max-w-56 text-xs font-normal">{o.print.problem}</p>}
+                                            </td>
+                                            <td className="py-2 text-right whitespace-nowrap">
+                                                {canFix && o.print?.status === 'problem' && (
+                                                    <>
+                                                        <Button size="sm" variant="outline" onClick={() => setFixing(fixing === o.id ? null : o.id)}>
+                                                            Fix address
+                                                        </Button>{' '}
+                                                        <Button
+                                                            size="sm"
+                                                            onClick={() =>
+                                                                router.post(
+                                                                    `/admin/books-orders/${o.id}/resend`,
+                                                                    { reason: 'Resend to Lulu' },
+                                                                    { preserveScroll: true },
+                                                                )
+                                                            }
+                                                        >
+                                                            Resend to Lulu
+                                                        </Button>
+                                                    </>
+                                                )}
+                                            </td>
+                                        </tr>
+                                        {fixing === o.id && (
+                                            <tr>
+                                                <td colSpan={9} className="pb-4">
+                                                    <FixAddress order={o} onDone={() => setFixing(null)} />
+                                                </td>
+                                            </tr>
+                                        )}
+                                    </Fragment>
+                                ))}
+                            </tbody>
+                        </table>
+                        <Pager page={orders} />
+                    </CardContent>
+                </Card>
+            </div>
+        </AppLayout>
+    );
+}
+
+function ProductCard({ product, canManage }: { product: Props['product']; canManage: boolean }) {
+    const form = useForm<{ pod_package_id: string; interior: File | null; cover: File | null }>({
+        pod_package_id: product.podPackageId ?? '',
+        interior: null,
+        cover: null,
+    });
+    const items = [
+        ['Lulu spec code', product.podPackageId !== null],
+        ['Interior PDF', product.hasInterior],
+        ['Cover PDF', product.hasCover],
+    ] as const;
+
+    return (
+        <Card className={cn(!product.printReady && 'border-amber-300')}>
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base">
+                    <BookOpen className="size-4" /> The book Lulu prints
+                    <Badge className={product.printReady ? 'bg-emerald-600' : 'bg-amber-500'}>
+                        {product.printReady ? 'Ready to print' : 'Setup needed'}
+                    </Badge>
+                </CardTitle>
+                <CardDescription>
+                    Every paid Books order prints this book. Find the spec code (pod package ID) with Lulu&apos;s pricing calculator once you choose
+                    trim size, paper, binding and colour; upload the print-ready interior and cover PDFs. Lulu downloads them through a private link
+                    that expires.
+                </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-4">
+                <div className="flex flex-wrap gap-4 text-sm">
+                    {items.map(([label, ok]) => (
+                        <span key={label} className={cn('flex items-center gap-1', ok ? 'text-emerald-700' : 'text-muted-foreground')}>
+                            <Check className={cn('size-4', !ok && 'opacity-30')} /> {label}
+                        </span>
+                    ))}
+                </div>
+                {canManage && (
+                    <form
+                        className="grid gap-3 md:grid-cols-4 md:items-end"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            form.post('/admin/books-product', { forceFormData: true, preserveScroll: true });
+                        }}
+                    >
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="pod">Lulu spec code</Label>
+                            <Input
+                                id="pod"
+                                placeholder="0600X0900BWSTDPB060UW444MXX"
+                                value={form.data.pod_package_id}
+                                onChange={(e) => form.setData('pod_package_id', e.target.value)}
+                            />
+                            <InputError message={form.errors.pod_package_id} />
+                        </div>
+                        {(['interior', 'cover'] as const).map((kind) => (
+                            <div key={kind} className="grid gap-1.5">
+                                <Label htmlFor={kind} className="capitalize">
+                                    {kind} PDF
+                                </Label>
+                                <Input
+                                    id={kind}
+                                    type="file"
+                                    accept="application/pdf"
+                                    onChange={(e) => form.setData(kind, e.target.files?.[0] ?? null)}
+                                />
+                                <InputError message={form.errors[kind]} />
+                            </div>
+                        ))}
+                        <Button type="submit" disabled={form.processing}>
+                            <FileUp className="size-4" /> Save book
+                        </Button>
+                    </form>
+                )}
+            </CardContent>
+        </Card>
+    );
+}
+
+function FixAddress({ order, onDone }: { order: OrderRow; onDone: () => void }) {
+    const [address, setAddress] = useState<Address>(order.shipTo ?? emptyAddress());
+    const [reason, setReason] = useState('');
+    const { errors } = usePage<{ errors: Record<string, string> }>().props;
+
+    return (
+        <div className="bg-muted/40 grid gap-3 rounded-lg border p-3 md:grid-cols-2">
+            <AddressFields value={address} onChange={setAddress} errors={errors} />
+            <div className="grid content-start gap-3">
+                <Input
+                    placeholder="Reason (e.g. Member confirmed the new address by email)"
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                />
+                <InputError message={errors.reason} />
+                <Button
+                    onClick={() =>
+                        router.put(
+                            `/admin/books-orders/${order.id}/address`,
+                            { ship_to: address, reason },
+                            { preserveScroll: true, onSuccess: onDone },
+                        )
+                    }
+                >
+                    Save address
+                </Button>
+                <p className="text-muted-foreground text-xs">Then select Resend to Lulu. The change is recorded in the audit log.</p>
+            </div>
+        </div>
+    );
+}
