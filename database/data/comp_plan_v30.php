@@ -77,6 +77,13 @@ return [
         // Clothing commissions for an upline without auto-ship + own clothing over $99.99.
         // Checklist Scenario D suggests 'company'; TO BE CONFIRMED by William.
         'clothing_unqualified_upline' => 'roll_up',
+        // Clothing mid-cycle upgrades (spec 3.5.1): 'difference' (A, pay up to the new bracket),
+        // 'full' (B, full new-bracket rate again) or 'standalone' (C, price the purchase on its own).
+        // MCS recommendation A; TO BE CONFIRMED by William.
+        'clothing_mid_cycle_method' => 'difference',
+        // Whether a dormant member's restart Books purchase pays their uplines. QA-23 says "$0.00 to
+        // and from a dormant member", so the default is no; TO BE CONFIRMED by William.
+        'restart_purchase_pays' => false,
         // Auto-ship: days after the first declined charge on which it is retried (3 attempts over 5 days).
         'autoship_retry_days' => [2, 5],
         // Auto-ship: days before the charge date that the member is reminded.

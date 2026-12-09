@@ -15,5 +15,6 @@ final class BooksOrderPaid
 {
     use Dispatchable;
 
-    public function __construct(public readonly Order $order) {}
+    /** @param bool $restart the buyer was dormant: this purchase restarted them */
+    public function __construct(public readonly Order $order, public readonly bool $restart = false) {}
 }

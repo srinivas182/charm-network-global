@@ -5,7 +5,9 @@ use App\Http\Controllers\Admin\BooksOrdersController;
 use App\Http\Controllers\Admin\CompPlanController;
 use App\Http\Controllers\Admin\GenealogyController;
 use App\Http\Controllers\Admin\IntegrationsController;
+use App\Http\Controllers\Admin\LedgerController;
 use App\Http\Controllers\Admin\MembersController;
+use App\Http\Controllers\Admin\OverviewController;
 use App\Http\Controllers\Admin\ShopifyOrdersController;
 use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\HealthController;
@@ -13,9 +15,11 @@ use App\Http\Controllers\Join\JoinController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\Member\AnnualFeeController;
 use App\Http\Controllers\Member\BooksController;
+use App\Http\Controllers\Member\CommissionsController;
 use App\Http\Controllers\Member\DashboardController;
 use App\Http\Controllers\Member\ShopController;
 use App\Http\Controllers\Member\TeamController;
+use App\Http\Controllers\Member\WalletController;
 use App\Http\Controllers\PrintFileController;
 use App\Http\Controllers\ScreenController;
 use App\Http\Controllers\StepUpController;
@@ -67,6 +71,8 @@ Route::middleware(['auth', 'member'])->group(function () {
         Route::post('cancel', [BooksController::class, 'cancel'])->name('.cancel');
     });
     Route::get('shop', ShopController::class)->name('member.shop');
+    Route::get('wallet', WalletController::class)->name('member.wallet');
+    Route::get('commissions', CommissionsController::class)->name('member.commissions');
     Route::get('annual-fee', AnnualFeeController::class)->name('member.annual-fee');
     Route::post('account/confirm-code', StepUpController::class)->middleware('throttle:confirm-code')->name('member.step-up');
 
@@ -95,6 +101,12 @@ Route::middleware(['auth', 'can:access-admin'])->prefix('admin')->name('admin.')
     });
 
     Route::post('confirm-code', StepUpController::class)->middleware('throttle:confirm-code')->name('step-up');
+
+    Route::middleware('can:dashboard.view')->get('/', OverviewController::class)->name('overview');
+    Route::middleware('can:ledger.view')->group(function () {
+        Route::get('ledger', [LedgerController::class, 'index'])->name('ledger');
+        Route::get('ledger/export', [LedgerController::class, 'export'])->middleware('throttle:10,1')->name('ledger.export');
+    });
 
     Route::middleware('can:comp_plan.view')->get('comp-plan', [CompPlanController::class, 'show'])->name('comp-plan');
     Route::middleware('can:comp_plan.change')->prefix('comp-plan')->name('comp-plan')->group(function () {

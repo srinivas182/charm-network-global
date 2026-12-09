@@ -4,7 +4,7 @@ namespace App\Providers;
 
 use App\Domain\Admin\Capability;
 use App\Domain\Commerce\FeeWallet;
-use App\Domain\Commerce\NoFeeWallet;
+use App\Domain\Commissions\LedgerFeeWallet;
 use App\Domain\Integrations\IntegrationNotConfigured;
 use App\Domain\Integrations\IntegrationVault;
 use App\Domain\Integrations\Provider;
@@ -56,8 +56,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(TaxService::class, fn ($app): TaxService => $this->provider($app, Provider::Avalara, AvalaraTax::class, ZeroTax::class));
         $this->app->bind(PrintService::class, fn ($app): PrintService => $this->provider($app, Provider::Lulu, LuluClient::class, FakePrint::class));
 
-        // Instalments come from commissions first once the wallet exists (Week 3).
-        $this->app->bind(FeeWallet::class, NoFeeWallet::class);
+        // Annual-fee instalments come from available commissions first (D12).
+        $this->app->bind(FeeWallet::class, LedgerFeeWallet::class);
 
         $this->app->singleton(SponsorResolver::class, fn (): SponsorResolver => new SponsorResolver((int) config('cng.root_member_id')));
 

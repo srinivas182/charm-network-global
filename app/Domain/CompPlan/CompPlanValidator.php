@@ -76,7 +76,12 @@ final class CompPlanValidator
             'forfeited_downline' => CompPlan::RECIPIENTS,
             'books_unqualified_upline' => ['roll_up', 'company'],
             'clothing_unqualified_upline' => ['roll_up', 'company'],
+            'clothing_mid_cycle_method' => CompPlan::MID_CYCLE_METHODS,
         ];
+
+        if (array_key_exists('restart_purchase_pays', $rules) && ! is_bool($rules['restart_purchase_pays'])) {
+            throw new InvalidArgumentException('rules.restart_purchase_pays must be true or false.');
+        }
 
         foreach ($choices as $key => $allowed) {
             if (array_key_exists($key, $rules) && ! in_array($rules[$key], $allowed, true)) {
