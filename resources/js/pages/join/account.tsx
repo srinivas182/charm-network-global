@@ -4,6 +4,7 @@ import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { PasswordInput } from '@/components/ui/password-input';
 import { type SponsorSummary } from '@/types';
 import { useForm, usePage } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
@@ -68,9 +69,8 @@ export default function JoinAccount({ sponsor }: { sponsor: SponsorSummary }) {
                 <div className="grid gap-5 sm:grid-cols-2">
                     <div className="grid gap-2">
                         <Label htmlFor="password">Password</Label>
-                        <Input
+                        <PasswordInput
                             id="password"
-                            type="password"
                             autoComplete="new-password"
                             required
                             value={data.password}
@@ -80,9 +80,8 @@ export default function JoinAccount({ sponsor }: { sponsor: SponsorSummary }) {
                     </div>
                     <div className="grid gap-2">
                         <Label htmlFor="password_confirmation">Confirm password</Label>
-                        <Input
+                        <PasswordInput
                             id="password_confirmation"
-                            type="password"
                             autoComplete="new-password"
                             required
                             value={data.password_confirmation}
