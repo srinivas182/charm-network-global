@@ -1,0 +1,47 @@
+# Nightly scale proof on MySQL 8.4 (Sprint 1 recommendation 4, QA-24 preparation).
+# Seeds 100,000 members and checks genealogy queries stay under 200 ms.
+name: Nightly performance
+
+on:
+  schedule:
+    - cron: '17 21 * * *' # 02:47 IST / 16:17 ET
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  genealogy-100k:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: cng_perf
+          MYSQL_ROOT_PASSWORD: secret
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping -psecret" --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: cng_perf
+      DB_USERNAME: root
+      DB_PASSWORD: secret
+      PERF_MEMBERS: 100000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer:v2
+      - uses: actions/cache@v4
+        with:
+          path: vendor
+          key: vendor-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+      - run: composer install --no-interaction --no-progress --prefer-dist
+      - run: cp .env.example .env && php artisan key:generate
+      - name: 100,000-member genealogy performance
+        run: php -d memory_limit=4G vendor/bin/pest --group=performance

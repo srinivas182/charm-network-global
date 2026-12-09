@@ -1,0 +1,72 @@
+import AppLogoIcon from '@/components/app-logo-icon';
+import { cn } from '@/lib/utils';
+import { type SponsorSummary } from '@/types';
+import { Head, Link } from '@inertiajs/react';
+import { Check } from 'lucide-react';
+import { type ReactNode } from 'react';
+
+const steps = ['Account', 'Verify phone', 'Annual plan', 'Books & payment', 'Done'];
+
+interface Props {
+    step: number; // 1-based
+    title: string;
+    description?: string;
+    sponsor?: SponsorSummary;
+    children: ReactNode;
+    aside?: ReactNode;
+}
+
+/** D1 · Join flow frame: sponsor banner, step bar, one question per screen. */
+export default function JoinLayout({ step, title, description, sponsor, children, aside }: Props) {
+    return (
+        <div className="bg-background min-h-screen">
+            <Head title={`Join · ${title}`} />
+            <header className="bg-[#15171C] text-white">
+                <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
+                    <Link href="/" className="flex items-center gap-2 font-semibold">
+                        <AppLogoIcon className="size-7 fill-current text-[#5FC7B2]" />
+                        Charm Network Global
+                    </Link>
+                    {sponsor && (
+                        <p className="text-sm text-white/80">
+                            Sponsor: <span className="font-semibold text-white">{sponsor.name}</span> · ID {sponsor.id}
+                        </p>
+                    )}
+                </div>
+            </header>
+
+            <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
+                <ol className="mb-8 flex flex-wrap gap-2" aria-label="Join progress">
+                    {steps.map((label, i) => {
+                        const n = i + 1;
+                        const state = n < step ? 'done' : n === step ? 'current' : 'todo';
+                        return (
+                            <li
+                                key={label}
+                                aria-current={state === 'current' ? 'step' : undefined}
+                                className={cn(
+                                    'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold',
+                                    state === 'done' && 'bg-emerald-50 text-emerald-800',
+                                    state === 'current' && 'bg-primary text-primary-foreground',
+                                    state === 'todo' && 'bg-muted text-muted-foreground',
+                                )}
+                            >
+                                {state === 'done' ? <Check className="size-3.5" aria-hidden="true" /> : <span>{n}</span>}
+                                {label}
+                            </li>
+                        );
+                    })}
+                </ol>
+
+                <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+                    <main className="bg-card rounded-xl border p-5 shadow-xs sm:p-8">
+                        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+                        {description && <p className="text-muted-foreground mt-1">{description}</p>}
+                        <div className="mt-6">{children}</div>
+                    </main>
+                    {aside && <aside className="space-y-4">{aside}</aside>}
+                </div>
+            </div>
+        </div>
+    );
+}

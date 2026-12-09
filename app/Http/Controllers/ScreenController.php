@@ -17,7 +17,6 @@ final class ScreenController
 {
     /** @var array<string, array{route: string, code: string, title: string, purpose: string, week: int}> */
     public const MEMBER_SCREENS = [
-        'team' => ['route' => 'team', 'code' => 'D5', 'title' => 'My team', 'purpose' => 'Your downline five levels deep, who is active, and who needs help before their restart deadline.', 'week' => 2],
         'books' => ['route' => 'books', 'code' => 'D6', 'title' => 'Books & auto-ship', 'purpose' => 'Manage your monthly Books auto-ship, buy a one-time package, and track every book to your door.', 'week' => 2],
         'shop' => ['route' => 'shop', 'code' => 'D7', 'title' => 'Shop clothing', 'purpose' => 'Your clothing qualification and rank, plus links to shop and share billyisaac.shop.', 'week' => 2],
         'wallet' => ['route' => 'wallet', 'code' => 'D8', 'title' => 'Wallet & payouts', 'purpose' => 'What you can withdraw now, what is on hold and when it releases, and your Paymenture link.', 'week' => 3],
@@ -29,24 +28,21 @@ final class ScreenController
         'support' => ['route' => 'support', 'code' => 'D14', 'title' => 'Support', 'purpose' => 'Quick answers and support tickets linked to your orders.', 'week' => 5],
     ];
 
-    /** @var array<string, array{route: string, code: string, title: string, purpose: string, week: int}> */
+    /** @var array<string, array{route: string, capability: string, code: string, title: string, purpose: string, week: int}> */
     public const ADMIN_SCREENS = [
-        '' => ['route' => 'overview', 'code' => 'A1', 'title' => 'Overview', 'purpose' => 'Daily health, payouts due in the next 14 days, and the work list.', 'week' => 3],
-        'members' => ['route' => 'members', 'code' => 'A2', 'title' => 'Members', 'purpose' => 'Find any member, see their full status and take support actions.', 'week' => 1],
-        'genealogy' => ['route' => 'genealogy', 'code' => 'A3', 'title' => 'Genealogy', 'purpose' => "Any member's tree and upline, the forfeit queue, and member moves.", 'week' => 1],
-        'books-orders' => ['route' => 'books-orders', 'code' => 'A4', 'title' => 'Books orders & Lulu', 'purpose' => 'Every Books order from payment through tax to printing and delivery.', 'week' => 2],
-        'shopify-orders' => ['route' => 'shopify-orders', 'code' => 'A5', 'title' => 'Shopify clothing orders', 'purpose' => 'Orders synced from billyisaac.shop, who was credited, and unlinked orders.', 'week' => 2],
-        'ledger' => ['route' => 'ledger', 'code' => 'A6', 'title' => 'Commission ledger', 'purpose' => 'Every credit and reversal with the exact rule that produced it.', 'week' => 3],
-        'payouts' => ['route' => 'payouts', 'code' => 'A7', 'title' => 'Escrow & payouts', 'purpose' => 'The 13-day hold, daily releases, Paymenture funding and blocked payouts.', 'week' => 4],
-        'refunds' => ['route' => 'refunds', 'code' => 'A8', 'title' => 'Refunds & clawbacks', 'purpose' => 'Refunds, chargebacks, 3-day cancellations and negative balances.', 'week' => 4],
-        'overrides' => ['route' => 'overrides', 'code' => 'A9', 'title' => 'Member overrides', 'purpose' => 'Controlled exceptions to the standard rules, each with a reason.', 'week' => 4],
-        'comp-plan' => ['route' => 'comp-plan', 'code' => 'A10', 'title' => 'Comp plan settings', 'purpose' => 'The versioned compensation plan the engine reads.', 'week' => 0],
-        'kyc' => ['route' => 'kyc', 'code' => 'A11', 'title' => 'KYC & retail logs', 'purpose' => 'Identity review, retail percentages and checkout attestations.', 'week' => 4],
-        'tax' => ['route' => 'tax', 'code' => 'A12', 'title' => 'Tax: Avalara & 1099', 'purpose' => 'Sales tax reports, tax forms and the yearly 1099-NEC export.', 'week' => 5],
-        'privacy' => ['route' => 'privacy', 'code' => 'A13', 'title' => 'Privacy requests', 'purpose' => 'CCPA and UK GDPR data exports and deletions.', 'week' => 5],
-        'staff' => ['route' => 'staff', 'code' => 'A14', 'title' => 'Staff roles', 'purpose' => 'Per-capability permissions and staff accounts.', 'week' => 1],
-        'integrations' => ['route' => 'integrations', 'code' => 'A15', 'title' => 'Integrations health', 'purpose' => 'Connections, recent events, retries and reconciliation.', 'week' => 5],
-        'audit-log' => ['route' => 'audit-log', 'code' => 'A16', 'title' => 'Audit log', 'purpose' => 'Permanent record of every admin action and security event.', 'week' => 5],
+        '' => ['route' => 'overview', 'capability' => 'dashboard.view', 'code' => 'A1', 'title' => 'Overview', 'purpose' => 'Daily health, payouts due in the next 14 days, and the work list.', 'week' => 3],
+        'books-orders' => ['route' => 'books-orders', 'capability' => 'orders.view', 'code' => 'A4', 'title' => 'Books orders & Lulu', 'purpose' => 'Every Books order from payment through tax to printing and delivery.', 'week' => 2],
+        'shopify-orders' => ['route' => 'shopify-orders', 'capability' => 'orders.view', 'code' => 'A5', 'title' => 'Shopify clothing orders', 'purpose' => 'Orders synced from billyisaac.shop, who was credited, and unlinked orders.', 'week' => 2],
+        'ledger' => ['route' => 'ledger', 'capability' => 'ledger.view', 'code' => 'A6', 'title' => 'Commission ledger', 'purpose' => 'Every credit and reversal with the exact rule that produced it.', 'week' => 3],
+        'payouts' => ['route' => 'payouts', 'capability' => 'payouts.manage', 'code' => 'A7', 'title' => 'Escrow & payouts', 'purpose' => 'The 13-day hold, daily releases, Paymenture funding and blocked payouts.', 'week' => 4],
+        'refunds' => ['route' => 'refunds', 'capability' => 'orders.refund', 'code' => 'A8', 'title' => 'Refunds & clawbacks', 'purpose' => 'Refunds, chargebacks, 3-day cancellations and negative balances.', 'week' => 4],
+        'overrides' => ['route' => 'overrides', 'capability' => 'overrides.set', 'code' => 'A9', 'title' => 'Member overrides', 'purpose' => 'Controlled exceptions to the standard rules, each with a reason.', 'week' => 4],
+        'comp-plan' => ['route' => 'comp-plan', 'capability' => 'comp_plan.view', 'code' => 'A10', 'title' => 'Comp plan settings', 'purpose' => 'The versioned compensation plan the engine reads.', 'week' => 0],
+        'kyc' => ['route' => 'kyc', 'capability' => 'kyc.review', 'code' => 'A11', 'title' => 'KYC & retail logs', 'purpose' => 'Identity review, retail percentages and checkout attestations.', 'week' => 4],
+        'tax' => ['route' => 'tax', 'capability' => 'tax.view', 'code' => 'A12', 'title' => 'Tax: Avalara & 1099', 'purpose' => 'Sales tax reports, tax forms and the yearly 1099-NEC export.', 'week' => 5],
+        'privacy' => ['route' => 'privacy', 'capability' => 'privacy.manage', 'code' => 'A13', 'title' => 'Privacy requests', 'purpose' => 'CCPA and UK GDPR data exports and deletions.', 'week' => 5],
+        'integrations' => ['route' => 'integrations', 'capability' => 'integrations.view', 'code' => 'A15', 'title' => 'Integrations health', 'purpose' => 'Connections, recent events, retries and reconciliation.', 'week' => 5],
+        'audit-log' => ['route' => 'audit-log', 'capability' => 'audit_log.view', 'code' => 'A16', 'title' => 'Audit log', 'purpose' => 'Permanent record of every admin action and security event.', 'week' => 5],
     ];
 
     public function member(string $slug): Response

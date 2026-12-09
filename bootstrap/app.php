@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\EnsureAccountEnabled;
+use App\Http\Middleware\EnsureMember;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
@@ -18,9 +20,18 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(SecurityHeaders::class);
 
         $middleware->web(append: [
+            EnsureAccountEnabled::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
+
+        $middleware->alias(['member' => EnsureMember::class]);
+
+        // Signed-in users visiting guest-only pages (login, join) go to their home screen.
+        $middleware->redirectUsersTo(fn () => route('dashboard'));
+
+        // The sponsor cookie is read on the server only and holds a public member ID.
+        $middleware->encryptCookies(except: ['cng_sponsor']);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         Integration::handles($exceptions);

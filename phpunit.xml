@@ -11,10 +11,18 @@
         <testsuite name="Feature">
             <directory>tests/Feature</directory>
         </testsuite>
+        <testsuite name="Performance">
+            <directory>tests/Performance</directory>
+        </testsuite>
         <testsuite name="Arch">
             <directory>tests/Arch</directory>
         </testsuite>
     </testsuites>
+    <groups>
+        <exclude>
+            <group>performance</group>
+        </exclude>
+    </groups>
     <source>
         <include>
             <directory>app</directory>
@@ -34,6 +42,6 @@
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="SENTRY_LARAVEL_DSN" value=""/>
         <env name="CNG_TIMEZONE" value="America/New_York"/>
-        <env name="CNG_BOOTSTRAP_ADMINS" value=""/>
+        <env name="TWILIO_DRIVER" value="log"/>
     </php>
 </phpunit>

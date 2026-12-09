@@ -2,8 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Domain\Admin\Capability;
+use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -37,13 +38,25 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $user = $request->user();
+        $member = $user instanceof User ? $user->member : null;
 
         return [
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => [
-                'user' => $user,
-                'isAdmin' => $user !== null && Gate::forUser($user)->allows('access-admin'),
+                'user' => $user === null ? null : $user->only(['id', 'name', 'email', 'email_verified_at']),
+                'isAdmin' => $user instanceof User && $user->isStaff(),
+                'capabilities' => $user instanceof User && $user->isStaff()
+                    ? array_values(array_filter(Capability::values(), fn (string $c): bool => $user->hasCapability(Capability::from($c))))
+                    : [],
+                'member' => $member === null ? null : [
+                    'id' => $member->id,
+                    'status' => $member->status,
+                    'link' => url('/'.$member->linkSlug()),
+                ],
+            ],
+            'flash' => [
+                'status' => $request->session()->get('status'),
             ],
         ];
     }

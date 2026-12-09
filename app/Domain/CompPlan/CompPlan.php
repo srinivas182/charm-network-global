@@ -108,6 +108,24 @@ final class CompPlan
         return Money::cents((int) $this->settings['fees']['chargeback_fee_cents']);
     }
 
+    /**
+     * Prices shown to visitors and joiners (D0, D1), all integer cents.
+     *
+     * @return array{books_cents: int, shipping_us_cents: int, shipping_international_cents: int, lump_sum_cents: int, join_fee_cents: int, instalment_cents: int, instalments: int}
+     */
+    public function publicPrices(): array
+    {
+        return [
+            'books_cents' => (int) $this->settings['books']['price_cents'],
+            'shipping_us_cents' => (int) $this->settings['books']['shipping_us_cents'],
+            'shipping_international_cents' => (int) $this->settings['books']['shipping_international_cents'],
+            'lump_sum_cents' => (int) $this->settings['fees']['lump_sum_cents'],
+            'join_fee_cents' => (int) $this->settings['fees']['join_fee_cents'],
+            'instalment_cents' => (int) $this->settings['fees']['instalment_cents'],
+            'instalments' => (int) $this->settings['fees']['instalments'],
+        ];
+    }
+
     /** @return array<string, mixed> */
     public function toArray(): array
     {

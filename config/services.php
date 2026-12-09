@@ -35,4 +35,12 @@ return [
         ],
     ],
 
+    // SMS one-time codes. Local/testing use the log driver; production requires Twilio Verify.
+    'twilio' => [
+        'driver' => env('TWILIO_DRIVER', 'log'),
+        'account_sid' => env('TWILIO_ACCOUNT_SID'),
+        'auth_token' => env('TWILIO_AUTH_TOKEN'),
+        'verify_service_sid' => env('TWILIO_VERIFY_SERVICE_SID'),
+    ],
+
 ];

@@ -1,12 +1,12 @@
 <?php
 
 use App\Http\Controllers\ScreenController;
-use App\Models\User;
-use Database\Seeders\CompPlanSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
 
-it('shows every member screen to a signed-in member', function (string $slug) {
-    $this->actingAs(User::factory()->create())
+beforeEach(fn () => $this->root = installPlatform());
+
+it('shows every placeholder member screen to a signed-in member', function (string $slug) {
+    $this->actingAs(makeMember()->user)
         ->get('/'.$slug)
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('screen-placeholder')->where('screen.code', ScreenController::MEMBER_SCREENS[$slug]['code']));
@@ -18,23 +18,15 @@ it('sends guests to the login page', function () {
 });
 
 it('keeps members out of the Super Admin area', function () {
-    $this->actingAs(User::factory()->create())->get('/admin/members')->assertForbidden();
+    $this->actingAs(makeMember()->user)->get('/admin/members')->assertForbidden();
 });
 
-it('lets a Super Admin open every admin screen', function (string $slug) {
-    config(['cng.bootstrap_admins' => ['owner@cng.test']]);
-    $this->seed(CompPlanSeeder::class);
-
-    $this->actingAs(User::factory()->create(['email' => 'Owner@CNG.test']))
-        ->get('/admin'.($slug === '' ? '' : '/'.$slug))
-        ->assertOk();
-})->with(array_keys(ScreenController::ADMIN_SCREENS));
+it('lets the Owner open every admin screen', function (string $slug) {
+    $this->actingAs(owner())->get('/admin'.($slug === '' ? '' : '/'.$slug))->assertOk();
+})->with([...array_keys(ScreenController::ADMIN_SCREENS), 'members', 'genealogy', 'staff']);
 
 it('shows the live comp plan on A10', function () {
-    config(['cng.bootstrap_admins' => ['owner@cng.test']]);
-    $this->seed(CompPlanSeeder::class);
-
-    $this->actingAs(User::factory()->create(['email' => 'owner@cng.test']))
+    $this->actingAs(owner())
         ->get('/admin/comp-plan')
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/comp-plan')
@@ -42,10 +34,15 @@ it('shows the live comp plan on A10', function () {
             ->where('versions.0.settings.books.level_cents.0', 13333));
 });
 
-it('tells the front end whether the user is an admin', function () {
-    config(['cng.bootstrap_admins' => ['owner@cng.test']]);
-
-    $this->actingAs(User::factory()->create(['email' => 'owner@cng.test']))
+it('tells the front end the user role, capabilities and member link', function () {
+    $this->actingAs(owner())
         ->get('/dashboard')
-        ->assertInertia(fn (Assert $page) => $page->where('auth.isAdmin', true));
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('auth.isAdmin', true)
+            ->where('auth.member.id', 3333)
+            ->where('auth.capabilities', fn ($caps) => collect($caps)->contains('members.move')));
+});
+
+it('sends a staff user without a member record to the Super Admin area', function () {
+    $this->actingAs(staff('support'))->get('/dashboard')->assertRedirect('/admin');
 });
