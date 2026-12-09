@@ -13,6 +13,20 @@ use InvalidArgumentException;
  */
 final class CompPlan
 {
+    /** Who receives a share that a forfeited or unqualified member cannot take. */
+    public const RECIPIENTS = ['roll_up', 'company', 'root'];
+
+    /** Defaults for plan versions created before the rules section existed (v30 as first seeded). */
+    public const RULE_DEFAULTS = [
+        'forfeited_downline' => 'roll_up',
+        'books_unqualified_upline' => 'roll_up',
+        'clothing_unqualified_upline' => 'roll_up',
+        'autoship_retry_days' => [2, 5],
+        'autoship_reminder_days' => 3,
+        'restart_reminder_days' => [14, 7, 3, 1],
+        'shopify_manual_assign_days' => 14,
+    ];
+
     /**
      * @param  array<string, mixed>  $settings
      */
@@ -106,6 +120,54 @@ final class CompPlan
     public function chargebackFee(): Money
     {
         return Money::cents((int) $this->settings['fees']['chargeback_fee_cents']);
+    }
+
+    public function shippingFor(bool $unitedStates): Money
+    {
+        return Money::cents((int) $this->settings['books'][$unitedStates ? 'shipping_us_cents' : 'shipping_international_cents']);
+    }
+
+    public function lumpSum(): Money
+    {
+        return Money::cents((int) $this->settings['fees']['lump_sum_cents']);
+    }
+
+    public function joinFee(): Money
+    {
+        return Money::cents((int) $this->settings['fees']['join_fee_cents']);
+    }
+
+    public function instalment(): Money
+    {
+        return Money::cents((int) $this->settings['fees']['instalment_cents']);
+    }
+
+    public function instalmentCount(): int
+    {
+        return (int) $this->settings['fees']['instalments'];
+    }
+
+    /** @return array<string, mixed> every business rule, with defaults filled in */
+    public function rules(): array
+    {
+        return array_merge(self::RULE_DEFAULTS, (array) ($this->settings['rules'] ?? []));
+    }
+
+    public function rule(string $key): mixed
+    {
+        return $this->rules()[$key] ?? throw new InvalidArgumentException("Unknown plan rule [{$key}].");
+    }
+
+    /** @return list<int> */
+    public function autoshipRetryDays(): array
+    {
+        return array_values(array_map('intval', (array) $this->rule('autoship_retry_days')));
+    }
+
+    /** @return list<int> */
+    public function restartReminderDays(): array
+    {
+        return array_values(array_map('intval', (array) $this->rule('restart_reminder_days')));
     }
 
     /**

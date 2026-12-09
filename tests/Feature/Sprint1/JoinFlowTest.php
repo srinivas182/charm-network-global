@@ -9,6 +9,7 @@ use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 
 beforeEach(function () {
     installPlatform();
@@ -39,7 +40,17 @@ function acceptAll(array $overrides = []): array
     ], $overrides);
 }
 
-it('joins under the remembered sponsor in three steps', function () {
+function payJoin(array $overrides = []): array
+{
+    return array_replace_recursive([
+        'ship_to' => ['name' => 'New Member', 'line1' => '1 Main St', 'line2' => '', 'city' => 'Miami', 'region' => 'FL', 'postal_code' => '33101', 'country' => 'US', 'phone' => ''],
+        'card' => ['token' => 'fake-ok', 'brand' => 'visa', 'last4' => '1111', 'expiry' => '12/30'],
+        'autoship' => true,
+        'checkout_key' => (string) Str::uuid(),
+    ], $overrides);
+}
+
+it('joins under the remembered sponsor in four steps', function () {
     Event::fake([Registered::class]);
 
     $this->withUnencryptedCookie('cng_sponsor', (string) $this->sponsor->id)->post('/join', account())->assertRedirect('/join/phone');
@@ -47,12 +58,15 @@ it('joins under the remembered sponsor in three steps', function () {
 
     $this->post('/join/phone/send', ['phone' => '+1 (555) 030-1111'])->assertSessionHasNoErrors();
     $this->post('/join/phone/verify', ['code' => app(LogSmsVerifier::class)->lastCode('+15550301111')])->assertRedirect('/join/plan');
-    $this->post('/join/plan', acceptAll())->assertRedirect('/join/done');
+    $this->post('/join/plan', acceptAll())->assertRedirect('/join/books');
+    expect(Member::query()->where('username', 'new-member')->exists())->toBeFalse(); // nothing is created before payment
+
+    $this->post('/join/books/pay', payJoin())->assertRedirect('/join/done');
 
     $member = Member::query()->where('username', 'new-member')->firstOrFail();
 
     expect($member->sponsor_id)->toBe($this->sponsor->id)
-        ->and($member->status)->toBe(Member::STATUS_PENDING)
+        ->and($member->status)->toBe(Member::STATUS_ACTIVE)
         ->and($member->annual_plan)->toBe('lump_sum')
         ->and($member->user->phone_e164)->toBe('+15550301111')
         ->and(DB::table('agreement_acceptances')->where('user_id', $member->user_id)->pluck('document')->sort()->values()->all())
@@ -68,6 +82,7 @@ it('joins under root 3333 without a sponsor link', function () {
     $this->post('/join/phone/send', ['phone' => '+15550301112']);
     $this->post('/join/phone/verify', ['code' => app(LogSmsVerifier::class)->lastCode('+15550301112')]);
     $this->post('/join/plan', acceptAll(['sms_consent' => false]));
+    $this->post('/join/books/pay', payJoin(['autoship' => false]));
 
     expect(Member::query()->where('username', 'new-member')->value('sponsor_id'))->toBe(3333);
 });

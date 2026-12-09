@@ -1,8 +1,7 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+// Nightly business run (cycles, forfeits, auto-ship, instalments, reminders, Shopify).
+// Runs hourly but does the work once per business day in the platform time zone.
+Schedule::command('cng:daily')->hourly()->withoutOverlapping()->onOneServer();

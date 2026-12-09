@@ -1,0 +1,171 @@
+import { Label } from '@/components/ui/label';
+import { cn } from '@/lib/utils';
+import { type CardResult } from '@/types/commerce';
+import { Lock } from 'lucide-react';
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+
+interface CollectResponse {
+    token: string;
+    card?: { number?: string; exp?: string; type?: string };
+}
+
+interface CollectJs {
+    configure: (options: Record<string, unknown>) => void;
+    startPaymentRequest: () => void;
+}
+
+declare global {
+    interface Window {
+        CollectJS?: CollectJs;
+    }
+}
+
+export interface CardFieldsHandle {
+    /** Turns what the member typed into a one-time token. Never returns the card number. */
+    tokenize: () => Promise<CardResult>;
+}
+
+interface Props {
+    /** NMI public tokenization key; null = test card form (outside production, before NMI is set up). */
+    tokenizationKey: string | null;
+    error?: string;
+}
+
+const SCRIPT_URL = 'https://secure.nmi.com/token/Collect.js';
+
+const testCards = [
+    { token: 'fake-ok', label: 'Test card — approved', last4: '4242' },
+    { token: 'fake-decline', label: 'Test card — declined', last4: '0002' },
+    { token: 'fake-vault-decline', label: 'Test card — approved now, declines on renewal', last4: '0341' },
+];
+
+/**
+ * Card entry. With NMI set up, the number, expiry and CVV boxes are secure fields hosted by
+ * NMI (Collect.js): card numbers never touch CNG's servers. Before that, outside production,
+ * a clearly labelled test card picker stands in.
+ */
+const CardFields = forwardRef<CardFieldsHandle, Props>(function CardFields({ tokenizationKey, error }, ref) {
+    const pending = useRef<{ resolve: (r: CardResult) => void; reject: (e: Error) => void } | null>(null);
+    const [ready, setReady] = useState(false);
+    const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+    const [testCard, setTestCard] = useState(testCards[0].token);
+
+    useEffect(() => {
+        if (!tokenizationKey) {
+            return;
+        }
+
+        const configure = () => {
+            window.CollectJS?.configure({
+                variant: 'inline',
+                styleSniffer: true,
+                fields: {
+                    ccnumber: { selector: '#cng-ccnumber', placeholder: '0000 0000 0000 0000' },
+                    ccexp: { selector: '#cng-ccexp', placeholder: 'MM / YY' },
+                    cvv: { display: 'show', selector: '#cng-cvv', placeholder: 'CVV' },
+                },
+                fieldsAvailableCallback: () => setReady(true),
+                validationCallback: (field: string, valid: boolean, message: string) =>
+                    setFieldErrors((e) => ({ ...e, [field]: valid ? '' : message })),
+                timeoutDuration: 15000,
+                timeoutCallback: () => pending.current?.reject(new Error('The card check timed out. Please try again.')),
+                callback: (response: CollectResponse) => {
+                    const number = response.card?.number ?? '';
+                    const exp = response.card?.exp ?? '';
+                    pending.current?.resolve({
+                        token: response.token,
+                        brand: response.card?.type ?? null,
+                        last4: number.length >= 4 ? number.slice(-4) : null,
+                        expiry: exp.length === 4 ? `${exp.slice(0, 2)}/${exp.slice(2)}` : null,
+                    });
+                    pending.current = null;
+                },
+            });
+        };
+
+        const existing = document.querySelector<HTMLScriptElement>(`script[src="${SCRIPT_URL}"]`);
+
+        if (existing && window.CollectJS) {
+            configure();
+
+            return;
+        }
+
+        const script = existing ?? document.createElement('script');
+        script.src = SCRIPT_URL;
+        script.dataset.tokenizationKey = tokenizationKey;
+        script.addEventListener('load', configure);
+
+        if (!existing) {
+            document.head.appendChild(script);
+        }
+
+        return () => script.removeEventListener('load', configure);
+    }, [tokenizationKey]);
+
+    useImperativeHandle(ref, () => ({
+        tokenize: () => {
+            if (!tokenizationKey) {
+                const card = testCards.find((c) => c.token === testCard) ?? testCards[0];
+
+                return Promise.resolve({ token: card.token, brand: 'visa', last4: card.last4, expiry: '12/30' });
+            }
+
+            if (!window.CollectJS || !ready) {
+                return Promise.reject(new Error('The secure card form is still loading. Please wait a moment.'));
+            }
+
+            return new Promise<CardResult>((resolve, reject) => {
+                pending.current = { resolve, reject };
+                window.CollectJS?.startPaymentRequest();
+            });
+        },
+    }));
+
+    if (!tokenizationKey) {
+        return (
+            <fieldset className="grid gap-2 rounded-lg border border-dashed border-amber-400 bg-amber-50 p-4 text-amber-950">
+                <legend className="px-1 text-sm font-semibold">Test mode — no real card is charged</legend>
+                <p className="text-xs">Card payments are not connected yet. An administrator adds the NMI keys under Integrations.</p>
+                {testCards.map((card) => (
+                    <label key={card.token} className="flex items-center gap-2 text-sm">
+                        <input type="radio" name="test-card" checked={testCard === card.token} onChange={() => setTestCard(card.token)} />
+                        {card.label} (•••• {card.last4})
+                    </label>
+                ))}
+                {error && <p className="text-sm text-red-700">{error}</p>}
+            </fieldset>
+        );
+    }
+
+    const box = 'border-input bg-background h-10 rounded-md border px-3 py-2 [&_iframe]:h-6 [&_iframe]:w-full';
+
+    return (
+        <div className="grid gap-3">
+            <div className="grid gap-1.5">
+                <Label htmlFor="cng-ccnumber">Card number</Label>
+                <div id="cng-ccnumber" className={box} />
+                {fieldErrors.ccnumber && <p className="text-sm text-red-600">{fieldErrors.ccnumber}</p>}
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+                <div className="grid gap-1.5">
+                    <Label htmlFor="cng-ccexp">Expiry</Label>
+                    <div id="cng-ccexp" className={box} />
+                    {fieldErrors.ccexp && <p className="text-sm text-red-600">{fieldErrors.ccexp}</p>}
+                </div>
+                <div className="grid gap-1.5">
+                    <Label htmlFor="cng-cvv">Security code</Label>
+                    <div id="cng-cvv" className={box} />
+                    {fieldErrors.cvv && <p className="text-sm text-red-600">{fieldErrors.cvv}</p>}
+                </div>
+            </div>
+            <p className={cn('text-muted-foreground flex items-center gap-1.5 text-xs', !ready && 'animate-pulse')}>
+                <Lock className="size-3.5" />{' '}
+                {ready ? 'Secure card fields by NMI. Your card number never reaches CNG.' : 'Loading secure card fields…'}
+            </p>
+            {error && <p className="text-sm text-red-600">{error}</p>}
+        </div>
+    );
+});
+
+export default CardFields;

@@ -71,8 +71,7 @@ export default function JoinPlan({ sponsor, prices }: { sponsor: SponsorSummary;
                     <p className="font-semibold">Next: your Books Package</p>
                     <p className="text-muted-foreground mt-1">
                         {formatCents(prices.books_cents)} for one book, monthly auto-ship or one-time. Shipping{' '}
-                        {formatCents(prices.shipping_us_cents)} US · {formatCents(prices.shipping_international_cents)} international. Payment opens
-                        with our card processor shortly.
+                        {formatCents(prices.shipping_us_cents)} US · {formatCents(prices.shipping_international_cents)} international.
                     </p>
                 </div>
             }
@@ -124,7 +123,7 @@ export default function JoinPlan({ sponsor, prices }: { sponsor: SponsorSummary;
 
                 <Button type="submit" size="lg" disabled={processing}>
                     {processing && <LoaderCircle className="size-4 animate-spin" />}
-                    Create my membership
+                    Continue to Books &amp; payment
                 </Button>
             </form>
         </JoinLayout>

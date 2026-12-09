@@ -48,11 +48,13 @@ final class SecurityHeaders
 
         return implode('; ', [
             "default-src 'self'",
-            "script-src 'self' 'unsafe-inline'{$dev}",
+            // secure.nmi.com: NMI Collect.js secure card fields (card numbers never touch CNG's servers).
+            "script-src 'self' 'unsafe-inline' https://secure.nmi.com{$dev}",
+            'frame-src https://secure.nmi.com',
             "style-src 'self' 'unsafe-inline' https://fonts.bunny.net{$dev}",
             "font-src 'self' https://fonts.bunny.net data:",
             "img-src 'self' data: blob:",
-            "connect-src 'self'{$dev}{$devWs}",
+            "connect-src 'self' https://secure.nmi.com{$dev}{$devWs}",
             "frame-ancestors 'none'",
             "base-uri 'self'",
             "form-action 'self'",

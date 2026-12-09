@@ -17,7 +17,7 @@ final class AgreementRecorder
     public const REQUIRED_AT_JOIN = ['distributor_agreement', 'cancellation_right', 'income_disclosure', 'age_18'];
 
     /**
-     * @param  array{ip: string|null, user_agent: string|null}  $context
+     * @param  array{ip?: string|null, user_agent?: string|null, accepted_at?: \DateTimeInterface|null}  $context
      */
     public function recordJoin(User $user, bool $smsConsent, array $context): void
     {
@@ -27,15 +27,15 @@ final class AgreementRecorder
             $documents[] = 'sms_consent';
         }
 
-        $now = now();
+        $now = $context['accepted_at'] ?? now();
 
         DB::table('agreement_acceptances')->insert(array_map(fn (string $document): array => [
             'user_id' => $user->id,
             'document' => $document,
             'version' => (string) config("cng.agreements.{$document}", 'unversioned'),
             'accepted_at' => $now,
-            'ip' => $context['ip'],
-            'user_agent' => $context['user_agent'] === null ? null : substr($context['user_agent'], 0, 255),
+            'ip' => $context['ip'] ?? null,
+            'user_agent' => isset($context['user_agent']) ? substr($context['user_agent'], 0, 255) : null,
         ], $documents));
     }
 }

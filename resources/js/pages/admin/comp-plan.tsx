@@ -1,9 +1,11 @@
+import { PlanRulesCard, TimezoneCard, type PlanRules, type TimezoneInfo } from '@/components/cng/plan-rules';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
 import { formatCents } from '@/lib/money';
-import { type ScreenMeta } from '@/types';
-import { Head } from '@inertiajs/react';
+import { type ScreenMeta, type SharedData } from '@/types';
+import { formatDateTime } from '@/types/commerce';
+import { Head, usePage } from '@inertiajs/react';
 
 interface Bracket {
     rank: number;
@@ -34,6 +36,10 @@ interface Version {
 interface Props {
     screen: ScreenMeta;
     versions: Version[];
+    rules: PlanRules;
+    timezone: TimezoneInfo;
+    timezones: string[];
+    canChange: boolean;
 }
 
 function Row({ label, value }: { label: string; value: string }) {
@@ -45,9 +51,11 @@ function Row({ label, value }: { label: string; value: string }) {
     );
 }
 
-/** A10 · Comp plan settings — read-only view of the live version (editing arrives in Week 4). */
-export default function CompPlan({ versions }: Props) {
-    const live = versions.find((v) => v.status === 'live') ?? versions[0];
+/** A10 · Comp plan settings — the live version, business rules, time zone and version history. */
+export default function CompPlan({ versions, rules, timezone, timezones, canChange }: Props) {
+    const { flash } = usePage<SharedData>().props;
+    const now = Date.now();
+    const live = versions.find((v) => v.status === 'live' && (!v.effective_at || Date.parse(v.effective_at) <= now)) ?? versions[0];
 
     return (
         <AppLayout
@@ -67,6 +75,10 @@ export default function CompPlan({ versions }: Props) {
                         </Badge>
                     )}
                 </div>
+
+                {flash.status && (
+                    <p className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{flash.status}</p>
+                )}
 
                 {!live ? (
                     <Card>
@@ -151,6 +163,32 @@ export default function CompPlan({ versions }: Props) {
                         </Card>
                     </div>
                 )}
+
+                <PlanRulesCard rules={rules} canChange={canChange} />
+                <TimezoneCard timezone={timezone} zones={timezones} canChange={canChange} />
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="text-base">Version history</CardTitle>
+                        <CardDescription>
+                            Versions are never edited once live. The engine uses the version in force at the time of each sale.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <ul className="divide-y text-sm">
+                            {versions.map((v) => (
+                                <li key={v.id} className="flex flex-wrap justify-between gap-2 py-2">
+                                    <span className="font-medium">
+                                        {v.version}
+                                        {v.id === live?.id && <Badge className="ml-2">in force</Badge>}
+                                    </span>
+                                    <span className="text-muted-foreground">from {formatDateTime(v.effective_at)}</span>
+                                    {v.notes && <span className="text-muted-foreground w-full text-xs">{v.notes}</span>}
+                                </li>
+                            ))}
+                        </ul>
+                    </CardContent>
+                </Card>
             </div>
         </AppLayout>
     );

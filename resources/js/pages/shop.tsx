@@ -1,0 +1,153 @@
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import AppLayout from '@/layouts/app-layout';
+import { formatCents } from '@/lib/money';
+import { cn } from '@/lib/utils';
+import { formatDateTime, type MemberStatusInfo } from '@/types/commerce';
+import { Head, Link } from '@inertiajs/react';
+import { Check, Copy, ExternalLink, X } from 'lucide-react';
+import { useState } from 'react';
+
+interface OrderRow {
+    name: string;
+    orderedAt: string;
+    volumeCents: number;
+    status: 'paid' | 'cancelled';
+}
+
+interface Props {
+    me: MemberStatusInfo;
+    brackets: { rank: number; minCents: number; maxCents: number | null }[];
+    ownOrders: OrderRow[];
+    retailOrders: OrderRow[];
+}
+
+/** D7 · Shop clothing and share the collection. */
+export default function Shop({ me, brackets, ownOrders, retailOrders }: Props) {
+    const [copied, setCopied] = useState(false);
+    const cycle = me.cycle;
+    const spend = cycle?.clothingCents ?? 0;
+    const checks = [
+        { ok: me.status === 'active', label: 'Active this cycle (Books purchase)', fix: { href: '/books', text: 'Buy Books' } },
+        { ok: me.autoship !== null, label: 'Books auto-ship switched on', fix: { href: '/books', text: 'Turn on' } },
+        { ok: spend >= me.clothingMinimumCents, label: `Your own clothing this cycle over ${formatCents(me.clothingMinimumCents - 1)}`, fix: null },
+    ];
+
+    const copy = async () => {
+        await navigator.clipboard.writeText(me.shopLink);
+        setCopied(true);
+    };
+
+    return (
+        <AppLayout breadcrumbs={[{ title: 'Shop clothing', href: '/shop' }]}>
+            <Head title="Shop clothing" />
+            <div className="flex flex-1 flex-col gap-4 p-4 md:p-6">
+                <div className="flex flex-wrap items-center gap-3">
+                    <h1 className="text-2xl font-semibold tracking-tight">Shop clothing</h1>
+                    <Badge className={me.clothingQualified ? 'bg-emerald-600' : 'bg-slate-500'}>
+                        {me.clothingQualified ? 'Earning on clothing' : 'Not earning on clothing yet'}
+                    </Badge>
+                </div>
+
+                <div className="grid gap-4 lg:grid-cols-2">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="text-base">Your clothing rank this cycle</CardTitle>
+                            <CardDescription>
+                                {cycle?.cpRank ? `CP${cycle.cpRank}` : 'Not ranked'} · {formatCents(spend)} of your own clothing.
+                                {cycle?.nextRank && ` ${formatCents(cycle.nextRank.needCents)} more reaches CP${cycle.nextRank.rank}.`} Buying more
+                                mid-cycle moves you up straight away; your cycle date never changes.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="grid gap-2">
+                            {checks.map((c) => (
+                                <div key={c.label} className="flex items-center gap-2 text-sm">
+                                    {c.ok ? <Check className="size-4 text-emerald-600" /> : <X className="size-4 text-slate-400" />}
+                                    <span className={cn(!c.ok && 'text-muted-foreground')}>{c.label}</span>
+                                    {!c.ok && c.fix && (
+                                        <Link href={c.fix.href} className="ml-auto text-xs underline">
+                                            {c.fix.text}
+                                        </Link>
+                                    )}
+                                </div>
+                            ))}
+                            <div className="mt-2 flex gap-1" aria-label="Clothing ranks">
+                                {brackets.map((b) => (
+                                    <div
+                                        key={b.rank}
+                                        title={`CP${b.rank}: ${formatCents(b.minCents)}${b.maxCents ? ` – ${formatCents(b.maxCents)}` : '+'}`}
+                                        className={cn(
+                                            'flex h-7 flex-1 items-center justify-center rounded text-[10px] font-semibold',
+                                            cycle?.cpRank && b.rank <= cycle.cpRank ? 'bg-[#0F7B6C] text-white' : 'bg-muted text-muted-foreground',
+                                        )}
+                                    >
+                                        {b.rank}
+                                    </div>
+                                ))}
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="text-base">Share the collection</CardTitle>
+                            <CardDescription>
+                                Customers who shop through your link are credited to you for 30 days (first click wins).
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="grid gap-3">
+                            <p className="bg-muted rounded-md px-3 py-2 font-mono text-sm break-all">{me.shopLink}</p>
+                            <div className="flex flex-wrap gap-2">
+                                <Button variant="outline" onClick={copy}>
+                                    <Copy className="size-4" /> {copied ? 'Copied' : 'Copy shop link'}
+                                </Button>
+                                <Button asChild className="bg-[#0F7B6C] hover:bg-[#0c6a5d]">
+                                    <a href={me.shopLink} target="_blank" rel="noreferrer">
+                                        <ExternalLink className="size-4" /> Shop billyisaac.shop
+                                    </a>
+                                </Button>
+                            </div>
+                            <p className="text-muted-foreground text-xs">
+                                Use the same email as your CNG account when you shop, so your own orders count for your rank.
+                            </p>
+                        </CardContent>
+                    </Card>
+                </div>
+
+                <div className="grid gap-4 lg:grid-cols-2">
+                    {[
+                        { title: 'My clothing orders this cycle', rows: ownOrders, empty: 'No clothing orders yet this cycle.' },
+                        { title: 'Customers through my link', rows: retailOrders, empty: 'No customer orders through your link yet.' },
+                    ].map((block) => (
+                        <Card key={block.title}>
+                            <CardHeader>
+                                <CardTitle className="text-base">{block.title}</CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                {block.rows.length === 0 ? (
+                                    <p className="text-muted-foreground text-sm">{block.empty}</p>
+                                ) : (
+                                    <ul className="divide-y text-sm">
+                                        {block.rows.map((o) => (
+                                            <li key={o.name} className="flex justify-between gap-3 py-2">
+                                                <span>
+                                                    {o.name} · {formatDateTime(o.orderedAt)}
+                                                </span>
+                                                <span
+                                                    className={cn('tabular-nums', o.status === 'cancelled' && 'text-muted-foreground line-through')}
+                                                >
+                                                    {formatCents(o.volumeCents)}
+                                                </span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </CardContent>
+                        </Card>
+                    ))}
+                </div>
+            </div>
+        </AppLayout>
+    );
+}

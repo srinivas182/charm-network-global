@@ -1,0 +1,77 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Console\Commands;
+
+use App\Domain\Commerce\AnnualFees;
+use App\Domain\Commerce\Autoship;
+use App\Domain\Cycles\CycleEngine;
+use App\Domain\Settings\PlatformSetting;
+use App\Support\Clock\PlatformClock;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
+use Throwable;
+
+/**
+ * The nightly business run, in the platform time zone. Scheduled hourly; it does the
+ * work once per business day, shortly after midnight, so a time-zone change or a
+ * missed hour never skips or doubles a day. Every step is safe to re-run.
+ *
+ * Order matters: cycles close first, so a renewal charged today counts for the new cycle.
+ */
+final class RunDaily extends Command
+{
+    protected $signature = 'cng:daily {--force : Run even if today has already been done}';
+
+    protected $description = 'Close cycles, forfeit expired restarts, charge auto-ships and instalments, send reminders and reconcile Shopify';
+
+    public function handle(PlatformClock $clock, CycleEngine $cycles, Autoship $autoship, AnnualFees $fees): int
+    {
+        $today = $clock->today();
+        $key = 'daily_run_on';
+        $last = PlatformSetting::query()->find($key)?->value['date'] ?? null;
+
+        if (! $this->option('force') && $last === $today->toDateString()) {
+            $this->info("Already done for {$today->toDateString()}.");
+
+            return self::SUCCESS;
+        }
+
+        $lock = Cache::lock('cng:daily', 3600);
+
+        if (! $lock->get()) {
+            $this->warn('Another run is in progress.');
+
+            return self::SUCCESS;
+        }
+
+        try {
+            $closed = $cycles->closeEndedCycles($today);
+            $forfeited = $cycles->forfeitExpired($today);
+            $renewals = $autoship->runDue($today);
+            $feeRun = $fees->collectDue($today);
+            $reminders = $autoship->sendUpcomingReminders($today) + $cycles->sendRestartReminders($today);
+
+            try {
+                $this->call('cng:shopify-reconcile');
+            } catch (Throwable $e) {
+                report($e);
+            }
+
+            PlatformSetting::query()->updateOrCreate(['key' => $key], ['value' => ['date' => $today->toDateString(), 'at' => now()->toIso8601String()]]);
+
+            $this->table(['Step', 'Result'], [
+                ['Cycles rolled / dormant', "{$closed['rolled']} / {$closed['dormant']}"],
+                ['Forfeited', (string) $forfeited],
+                ['Auto-ships approved / declined', "{$renewals['approved']} / {$renewals['declined']}"],
+                ['Instalments paid / failed', "{$feeRun['paid']} / {$feeRun['failed']}"],
+                ['Reminders sent', (string) $reminders],
+            ]);
+        } finally {
+            $lock->release();
+        }
+
+        return self::SUCCESS;
+    }
+}

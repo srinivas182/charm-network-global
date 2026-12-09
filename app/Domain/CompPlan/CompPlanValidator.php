@@ -62,8 +62,34 @@ final class CompPlanValidator
             }
         }
 
+        self::assertRules($s['rules'] ?? []);
+
         if ((int) ($s['payouts']['hold_days'] ?? -1) < 0) {
             throw new InvalidArgumentException('payouts.hold_days cannot be negative.');
+        }
+    }
+
+    /** @param array<string, mixed> $rules */
+    private static function assertRules(array $rules): void
+    {
+        $choices = [
+            'forfeited_downline' => CompPlan::RECIPIENTS,
+            'books_unqualified_upline' => ['roll_up', 'company'],
+            'clothing_unqualified_upline' => ['roll_up', 'company'],
+        ];
+
+        foreach ($choices as $key => $allowed) {
+            if (array_key_exists($key, $rules) && ! in_array($rules[$key], $allowed, true)) {
+                throw new InvalidArgumentException("rules.{$key} must be one of: ".implode(', ', $allowed).'.');
+            }
+        }
+
+        foreach (['autoship_retry_days', 'restart_reminder_days'] as $key) {
+            foreach ((array) ($rules[$key] ?? []) as $day) {
+                if (! is_int($day) || $day < 1 || $day > 60) {
+                    throw new InvalidArgumentException("rules.{$key} must be whole days between 1 and 60.");
+                }
+            }
         }
     }
 

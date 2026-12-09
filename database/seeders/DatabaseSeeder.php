@@ -4,10 +4,17 @@ namespace Database\Seeders;
 
 use App\Domain\Admin\PlatformInstaller;
 use App\Domain\Admin\StaffRole;
+use App\Domain\Commerce\Address;
+use App\Domain\Commerce\Autoship;
+use App\Domain\Commerce\BooksCheckout;
+use App\Domain\Commerce\CardDetails;
+use App\Domain\Members\Member;
 use App\Domain\Members\MemberRegistrar;
 use App\Domain\Members\SponsorResolver;
+use App\Domain\Shopify\ShopifyOrderSync;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
@@ -33,11 +40,38 @@ class DatabaseSeeder extends Seeder
         $support->forceFill(['staff_role_id' => StaffRole::query()->where('slug', 'support')->value('id')])->save();
 
         $root = $sponsors->root();
-        $first = $registrar->register(User::factory()->create(['name' => 'Jane Member', 'email' => 'jane@cng.test', 'phone_e164' => '+15550100002', 'phone_verified_at' => now()]), $root, 'jane');
+        $first = $registrar->register(User::factory()->create(['name' => 'Jane Member', 'email' => 'jane@cng.test', 'email_verified_at' => now(), 'phone_e164' => '+15550100002', 'phone_verified_at' => now()]), $root, 'jane');
+
+        $buy = function (Member $member, string $token = 'fake-ok'): void {
+            $member->loadMissing('user');
+            app(BooksCheckout::class)->buy($member, Address::fromArray(self::ADDRESS + ['name' => $member->user->name]), new CardDetails($token, 'visa', '4242', '12/30'), (string) Str::uuid());
+        };
+
+        // Jane: active, on auto-ship, with her own clothing orders this cycle.
+        $buy($first);
+        $first->refresh();
+        $method = $first->defaultPaymentMethod();
+        if ($method !== null && $first->openCycle() !== null) {
+            app(Autoship::class)->start($first, Address::fromArray(self::ADDRESS + ['name' => 'Jane Member']), $method, $first->openCycle()->ends_on);
+        }
+
+        foreach ([['#1001', '120.00'], ['#1002', '95.50']] as $i => [$name, $amount]) {
+            app(ShopifyOrderSync::class)->apply(['id' => 9000 + $i, 'name' => $name, 'email' => 'jane@cng.test', 'financial_status' => 'paid', 'created_at' => now()->toIso8601String(), 'current_subtotal_price' => $amount]);
+        }
+        app(ShopifyOrderSync::class)->apply(['id' => 9100, 'name' => '#1003', 'email' => 'walk-in@example.com', 'financial_status' => 'paid', 'created_at' => now()->toIso8601String(), 'current_subtotal_price' => '64.00']);
 
         foreach (range(1, 4) as $i) {
             $child = $registrar->register(User::factory()->create(['name' => "Team Member {$i}"]), $first);
+            $buy($child);
             $registrar->register(User::factory()->create(['name' => "Level 2 Member {$i}"]), $child);
         }
+
+        // A dormant member in their restart window (screen D4).
+        $dormant = $registrar->register(User::factory()->create(['name' => 'Dana Dormant', 'email' => 'dormant@cng.test', 'phone_e164' => '+15550100003', 'phone_verified_at' => now()]), $first);
+        $buy($dormant);
+        $dormant->forceFill(['status' => Member::STATUS_DORMANT, 'dormant_at' => now()->subDays(12), 'restart_deadline' => now()->addDays(18)->toDateString()])->save();
+        $dormant->cycles()->update(['closed_at' => now()->subDays(12)]);
     }
+
+    private const ADDRESS = ['line1' => '1 Ocean Drive', 'line2' => '', 'city' => 'Miami', 'region' => 'FL', 'postal_code' => '33139', 'country' => 'US', 'phone' => ''];
 }

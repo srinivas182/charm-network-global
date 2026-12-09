@@ -1,0 +1,176 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain\Shopify;
+
+use App\Domain\CompPlan\CompPlanRepository;
+use App\Domain\Cycles\CycleEngine;
+use App\Domain\Cycles\MemberCycle;
+use App\Domain\Members\Member;
+use App\Domain\Members\SponsorResolver;
+use App\Models\User;
+use App\Support\Audit\AuditLogger;
+use App\Support\Clock\PlatformClock;
+use App\Support\Money\Money;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+
+/**
+ * Turns Shopify order payloads (webhook or nightly reconciliation) into clothing orders.
+ *
+ * Who is credited, in order:
+ *  1. The buyer's own member account (same verified email): their own purchase, which
+ *     counts for their clothing rank in the open cycle (mid-cycle upgrades never reset it).
+ *  2. Otherwise the member whose link (?ref=) the buyer used, stored on the cart: a retail sale.
+ *  3. Otherwise nobody yet; staff can assign the order on A5 within the plan's limit.
+ *
+ * Clothing volume = the order's current subtotal (after discounts, edits and refunds,
+ * excluding tax and shipping). Applying the same payload twice changes nothing.
+ */
+final class ShopifyOrderSync
+{
+    private const PAID_STATES = ['paid', 'partially_refunded', 'refunded', 'partially_paid'];
+
+    public function __construct(
+        private readonly SponsorResolver $sponsors,
+        private readonly CycleEngine $cycles,
+        private readonly PlatformClock $clock,
+        private readonly CompPlanRepository $plans,
+        private readonly AuditLogger $audit,
+    ) {}
+
+    /** @param array<string, mixed> $payload */
+    public function apply(array $payload): ?ShopifyOrder
+    {
+        $id = (int) ($payload['id'] ?? 0);
+
+        if ($id === 0) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($id, $payload): ?ShopifyOrder {
+            $order = ShopifyOrder::query()->where('shopify_order_id', $id)->lockForUpdate()->first();
+            $financial = strtolower((string) ($payload['financial_status'] ?? 'paid'));
+
+            if ($order === null && ! in_array($financial, self::PAID_STATES, true)) {
+                return null; // not paid yet: wait for orders/paid
+            }
+
+            $previousVolume = $order->volume_cents ?? 0;
+            $previousStatus = $order->status ?? ShopifyOrder::PAID;
+            $status = ($payload['cancelled_at'] ?? null) !== null ? ShopifyOrder::CANCELLED : ShopifyOrder::PAID;
+            $volume = Money::of((string) ($payload['current_subtotal_price'] ?? '0'))->cents;
+            $orderedAt = CarbonImmutable::parse((string) ($payload['created_at'] ?? 'now'));
+
+            $order ??= new ShopifyOrder(['shopify_order_id' => $id]);
+            $order->fill([
+                'name' => (string) ($payload['name'] ?? '#'.$id),
+                'email' => $this->email($payload),
+                'status' => $status,
+                'volume_cents' => max(0, $volume),
+                'ordered_at' => $orderedAt,
+                'ref' => $this->ref($payload),
+            ]);
+
+            if ($order->attribution !== ShopifyOrder::BY_ASSIGNMENT) {
+                $this->attribute($order);
+            }
+
+            $previousCycle = $order->cycle_id;
+            $order->cycle_id = $this->cycleFor($order);
+            $order->save();
+
+            foreach (array_unique(array_filter([$previousCycle, $order->cycle_id])) as $cycleId) {
+                $cycle = MemberCycle::query()->find($cycleId);
+
+                if ($cycle !== null) {
+                    $this->cycles->refreshClothing($cycle);
+                }
+            }
+
+            if ($order->wasRecentlyCreated || $order->volume_cents !== $previousVolume || $order->status !== $previousStatus) {
+                ClothingOrderSynced::dispatch($order, $previousVolume, $previousStatus);
+            }
+
+            return $order;
+        });
+    }
+
+    /** A5: credits an unlinked order to a member, within the plan's time limit. */
+    public function assign(ShopifyOrder $order, Member $member, string $reason, User $actor): void
+    {
+        $limit = (int) $this->plans->current()->rule('shopify_manual_assign_days');
+
+        if ($order->ordered_at->addDays($limit)->isPast()) {
+            throw new InvalidArgumentException("Orders can only be assigned within {$limit} days of the order date.");
+        }
+
+        if (! $member->canSponsor()) {
+            throw new InvalidArgumentException('That member is forfeited or cancelled and cannot be credited.');
+        }
+
+        $from = $order->credited_member_id;
+        $order->forceFill(['credited_member_id' => $member->id, 'attribution' => ShopifyOrder::BY_ASSIGNMENT])->save();
+        $this->audit->record('shopify.order_assigned', $order, $reason, ['order' => $order->name, 'from' => $from, 'to' => $member->id], $actor);
+        ClothingOrderSynced::dispatch($order, $order->volume_cents, $order->status);
+    }
+
+    private function attribute(ShopifyOrder $order): void
+    {
+        $buyer = $order->email === null ? null : Member::query()
+            ->whereHas('user', fn ($q) => $q->where('email', $order->email)->whereNotNull('email_verified_at'))
+            ->first();
+
+        if ($buyer !== null) {
+            $order->forceFill(['buyer_member_id' => $buyer->id, 'credited_member_id' => $buyer->id, 'attribution' => ShopifyOrder::BY_MEMBER_EMAIL]);
+
+            return;
+        }
+
+        $referrer = $order->ref === null ? null : $this->sponsors->find($order->ref);
+
+        if ($referrer !== null && $referrer->canSponsor()) {
+            $order->forceFill(['buyer_member_id' => null, 'credited_member_id' => $referrer->id, 'attribution' => ShopifyOrder::BY_CART_REF]);
+
+            return;
+        }
+
+        $order->forceFill(['buyer_member_id' => null, 'credited_member_id' => null, 'attribution' => ShopifyOrder::NONE]);
+    }
+
+    /** Only a member's own purchases count towards their clothing rank. */
+    private function cycleFor(ShopifyOrder $order): ?int
+    {
+        if ($order->buyer_member_id === null) {
+            return null;
+        }
+
+        $buyer = Member::query()->find($order->buyer_member_id);
+
+        return $buyer === null ? null : $this->cycles->cycleOn($buyer, $this->clock->local($order->ordered_at)->startOfDay())?->id;
+    }
+
+    /** @param array<string, mixed> $payload */
+    private function ref(array $payload): ?string
+    {
+        foreach ((array) ($payload['note_attributes'] ?? []) as $attribute) {
+            if (is_array($attribute) && ($attribute['name'] ?? null) === 'cng_ref' && is_string($attribute['value'] ?? null)) {
+                $ref = strtolower(trim($attribute['value']));
+
+                return preg_match('/^[a-z0-9-]{1,40}$/', $ref) === 1 ? $ref : null;
+            }
+        }
+
+        return null;
+    }
+
+    /** @param array<string, mixed> $payload */
+    private function email(array $payload): ?string
+    {
+        $email = $payload['email'] ?? $payload['contact_email'] ?? ($payload['customer']['email'] ?? null);
+
+        return is_string($email) && $email !== '' ? strtolower(trim($email)) : null;
+    }
+}
