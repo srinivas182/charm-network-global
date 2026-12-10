@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\HelpController as AdminHelpController;
 use App\Http\Controllers\Admin\IncomeDisclosureController;
 use App\Http\Controllers\Admin\IntegrationsController;
 use App\Http\Controllers\Admin\LedgerController;
+use App\Http\Controllers\Admin\MarketsController;
 use App\Http\Controllers\Admin\Member360Controller;
 use App\Http\Controllers\Admin\MembersController;
 use App\Http\Controllers\Admin\OverridesController;
@@ -104,6 +105,7 @@ Route::get('print-files/{product}/{kind}', PrintFileController::class)->middlewa
 Route::middleware(['guest', 'throttle:30,1'])->prefix('join')->name('join')->group(function () {
     Route::get('/', [JoinController::class, 'account']);
     Route::post('/', [JoinController::class, 'storeAccount'])->name('.account');
+    Route::post('waitlist', [JoinController::class, 'waitlist'])->middleware('throttle:waitlist')->name('.waitlist');
     Route::get('phone', [JoinController::class, 'phone'])->name('.phone');
     Route::post('phone/send', [JoinController::class, 'sendPhoneCode'])->name('.phone.send');
     Route::post('phone/verify', [JoinController::class, 'verifyPhone'])->name('.phone.verify');
@@ -157,12 +159,12 @@ Route::middleware(['auth', 'member'])->group(function () {
     Route::get('annual-fee', AnnualFeeController::class)->name('member.annual-fee');
     // D23 · Help center and assistant (Sprint 20).
     Route::get('help', [HelpController::class, 'index'])->name('member.help');
-    Route::get('help/search', [HelpController::class, 'search'])->middleware('throttle:60,1')->name('member.help.search');
+    Route::get('help/search', [HelpController::class, 'search'])->middleware('throttle:help-search')->name('member.help.search');
     Route::get('help/articles/{slug}', [HelpController::class, 'article'])->name('member.help.article');
     Route::get('help/conversation', [HelpController::class, 'conversation'])->name('member.help.conversation');
-    Route::post('help/ask', [HelpController::class, 'ask'])->middleware('throttle:20,1')->name('member.help.ask');
+    Route::post('help/ask', [HelpController::class, 'ask'])->middleware('throttle:help-ask')->name('member.help.ask');
     Route::post('help/messages/{message}/feedback', [HelpController::class, 'feedback'])->name('member.help.feedback');
-    Route::post('help/hand-off', [HelpController::class, 'handOff'])->middleware('throttle:5,1')->name('member.help.handoff');
+    Route::post('help/hand-off', [HelpController::class, 'handOff'])->middleware('throttle:help-handoff')->name('member.help.handoff');
     Route::get('support', [SupportController::class, 'show'])->name('member.support');
     Route::post('support', [SupportController::class, 'store'])->middleware('throttle:10,1')->name('member.support.store');
     Route::post('account/confirm-code', StepUpController::class)->middleware('throttle:confirm-code')->name('member.step-up');
@@ -335,17 +337,25 @@ Route::middleware(['auth', 'can:access-admin', 'admin.idle'])->prefix('admin')->
         Route::put('settings', [CommsController::class, 'settings'])->name('.settings');
     });
 
+    // A25 · Countries (Sprint 22).
+    Route::middleware('can:markets.manage')->prefix('countries')->name('markets')->group(function () {
+        Route::get('/', [MarketsController::class, 'index']);
+        Route::put('{country}', [MarketsController::class, 'update'])->where('country', '[A-Za-z]{2}')->name('.update');
+        Route::post('{country}/open', [MarketsController::class, 'open'])->where('country', '[A-Za-z]{2}')->name('.open');
+        Route::post('{country}/close', [MarketsController::class, 'close'])->where('country', '[A-Za-z]{2}')->name('.close');
+    });
+
     // A24 · API & webhooks (Sprint 21).
     Route::middleware('can:api.manage')->prefix('api')->name('api')->group(function () {
         Route::get('/', [AdminApiController::class, 'index']);
-        Route::post('keys', [AdminApiController::class, 'createKey'])->middleware('throttle:10,1')->name('.keys.store');
+        Route::post('keys', [AdminApiController::class, 'createKey'])->middleware('throttle:admin-api')->name('.keys.store');
         Route::post('keys/{key}/revoke', [AdminApiController::class, 'revokeKey'])->name('.keys.revoke');
-        Route::post('endpoints', [AdminApiController::class, 'storeEndpoint'])->middleware('throttle:10,1')->name('.endpoints.store');
+        Route::post('endpoints', [AdminApiController::class, 'storeEndpoint'])->middleware('throttle:admin-api')->name('.endpoints.store');
         Route::put('endpoints/{endpoint}', [AdminApiController::class, 'updateEndpoint'])->name('.endpoints.update');
         Route::post('endpoints/{endpoint}/rotate', [AdminApiController::class, 'rotate'])->name('.endpoints.rotate');
-        Route::post('endpoints/{endpoint}/test', [AdminApiController::class, 'test'])->middleware('throttle:10,1')->name('.endpoints.test');
+        Route::post('endpoints/{endpoint}/test', [AdminApiController::class, 'test'])->middleware('throttle:admin-api')->name('.endpoints.test');
         Route::delete('endpoints/{endpoint}', [AdminApiController::class, 'destroyEndpoint'])->name('.endpoints.destroy');
-        Route::post('deliveries/{delivery}/resend', [AdminApiController::class, 'resend'])->middleware('throttle:30,1')->name('.deliveries.resend');
+        Route::post('deliveries/{delivery}/resend', [AdminApiController::class, 'resend'])->middleware('throttle:admin-api')->name('.deliveries.resend');
     });
 
     // A23 · Help center (Sprint 20).

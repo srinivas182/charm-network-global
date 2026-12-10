@@ -37,6 +37,7 @@ enum Capability: string
     case ManageComms = 'comms.manage';
     case ManageHelp = 'help.manage';
     case ManageApi = 'api.manage';
+    case ManageMarkets = 'markets.manage';
 
     public function label(): string
     {
@@ -68,6 +69,7 @@ enum Capability: string
             self::ManageComms => 'Announcements, broadcast and event review',
             self::ManageHelp => 'Help center articles and assistant questions',
             self::ManageApi => 'API keys and webhooks (CNG\'s own tools)',
+            self::ManageMarkets => 'Countries: open, close and set up markets',
         };
     }
 

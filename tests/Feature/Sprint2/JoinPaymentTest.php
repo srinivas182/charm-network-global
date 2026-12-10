@@ -6,6 +6,7 @@ use App\Domain\Commerce\Order;
 use App\Domain\Commerce\PaymentMethod;
 use App\Domain\Commerce\Subscription;
 use App\Domain\Cycles\MemberCycle;
+use App\Domain\Markets\Market;
 use App\Domain\Members\Member;
 use App\Domain\Security\LogSmsVerifier;
 use App\Models\User;
@@ -43,6 +44,9 @@ it('quotes the join order: join fee, Books, flat US shipping and tax', function 
     expect(collect($quote['lines'])->pluck('amount_cents', 'kind')->all())->toBe(['join_fee' => 3333, 'books' => 19999, 'shipping' => 2000])
         ->and($quote['total_cents'])->toBe(25332);
 
+    // Since Sprint 22 a country must be open before it can be an address.
+    $this->postJson('/join/books/quote', ['ship_to' => shipToUs(['country' => 'GB', 'region' => 'LND'])])->assertJsonValidationErrors('ship_to.country');
+    Market::query()->create(['country' => 'GB', 'status' => 'open', 'tax_mode' => 'duties_notice', 'payout_providers' => ['payquicker'], 'checklist' => []]);
     $intl = $this->postJson('/join/books/quote', ['ship_to' => shipToUs(['country' => 'GB', 'region' => 'LND'])])->json('quote');
     expect(collect($intl['lines'])->firstWhere('kind', 'shipping')['amount_cents'])->toBe(2500);
 });

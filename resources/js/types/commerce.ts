@@ -25,6 +25,10 @@ export interface Quote {
     lines: QuoteLine[];
     tax_cents: number;
     total_cents: number;
+    /** No tax charged: import duties and taxes may be due on delivery. */
+    duties_notice?: boolean;
+    /** Approximate total in the buyer's currency (display only). */
+    local?: { currency: string; decimals: number; minor: number } | null;
 }
 
 /** What the secure card fields give back: a one-time token and display details only. */

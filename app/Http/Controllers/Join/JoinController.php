@@ -11,6 +11,8 @@ use App\Domain\Enrollment\EnrollmentDraft;
 use App\Domain\Enrollment\EnrollmentService;
 use App\Domain\Enrollment\JoinCheckout;
 use App\Domain\Integrations\IntegrationNotConfigured;
+use App\Domain\Markets\CountryCatalog;
+use App\Domain\Markets\Markets;
 use App\Domain\Members\Member;
 use App\Domain\Members\SponsorResolver;
 use App\Domain\Members\UsernamePolicy;
@@ -22,6 +24,7 @@ use App\Domain\Security\TwoFactorService;
 use App\Domain\Tax\TaxUnavailable;
 use App\Http\Auth\SignInFlow;
 use App\Http\Controllers\LandingController;
+use App\Http\Rules\ShipTo;
 use App\Models\User;
 use App\Notifications\ResumeJoinLink;
 use Illuminate\Auth\Events\Registered;
@@ -62,6 +65,8 @@ final class JoinController
 
         return Inertia::render('join/account', [
             'sponsor' => $this->sponsorProps($this->sponsors->resolveOrRoot(LandingController::rememberedSponsorId($request))),
+            'closedCountries' => collect(CountryCatalog::codes())->reject(fn (string $c): bool => CountryCatalog::isSanctioned($c) || in_array($c, app(Markets::class)->openCodes(), true))
+                ->map(fn (string $c): array => ['code' => $c, 'name' => CountryCatalog::name($c, app()->getLocale())])->sortBy('name')->values()->all(),
         ]);
     }
 
@@ -71,6 +76,11 @@ final class JoinController
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'lowercase', 'email:rfc', 'max:191', Rule::unique('users', 'email')],
             'password' => ['required', 'confirmed', Password::defaults()],
+            'country' => ['nullable', 'string', 'size:2', function (string $attribute, mixed $value, \Closure $fail): void {
+                if (! is_string($value) || ! app(Markets::class)->isOpen($value)) {
+                    $fail(__('Charm Network Global is not open in this country yet. Join the waiting list instead.'));
+                }
+            }],
             'username' => ['nullable', 'string', 'max:30', function (string $attribute, mixed $value, \Closure $fail): void {
                 $problem = is_string($value) && $value !== '' ? UsernamePolicy::problem($value) : null;
                 if ($problem !== null) {
@@ -85,6 +95,7 @@ final class JoinController
             'email' => (string) $data['email'],
             'password' => (string) $data['password'],
             'username' => isset($data['username']) ? (string) $data['username'] : null,
+            'country' => strtoupper((string) ($data['country'] ?? 'US')),
         ], $sponsor);
 
         $request->session()->put(self::SESSION, $draft->id);
@@ -170,9 +181,12 @@ final class JoinController
             return $draft;
         }
 
+        $market = app(Markets::class)->find((string) $draft->country);
+
         return Inertia::render('join/plan', [
             'sponsor' => $this->sponsorProps($draft->sponsor),
             'prices' => $this->plans->current()->publicPrices(),
+            'country' => ['code' => $draft->country, 'name' => CountryCatalog::name((string) $draft->country, app()->getLocale()), 'terms' => $market?->termsIn(app()->getLocale())],
         ]);
     }
 
@@ -192,12 +206,13 @@ final class JoinController
             'sms_consent' => ['boolean'],
             'marketing_sms' => ['boolean'],
             'marketing_email' => ['boolean'],
+            'country_terms' => app(Markets::class)->find((string) $draft->country)?->termsIn('en') === null ? ['nullable'] : ['accepted'],
         ], [
             'age_18.accepted' => 'You must be 18 or older to join.',
             '*.accepted' => 'Please read and accept this to continue.',
         ]);
 
-        $this->enrollment->savePlan($draft, $data['annual_plan'], (bool) ($data['sms_consent'] ?? false), (bool) ($data['marketing_sms'] ?? false), (bool) ($data['marketing_email'] ?? false));
+        $this->enrollment->savePlan($draft, $data['annual_plan'], (bool) ($data['sms_consent'] ?? false), (bool) ($data['marketing_sms'] ?? false), (bool) ($data['marketing_email'] ?? false), (bool) ($data['country_terms'] ?? false));
 
         return redirect()->route('join.books');
     }
@@ -228,7 +243,7 @@ final class JoinController
         $draft = $this->requireDraft($request, EnrollmentDraft::STEP_BOOKS);
         abort_if($draft instanceof RedirectResponse, 409);
 
-        $data = $request->validate(Address::rules());
+        $data = $request->validate(ShipTo::rules($request->input('ship_to.country'), null));
 
         try {
             return response()->json(['quote' => $checkout->quote($draft, Address::fromArray($data['ship_to']))->toArray()]);
@@ -244,7 +259,7 @@ final class JoinController
             return $draft;
         }
 
-        $data = $request->validate(Address::rules() + CardDetails::rules() + [
+        $data = $request->validate(ShipTo::rules($request->input('ship_to.country'), null) + CardDetails::rules() + [
             'autoship' => ['required', 'boolean'],
             'checkout_key' => ['required', 'uuid'],
         ]);
@@ -325,5 +340,22 @@ final class JoinController
         $sponsor->loadMissing('user:id,name');
 
         return ['id' => $sponsor->id, 'name' => $sponsor->user->name, 'isRoot' => $sponsor->isRoot()];
+    }
+
+    /** Someone in a country CNG has not opened yet asks to be told when it opens. */
+    public function waitlist(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'string', 'email:rfc', 'max:191'],
+            'country' => ['required', 'string', 'size:2'],
+        ]);
+        try {
+            app(Markets::class)->joinWaitlist((string) $data['country'], (string) $data['name'], (string) $data['email'], app()->getLocale(), $this->sponsors->resolveOrRoot(LandingController::rememberedSponsorId($request)));
+        } catch (\InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['country' => __($e->getMessage())]);
+        }
+
+        return back()->with('status', __('Thank you. We will email you once when we open in :country, and then delete your details.', ['country' => CountryCatalog::name((string) $data['country'], app()->getLocale())]));
     }
 }

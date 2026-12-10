@@ -58,6 +58,9 @@ final class IntegrationCatalog
                 new Field('audience_id', 'Audience ID', 'Audience → All contacts → Settings → Audience name and defaults → "Audience ID" (letters and numbers, e.g. a1b2c3d4e5).', placeholder: 'a1b2c3d4e5'),
                 new Field('webhook_secret', 'Webhook secret', 'Any long random phrase you choose. It becomes part of the webhook address below, so only Mailchimp knows it.', secret: true),
             ],
+            Provider::Fx => [
+                new Field('app_id', 'App ID', 'openexchangerates.org → Account → App IDs. The free plan (hourly USD rates) is enough.', secret: true),
+            ],
             Provider::Ai => [
                 new Field('api_key', 'API key', 'Claude Console (console.anthropic.com) → Settings → API keys → Create key. Copy it now; it is shown once.', secret: true, placeholder: 'sk-ant-…'),
                 new Field('model', 'Model', 'Leave as is unless MCS advises otherwise. A fast, low-cost model is right for short help answers.', default: 'claude-haiku-5-5'),
@@ -193,6 +196,17 @@ final class IntegrationCatalog
                 'links' => [['label' => 'Mailchimp API keys', 'url' => 'https://mailchimp.com/help/about-api-keys/'], ['label' => 'Mailchimp webhooks', 'url' => 'https://mailchimp.com/help/set-up-webhooks/']],
                 'sandbox' => 'A separate test audience.',
                 'live' => 'The audience you send campaigns to.',
+            ],
+            Provider::Fx => [
+                'intro' => 'Optional. Used once a day to show members outside the US an approximate amount in their own currency next to US dollars ("about MX$3,400"). Prices, commissions and payouts stay in US dollars; nothing is charged or paid from these rates.',
+                'steps' => [
+                    ['title' => 'Create an account', 'body' => ['Sign up at openexchangerates.org with a CNG email address. The free plan is enough.']],
+                    ['title' => 'Copy the App ID', 'body' => ['Account → App IDs → copy the ID.']],
+                    ['title' => 'Save and test', 'body' => ['Paste it, then Save and Test connection. Rates refresh every morning.']],
+                ],
+                'links' => [['label' => 'Open Exchange Rates', 'url' => 'https://openexchangerates.org/account/app-ids']],
+                'sandbox' => 'Any App ID works for testing.',
+                'live' => 'The App ID used in production.',
             ],
             Provider::Ai => [
                 'intro' => 'Optional. Without it, the help assistant still answers questions about the member\'s own account and finds help articles. With it, the assistant can also word answers to other questions, using only your approved help articles and the member\'s own records. It never predicts earnings, and every answer is checked for income and health claims before it is shown.',

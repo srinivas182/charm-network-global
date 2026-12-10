@@ -22,6 +22,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $email
  * @property string $password_hash
  * @property string|null $username
+ * @property string|null $country
+ * @property bool $country_terms
  * @property string|null $phone_e164
  * @property CarbonImmutable|null $phone_verified_at
  * @property int|null $member_id
@@ -60,6 +62,7 @@ final class EnrollmentDraft extends Model
             'sms_consent' => 'boolean',
             'marketing_sms' => 'boolean',
             'marketing_email' => 'boolean',
+            'country_terms' => 'boolean',
         ];
     }
 

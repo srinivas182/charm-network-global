@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Jobs;
 
 use App\Domain\Commerce\Order;
+use App\Domain\Markets\Markets;
 use App\Domain\Tax\TaxService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -28,11 +29,19 @@ final class CommitOrderTax implements ShouldQueue
         return [60, 300, 900, 3600, 10800];
     }
 
-    public function handle(TaxService $tax): void
+    public function handle(TaxService $tax, Markets $markets): void
     {
         $order = Order::query()->with('items')->find($this->orderId);
 
         if ($order === null || ! $order->isPaid() || $order->tax_status === 'committed' || ! $order->hasBooks()) {
+            return;
+        }
+
+        // Countries where CNG charges no tax (the buyer pays import duties): nothing to report to Avalara.
+        $country = strtoupper((string) ($order->ship_to['country'] ?? 'US'));
+        if (! $markets->chargesSalesTax($country)) {
+            $order->forceFill(['tax_status' => 'not_applicable'])->save();
+
             return;
         }
 

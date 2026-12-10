@@ -32,7 +32,7 @@ final class EnrollmentService
     /**
      * Step 1: account details. Returns the draft and the plain resume token (emailed, never stored).
      *
-     * @param  array{name: string, email: string, password: string, username?: string|null}  $data
+     * @param  array{name: string, email: string, password: string, username?: string|null, country?: string}  $data
      * @return array{0: EnrollmentDraft, 1: string}
      */
     public function start(array $data, Member $sponsor): array
@@ -47,6 +47,7 @@ final class EnrollmentService
             'email' => strtolower(trim($data['email'])),
             'password_hash' => bcrypt($data['password']),
             'username' => isset($data['username']) && $data['username'] !== '' ? UsernamePolicy::normalise($data['username']) : null,
+            'country' => $data['country'] ?? 'US',
             'expires_at' => now()->addDays(self::DRAFT_DAYS),
         ]);
 
@@ -76,7 +77,7 @@ final class EnrollmentService
      * @param  array{ip: string|null, user_agent: string|null}  $context
      */
     /** Step 3: annual plan and agreements. Nothing is created until payment in step 4. */
-    public function savePlan(EnrollmentDraft $draft, string $annualPlan, bool $smsConsent, bool $marketingSms = false, bool $marketingEmail = false): void
+    public function savePlan(EnrollmentDraft $draft, string $annualPlan, bool $smsConsent, bool $marketingSms = false, bool $marketingEmail = false, bool $countryTerms = false): void
     {
         if ($draft->phone_verified_at === null || $draft->phone_e164 === null) {
             throw ValidationException::withMessages(['phone' => 'Please verify your phone number first.']);
@@ -87,6 +88,7 @@ final class EnrollmentService
             'sms_consent' => $smsConsent,
             'marketing_sms' => $marketingSms,
             'marketing_email' => $marketingEmail,
+            'country_terms' => $countryTerms,
             'agreements_accepted_at' => now(),
             'step' => EnrollmentDraft::STEP_BOOKS,
         ])->save();
@@ -125,8 +127,12 @@ final class EnrollmentService
         // The sponsor may have been forfeited while this join was open: fall back to root.
         $sponsor = $locked->sponsor->canSponsor() ? $locked->sponsor : $this->sponsors->root();
         $member = $this->registrar->register($user, $sponsor, $locked->username, (string) $locked->annual_plan);
+        $member->forceFill(['country' => $locked->country ?? 'US'])->save();
 
         $this->agreements->recordJoin($user, $locked->sms_consent, $context + ['accepted_at' => $locked->agreements_accepted_at]);
+        if ($locked->country_terms) {
+            $this->agreements->recordCountryTerms($user, (string) $locked->country, $context + ['accepted_at' => $locked->agreements_accepted_at]);
+        }
         app(Consents::class)->recordAtJoin($user, $locked->marketing_sms, $locked->marketing_email, $context);
 
         $sponsor->user->notify((new TeamMemberJoined($user->name, $member->id))->afterCommit());

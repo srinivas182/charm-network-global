@@ -2,22 +2,9 @@ import InputError from '@/components/input-error';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { __ } from '@/lib/i18n';
+import { type SharedData } from '@/types';
 import { type Address } from '@/types/commerce';
-
-const countries: [string, string][] = [
-    ['US', 'United States'],
-    ['CA', 'Canada'],
-    ['GB', 'United Kingdom'],
-    ['AU', 'Australia'],
-    ['NZ', 'New Zealand'],
-    ['IE', 'Ireland'],
-    ['JM', 'Jamaica'],
-    ['ZA', 'South Africa'],
-    ['NG', 'Nigeria'],
-    ['GH', 'Ghana'],
-    ['KE', 'Kenya'],
-    ['IN', 'India'],
-];
+import { usePage } from '@inertiajs/react';
 
 interface Props {
     value: Address;
@@ -25,8 +12,10 @@ interface Props {
     errors?: Record<string, string | undefined>;
 }
 
-/** Shipping address. US addresses ship for the flat US rate; everywhere else for the international rate. */
+/** Shipping address. Only countries CNG has opened can be chosen (plus the member's own country). */
 export default function AddressFields({ value, onChange, errors = {} }: Props) {
+    const markets = usePage<SharedData>().props.markets ?? [];
+    const market = markets.find((m) => m.code === value.country);
     const set = (key: keyof Address) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => onChange({ ...value, [key]: e.target.value });
     const err = (key: keyof Address) => errors[`ship_to.${key}`];
     const us = value.country === 'US';
@@ -47,12 +36,14 @@ export default function AddressFields({ value, onChange, errors = {} }: Props) {
                     value={value.country}
                     onChange={set('country')}
                 >
-                    {countries.map(([code, name]) => (
-                        <option key={code} value={code}>
-                            {__(name)}
+                    {!market && <option value={value.country}>{value.country}</option>}
+                    {markets.map((m) => (
+                        <option key={m.code} value={m.code}>
+                            {m.name}
                         </option>
                     ))}
                 </select>
+                <InputError message={err('country')} />
             </div>
             <div className="grid gap-1.5">
                 <Label htmlFor="ship-line1">{__('Street address')}</Label>
@@ -73,7 +64,9 @@ export default function AddressFields({ value, onChange, errors = {} }: Props) {
                     <InputError message={err('city')} />
                 </div>
                 <div className="grid gap-1.5">
-                    <Label htmlFor="ship-region">{us ? __('State') : __('State / county')}</Label>
+                    <Label htmlFor="ship-region">
+                        {us ? __('State') : market?.regionRequired ? __('State / province') : __('State / county (optional)')}
+                    </Label>
                     <Input
                         id="ship-region"
                         autoComplete="shipping address-level1"
@@ -84,7 +77,9 @@ export default function AddressFields({ value, onChange, errors = {} }: Props) {
                     <InputError message={err('region')} />
                 </div>
                 <div className="grid gap-1.5">
-                    <Label htmlFor="ship-postal">{us ? __('ZIP code') : __('Postcode')}</Label>
+                    <Label htmlFor="ship-postal">
+                        {us ? __('ZIP code') : market && !market.postalRequired ? __('Postcode (optional)') : __('Postcode')}
+                    </Label>
                     <Input id="ship-postal" autoComplete="shipping postal-code" value={value.postal_code} onChange={set('postal_code')} />
                     <InputError message={err('postal_code')} />
                 </div>

@@ -39,4 +39,21 @@ final class AgreementRecorder
             'user_agent' => isset($context['user_agent']) ? substr($context['user_agent'], 0, 255) : null,
         ], $documents));
     }
+
+    /**
+     * The extra terms CNG requires in one country (set on A25), with the version accepted.
+     *
+     * @param  array{accepted_at?: mixed, ip?: string|null, user_agent?: string|null}  $context
+     */
+    public function recordCountryTerms(User $user, string $country, array $context): void
+    {
+        DB::table('agreement_acceptances')->insert([
+            'user_id' => $user->id,
+            'document' => 'country_terms_'.strtoupper($country),
+            'version' => (string) (DB::table('markets')->where('country', strtoupper($country))->value('terms_version') ?? 'unversioned'),
+            'accepted_at' => $context['accepted_at'] ?? now(),
+            'ip' => $context['ip'] ?? null,
+            'user_agent' => isset($context['user_agent']) ? substr((string) $context['user_agent'], 0, 255) : null,
+        ]);
+    }
 }

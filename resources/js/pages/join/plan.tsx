@@ -17,6 +17,7 @@ type PlanForm = {
     income_disclosure: boolean;
     age_18: boolean;
     sms_consent: boolean;
+    country_terms: boolean;
     marketing_sms: boolean;
     marketing_email: boolean;
 };
@@ -41,7 +42,15 @@ const agreements: { key: keyof PlanForm; label: string; required: boolean; link?
 ];
 
 /** D1 · Step 3 — annual membership plan and agreements. */
-export default function JoinPlan({ sponsor, prices }: { sponsor: SponsorSummary; prices: Prices }) {
+export default function JoinPlan({
+    sponsor,
+    prices,
+    country,
+}: {
+    sponsor: SponsorSummary;
+    prices: Prices;
+    country: { code: string; name: string; terms: string | null };
+}) {
     const { data, setData, post, processing, errors } = useForm<PlanForm>({
         annual_plan: 'lump_sum',
         distributor_agreement: false,
@@ -49,6 +58,7 @@ export default function JoinPlan({ sponsor, prices }: { sponsor: SponsorSummary;
         income_disclosure: false,
         age_18: false,
         sms_consent: false,
+        country_terms: false,
         marketing_sms: false,
         marketing_email: false,
     });
@@ -149,6 +159,23 @@ export default function JoinPlan({ sponsor, prices }: { sponsor: SponsorSummary;
                             <InputError message={errors[a.key]} className="mt-1 ml-7" />
                         </div>
                     ))}
+                    {country.terms && (
+                        <div>
+                            <div className="bg-muted/50 mb-2 max-h-40 overflow-y-auto rounded-md border p-3 text-sm whitespace-pre-line">
+                                {country.terms}
+                            </div>
+                            <label className="flex items-start gap-3 text-sm">
+                                <Checkbox
+                                    checked={data.country_terms}
+                                    onCheckedChange={(checked) => setData('country_terms', checked === true)}
+                                    className="mt-0.5"
+                                    aria-required
+                                />
+                                <span>{__('I accept the additional terms for members in :country.', { country: country.name })}</span>
+                            </label>
+                            <InputError message={errors.country_terms} className="mt-1 ml-7" />
+                        </div>
+                    )}
                 </fieldset>
 
                 <Button type="submit" size="lg" disabled={processing}>
