@@ -2,12 +2,13 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Domain\Privacy\PrivacyRequest;
+use App\Domain\Privacy\PrivacyRequests;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -44,21 +45,26 @@ class ProfileController extends Controller
     /**
      * Delete the user's account.
      */
-    public function destroy(Request $request): RedirectResponse
+    /**
+     * "Delete account" never removes records outright: commissions, orders and tax forms must be
+     * kept by law, and a member's place in the tree must stay. It opens a privacy deletion
+     * request (verified by the password), which staff carry out on A13.
+     */
+    public function destroy(Request $request, PrivacyRequests $requests): RedirectResponse
     {
         $request->validate([
             'password' => ['required', 'current_password'],
         ]);
 
         $user = $request->user() ?? abort(401);
+        abort_if($user->staff_role_id !== null, 403, 'Staff accounts are removed by the Owner on Staff roles.');
 
-        Auth::logout();
+        try {
+            $req = $requests->open($user, PrivacyRequest::DELETE, 'password');
+        } catch (\InvalidArgumentException $e) {
+            return redirect()->route('security')->with('status', $e->getMessage());
+        }
 
-        $user->delete();
-
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-
-        return redirect('/');
+        return redirect()->route('security')->with('status', "Deletion request {$req->reference} received. We will reply by {$req->deadline()->toFormattedDateString()}.");
     }
 }

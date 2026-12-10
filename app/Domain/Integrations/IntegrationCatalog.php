@@ -41,6 +41,16 @@ final class IntegrationCatalog
                 new Field('from_address', 'Send from (email)', 'An address on a domain you have verified with the provider, e.g. hello@charmnetworkglobal.com. Test emails are sent here too.', placeholder: 'hello@charmnetworkglobal.com'),
                 new Field('from_name', 'Send from (name)', 'The name members see, e.g. Charm Network Global.', default: 'Charm Network Global'),
             ],
+            Provider::Zendesk => [
+                new Field('subdomain', 'Zendesk subdomain', 'The first part of your Zendesk address: for charmnetwork.zendesk.com, enter charmnetwork.', placeholder: 'charmnetwork'),
+                new Field('email', 'Agent email', 'The email of the Zendesk admin or agent the API token belongs with. Tickets are created on the member\'s behalf, not this person\'s.', placeholder: 'support@charmnetworkglobal.com'),
+                new Field('api_token', 'API token', 'Admin Center → Apps and integrations → APIs → Zendesk API → Settings: turn on Token access, then Add API token. Copy it now; Zendesk shows it once.', secret: true),
+            ],
+            Provider::Mailchimp => [
+                new Field('api_key', 'API key', 'Profile (your avatar) → Extras → API keys → Create A Key. It ends with the data centre, e.g. -us21.', secret: true, placeholder: '…-us21'),
+                new Field('audience_id', 'Audience ID', 'Audience → All contacts → Settings → Audience name and defaults → "Audience ID" (letters and numbers, e.g. a1b2c3d4e5).', placeholder: 'a1b2c3d4e5'),
+                new Field('webhook_secret', 'Webhook secret', 'Any long random phrase you choose. It becomes part of the webhook address below, so only Mailchimp knows it.', secret: true),
+            ],
             Provider::Avalara => [
                 new Field('account_id', 'Account ID', 'AvaTax portal → Settings → License and API keys. The Account ID is the 10-digit number at the top.', placeholder: '1100012345'),
                 new Field('license_key', 'License key', 'Same page → Generate license key. Warning: generating a new key stops the old one working, so copy it straight into this box.', secret: true, placeholder: '16 letters and numbers'),
@@ -135,6 +145,30 @@ final class IntegrationCatalog
                 'sandbox' => 'A test sender, e.g. Postmark\'s test server or a SendGrid key used only for testing.',
                 'live' => 'The sender used for every member email.',
             ],
+            Provider::Zendesk => [
+                'intro' => 'Members open support tickets on D14. Each ticket is created in Zendesk with the member\'s name, email, member number and any order it is about, and its status shows back on D14. Until Zendesk is set up, tickets are kept on the platform and nothing is lost.',
+                'steps' => [
+                    ['title' => 'Turn on API token access', 'body' => ['In Zendesk, open Admin Center → Apps and integrations → APIs → Zendesk API.', 'Under Settings, turn on "Token access".']],
+                    ['title' => 'Create a token', 'body' => ['Select "Add API token", name it "Charm Network Global platform", and copy the token. Zendesk shows it only once.']],
+                    ['title' => 'Fill in and test', 'body' => ['Enter your subdomain, the agent email the token is used with, and the token. Select Save, then Test connection.']],
+                    ['title' => 'Optional: a view for CNG tickets', 'body' => ['Every ticket carries the tag "cng" plus its category (orders, commissions, payouts, account or other), so you can build views and triggers on them.']],
+                ],
+                'links' => [['label' => 'Zendesk API tokens', 'url' => 'https://support.zendesk.com/hc/en-us/articles/4408889192858']],
+                'sandbox' => 'A Zendesk sandbox or trial account.',
+                'live' => 'Your real Zendesk account.',
+            ],
+            Provider::Mailchimp => [
+                'intro' => 'Members who opt in to email marketing (D13) are added to your Mailchimp audience, tagged with their status. Members who opt out, or unsubscribe in Mailchimp, are unsubscribed on both sides. Members who never opted in are never sent.',
+                'steps' => [
+                    ['title' => 'Create an API key', 'body' => ['In Mailchimp, select your profile → Extras → API keys → Create A Key, name it "CNG platform" and copy it.']],
+                    ['title' => 'Copy the audience ID', 'body' => ['Audience → All contacts → Settings → Audience name and defaults. Copy the Audience ID.']],
+                    ['title' => 'Choose a webhook secret and save', 'body' => ['Type a long random phrase as the webhook secret, then Save and Test connection.']],
+                    ['title' => 'Add the webhook in Mailchimp', 'body' => ['Audience → Settings → Webhooks → Create new webhook. Paste the webhook address shown below, tick "Unsubscribes" and "Cleaned address", and save.']],
+                ],
+                'links' => [['label' => 'Mailchimp API keys', 'url' => 'https://mailchimp.com/help/about-api-keys/'], ['label' => 'Mailchimp webhooks', 'url' => 'https://mailchimp.com/help/set-up-webhooks/']],
+                'sandbox' => 'A separate test audience.',
+                'live' => 'The audience you send campaigns to.',
+            ],
             Provider::Avalara => [
                 'intro' => 'Avalara AvaTax works out the sales tax on each Books order from the shipping address, and records the sale for your tax returns. Membership fees are not sent to Avalara.',
                 'steps' => [
@@ -220,6 +254,8 @@ final class IntegrationCatalog
             Provider::PayQuicker => [['label' => 'PayQuicker webhook address', 'route' => 'webhooks.payouts', 'params' => ['provider' => 'payquicker'], 'note' => 'Give this to PayQuicker for payout status updates.']],
             Provider::Lulu => [['label' => 'Lulu status updates', 'route' => 'webhooks.lulu', 'note' => 'Registered for you by "Register webhook".']],
             Provider::Shopify => [['label' => 'Shopify order updates', 'route' => 'webhooks.shopify', 'note' => 'Registered for you by "Register webhooks".']],
+            Provider::Mailchimp => [['label' => 'Mailchimp webhook address', 'route' => 'webhooks.mailchimp', 'note' => 'Shown once the keys are saved. Add it in Mailchimp (step 4). The address contains a code made from your webhook secret, so keep it private.']],
+            Provider::Twilio => [['label' => 'Twilio messaging webhook (optional)', 'route' => 'webhooks.twilio-sms', 'note' => 'If CNG texts members from a Twilio number, set this as the number\'s "A message comes in" webhook so STOP replies opt members out at once.']],
             default => [],
         };
     }

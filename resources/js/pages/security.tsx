@@ -1,0 +1,288 @@
+import SmsConfirm from '@/components/cng/sms-confirm';
+import InputError from '@/components/input-error';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import AppLayout from '@/layouts/app-layout';
+import { cn } from '@/lib/utils';
+import { type SharedData } from '@/types';
+import { formatDate, formatDateTime } from '@/types/commerce';
+import { Head, router, usePage } from '@inertiajs/react';
+import { Download, Laptop, Mail, MessageSquare, ShieldCheck } from 'lucide-react';
+import { useState } from 'react';
+
+type Channel = 'sms_marketing' | 'email_marketing';
+
+interface Props {
+    isMember: boolean;
+    sessions: { id: number; device: string; ip: string | null; lastSeen: string; current: boolean }[];
+    events: { id: number; what: string; device: string | null; ip: string | null; newDevice: boolean; at: string }[];
+    consents: Record<Channel, { granted: boolean; at: string | null; source: string | null }>;
+    wording: Record<Channel, string>;
+    hasPhone: boolean;
+    requests: {
+        id: number;
+        reference: string;
+        type: 'export' | 'delete';
+        status: 'received' | 'completed' | 'denied';
+        dueOn: string;
+        response: string | null;
+        downloadable: boolean;
+        expiresAt: string | null;
+        at: string | null;
+    }[];
+    stepUpEndpoint: string;
+}
+
+const statusTone = {
+    received: 'border-sky-300 text-sky-800',
+    completed: 'border-emerald-300 text-emerald-700',
+    denied: 'border-red-300 text-red-700',
+} as const;
+
+/** D13 · Security & privacy. */
+export default function Security({ sessions, events, consents, wording, hasPhone, requests, stepUpEndpoint, isMember }: Props) {
+    const { flash, errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
+    const others = sessions.filter((s) => !s.current).length;
+
+    return (
+        <AppLayout breadcrumbs={[{ title: 'Security & privacy', href: '/security' }]}>
+            <Head title="Security & privacy" />
+            <div className="flex flex-1 flex-col gap-4 p-4 md:p-6">
+                <div>
+                    <h1 className="text-2xl font-semibold tracking-tight">Security &amp; privacy</h1>
+                    <p className="text-muted-foreground text-sm">Where you are signed in, your marketing choices, and your data.</p>
+                </div>
+                {flash?.status && (
+                    <p className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{flash.status}</p>
+                )}
+
+                <div className="grid gap-4 lg:grid-cols-2">
+                    <Card>
+                        <CardHeader className="flex flex-row items-start justify-between gap-2">
+                            <div>
+                                <CardTitle className="flex items-center gap-2 text-base">
+                                    <Laptop className="size-4" /> Where you're signed in
+                                </CardTitle>
+                                <CardDescription>Don't recognise one? Sign it out, then change your password.</CardDescription>
+                            </div>
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={others === 0}
+                                onClick={() => router.post('/security/sessions', {}, { preserveScroll: true })}
+                            >
+                                Sign out all others
+                            </Button>
+                        </CardHeader>
+                        <CardContent>
+                            <ul className="grid gap-2 text-sm">
+                                {sessions.map((s) => (
+                                    <li key={s.id} className="flex items-center justify-between gap-2 border-t pt-2">
+                                        <span>
+                                            {s.device} {s.current && <Badge className="ml-1 bg-emerald-600">This device</Badge>}
+                                            <span className="text-muted-foreground block text-xs">
+                                                {s.ip ?? 'unknown address'} · active {formatDateTime(s.lastSeen)}
+                                            </span>
+                                        </span>
+                                        {!s.current && (
+                                            <Button
+                                                size="sm"
+                                                variant="ghost"
+                                                onClick={() => router.post('/security/sessions', { session: s.id }, { preserveScroll: true })}
+                                            >
+                                                Sign out
+                                            </Button>
+                                        )}
+                                    </li>
+                                ))}
+                                {sessions.length === 0 && <li className="text-muted-foreground">Only this device.</li>}
+                            </ul>
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2 text-base">
+                                <ShieldCheck className="size-4" /> Recent security activity
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            {events.length === 0 ? (
+                                <p className="text-muted-foreground text-sm">Nothing yet.</p>
+                            ) : (
+                                <ul className="grid gap-2 text-sm">
+                                    {events.map((e) => (
+                                        <li key={e.id} className="border-t pt-2">
+                                            {e.what} {e.newDevice && <Badge variant="outline">new device</Badge>}
+                                            <span className="text-muted-foreground block text-xs">
+                                                {formatDateTime(e.at)} · {e.device ?? 'unknown device'} · {e.ip ?? ''}
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </CardContent>
+                    </Card>
+                </div>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="text-base">Marketing messages</CardTitle>
+                        <CardDescription>
+                            Sign-in codes, receipts and account notices are not marketing and always arrive. You can change these choices at any time.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent className="grid gap-4 md:grid-cols-2">
+                        {(['sms_marketing', 'email_marketing'] as Channel[]).map((ch) => {
+                            const on = consents[ch].granted;
+                            const disabled = ch === 'sms_marketing' && !hasPhone && !on;
+
+                            return (
+                                <div key={ch} className={cn('grid gap-2 rounded-lg border p-3', on && 'border-[#0F7B6C]')}>
+                                    <div className="flex items-center justify-between gap-2">
+                                        <p className="flex items-center gap-2 font-medium">
+                                            {ch === 'sms_marketing' ? <MessageSquare className="size-4" /> : <Mail className="size-4" />}
+                                            {ch === 'sms_marketing' ? 'Texts with news and offers' : 'Emails with news and offers'}
+                                        </p>
+                                        <Button
+                                            size="sm"
+                                            variant={on ? 'outline' : 'default'}
+                                            disabled={disabled}
+                                            onClick={() => router.post('/security/consent', { channel: ch, granted: !on }, { preserveScroll: true })}
+                                        >
+                                            {on ? 'Turn off' : 'Turn on'}
+                                        </Button>
+                                    </div>
+                                    <p className="text-muted-foreground text-xs">{wording[ch]}</p>
+                                    <p className="text-xs">
+                                        {on ? 'On' : 'Off'}
+                                        {consents[ch].at && ` since ${formatDateTime(consents[ch].at)}`}
+                                        {consents[ch].source === 'sms_reply' && ' (you replied STOP)'}
+                                        {consents[ch].source === 'mailchimp' && ' (you unsubscribed from an email)'}
+                                    </p>
+                                </div>
+                            );
+                        })}
+                        <InputError message={errors.channel} />
+                    </CardContent>
+                </Card>
+
+                <DataCard requests={requests} stepUpEndpoint={stepUpEndpoint} isMember={isMember} errors={errors} />
+            </div>
+        </AppLayout>
+    );
+}
+
+function DataCard({
+    requests,
+    stepUpEndpoint,
+    isMember,
+    errors,
+}: {
+    requests: Props['requests'];
+    stepUpEndpoint: string;
+    isMember: boolean;
+    errors: Record<string, string>;
+}) {
+    const [type, setType] = useState<'export' | 'delete' | null>(null);
+    const [code, setCode] = useState('');
+    const openDelete = requests.some((r) => r.type === 'delete' && r.status === 'received');
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle className="text-base">Your data</CardTitle>
+                <CardDescription>
+                    Ask for a copy of the personal data we hold, or for its deletion. We confirm it is you with a code by text.
+                    {isMember && ' Records the law requires us to keep (orders, commissions, tax forms) stay under an anonymous member number.'}
+                </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-4">
+                {type === null ? (
+                    <div className="flex flex-wrap gap-2">
+                        <Button variant="outline" onClick={() => setType('export')}>
+                            <Download className="size-4" /> Download a copy of my data
+                        </Button>
+                        <Button variant="outline" className="text-red-700" disabled={openDelete} onClick={() => setType('delete')}>
+                            Delete my personal data
+                        </Button>
+                    </div>
+                ) : (
+                    <div className="grid gap-3 rounded-lg border p-3 md:grid-cols-2">
+                        <div className="text-sm">
+                            {type === 'export' ? (
+                                <p>Your file (JSON) is ready straight after you confirm. You can download it for 7 days.</p>
+                            ) : (
+                                <p>
+                                    Our team reviews deletion requests and replies within 45 days. Once carried out you can no longer sign in,
+                                    auto-ship stops and saved cards are removed. Any commissions still owed should be paid out first.
+                                </p>
+                            )}
+                            <InputError message={errors.type} />
+                        </div>
+                        <div className="grid content-start gap-2">
+                            <SmsConfirm endpoint={stepUpEndpoint} code={code} onCode={setCode} error={errors.code} />
+                            <div className="flex gap-2">
+                                <Button
+                                    variant={type === 'delete' ? 'destructive' : 'default'}
+                                    disabled={code.length !== 6}
+                                    onClick={() =>
+                                        router.post(
+                                            '/security/privacy',
+                                            { type, code },
+                                            {
+                                                preserveScroll: true,
+                                                onSuccess: () => {
+                                                    setType(null);
+                                                    setCode('');
+                                                },
+                                            },
+                                        )
+                                    }
+                                >
+                                    {type === 'export' ? 'Prepare my copy' : 'Send deletion request'}
+                                </Button>
+                                <Button variant="ghost" onClick={() => setType(null)}>
+                                    Cancel
+                                </Button>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {requests.length > 0 && (
+                    <table className="w-full text-sm">
+                        <tbody>
+                            {requests.map((r) => (
+                                <tr key={r.id} className="border-t align-top">
+                                    <td className="py-2">
+                                        <span className="font-medium">{r.type === 'export' ? 'Copy of my data' : 'Deletion'}</span> · {r.reference}
+                                        <span className="text-muted-foreground block text-xs">
+                                            Asked {formatDateTime(r.at)}
+                                            {r.status === 'received' && ` · reply due by ${formatDate(r.dueOn)}`}
+                                        </span>
+                                        {r.response && <span className="block text-xs">{r.response}</span>}
+                                    </td>
+                                    <td className="py-2 text-right">
+                                        {r.downloadable ? (
+                                            <Button asChild size="sm">
+                                                <a href={`/security/privacy/${r.id}/download`}>
+                                                    <Download className="size-4" /> Download
+                                                </a>
+                                            </Button>
+                                        ) : (
+                                            <Badge variant="outline" className={statusTone[r.status]}>
+                                                {r.status === 'completed' && r.type === 'export' ? 'expired' : r.status}
+                                            </Badge>
+                                        )}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                )}
+            </CardContent>
+        </Card>
+    );
+}

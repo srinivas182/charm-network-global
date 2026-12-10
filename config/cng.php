@@ -45,4 +45,7 @@ return [
     // How long a sponsor link is remembered for a visitor (days).
     'sponsor_cookie_days' => 30,
 
+    // Staff are signed out after this many minutes without activity in the Super Admin.
+    'admin_idle_minutes' => (int) env('CNG_ADMIN_IDLE_MINUTES', 30),
+
 ];

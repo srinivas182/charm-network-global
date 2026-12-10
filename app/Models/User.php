@@ -27,6 +27,7 @@ use Illuminate\Notifications\Notifiable;
  * @property int|null $staff_role_id
  * @property CarbonImmutable|null $disabled_at
  * @property CarbonImmutable|null $last_login_at
+ * @property CarbonImmutable|null $anonymized_at
  * @property-read StaffRole|null $staffRole
  * @property-read Member|null $member
  */
@@ -66,6 +67,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'email_verified_at' => 'datetime',
             'phone_verified_at' => 'datetime',
             'disabled_at' => 'datetime',
+            'anonymized_at' => 'datetime',
             'last_login_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_recovery_codes' => 'encrypted:array',

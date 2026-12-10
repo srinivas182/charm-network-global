@@ -1,16 +1,19 @@
 <?php
 
-use App\Http\Controllers\ScreenController;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(fn () => $this->root = installPlatform());
 
-it('shows every placeholder member screen to a signed-in member', function (string $slug) {
-    $this->actingAs(makeMember()->user)
-        ->get('/'.$slug)
+it('opens every member screen for a signed-in member: no placeholders are left', function (string $url, string $component) {
+    $this->actingAs(activeMember()->user)
+        ->get($url)
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('screen-placeholder')->where('screen.code', ScreenController::MEMBER_SCREENS[$slug]['code']));
-})->with(array_keys(ScreenController::MEMBER_SCREENS));
+        ->assertInertia(fn (Assert $page) => $page->component($component));
+})->with([
+    ['/dashboard', 'dashboard'], ['/team', 'team'], ['/books', 'books'], ['/shop', 'shop'], ['/wallet', 'wallet'],
+    ['/commissions', 'commissions'], ['/retail-log', 'retail-log'], ['/kyc-tax', 'kyc-tax'], ['/annual-fee', 'annual-fee'],
+    ['/security', 'security'], ['/support', 'support'],
+]);
 
 it('sends guests to the login page', function () {
     $this->get('/wallet')->assertRedirect('/login');
@@ -23,7 +26,7 @@ it('keeps members out of the Super Admin area', function () {
 
 it('lets the Owner open every admin screen', function (string $slug) {
     $this->actingAs(owner())->get('/admin'.($slug === '' ? '' : '/'.$slug))->assertOk();
-})->with([...array_keys(ScreenController::ADMIN_SCREENS), 'members', 'genealogy', 'staff']);
+})->with(['', 'members', 'genealogy', 'books-orders', 'shopify-orders', 'ledger', 'payouts', 'refunds', 'overrides', 'comp-plan', 'kyc', 'tax', 'privacy', 'staff', 'integrations', 'audit-log']);
 
 it('shows the live comp plan on A10', function () {
     $this->actingAs(owner())

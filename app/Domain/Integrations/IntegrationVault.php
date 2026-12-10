@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Integrations;
 
 use App\Domain\Mail\EmailSettings;
+use App\Domain\Marketing\MailchimpClient;
 use App\Domain\Payments\Nmi\NmiGateway;
 use App\Domain\Payments\Stripe\StripeGateway;
 use App\Domain\Payouts\PaymentureProvider;
@@ -12,6 +13,7 @@ use App\Domain\Payouts\PayQuickerProvider;
 use App\Domain\Printing\LuluClient;
 use App\Domain\Security\TwilioConnectionTester;
 use App\Domain\Shopify\ShopifyClient;
+use App\Domain\Support\ZendeskClient;
 use App\Domain\Tax\AvalaraTax;
 use App\Models\User;
 use App\Support\Audit\AuditLogger;
@@ -218,6 +220,8 @@ final class IntegrationVault
             Provider::Paymenture => PaymentureProvider::class,
             Provider::PayQuicker => PayQuickerProvider::class,
             Provider::Email => EmailSettings::class,
+            Provider::Zendesk => ZendeskClient::class,
+            Provider::Mailchimp => MailchimpClient::class,
         };
 
         /** @var ConnectionTester */

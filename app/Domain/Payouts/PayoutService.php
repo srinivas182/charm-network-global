@@ -45,26 +45,54 @@ final class PayoutService
      */
     public function blockers(Member $member): array
     {
-        $plan = $this->plans->current();
-        $blockers = [];
+        return $this->blockersFor([$member->id])[$member->id] ?? [];
+    }
 
-        if ($this->account($member) === null) {
-            $blockers[] = 'No payout account linked';
+    /**
+     * The same checks for many members at once: a handful of queries per 1,000 members,
+     * so a payout draft for tens of thousands of members takes seconds.
+     *
+     * @param  list<int>  $memberIds
+     * @return array<int, list<string>> member id => reasons (empty = can be paid)
+     */
+    public function blockersFor(array $memberIds, ?bool $kycRequired = null): array
+    {
+        $kycRequired ??= $this->plans->current()->rule('kyc_required_for_payout') === true;
+        $provider = $this->accountProvider();
+        $now = CarbonImmutable::now();
+        $out = [];
+
+        foreach (array_chunk($memberIds, 1000) as $chunk) {
+            $accounts = array_flip(PayoutAccount::query()->whereIn('member_id', $chunk)->where('provider', $provider)->whereNull('replaced_at')->pluck('member_id')->all());
+            $forms = array_flip(TaxForm::query()->whereIn('member_id', $chunk)->where('status', TaxForm::APPROVED)->pluck('member_id')->all());
+            $kyc = $kycRequired ? array_flip(KycCheck::query()->whereIn('member_id', $chunk)->where('status', 'approved')->pluck('member_id')->all()) : [];
+            $negative = array_flip(DB::table('commission_entries')->whereIn('member_id', $chunk)->where('release_at', '<=', $now)
+                ->groupBy('member_id')->havingRaw('SUM(net_cents) < 0')->pluck('member_id')->all());
+
+            foreach ($chunk as $id) {
+                $reasons = [];
+
+                if (! isset($accounts[$id])) {
+                    $reasons[] = 'No payout account linked';
+                }
+
+                if (! isset($forms[$id])) {
+                    $reasons[] = 'W-9 / W-8BEN not approved';
+                }
+
+                if ($kycRequired && ! isset($kyc[$id])) {
+                    $reasons[] = 'ID check (KYC) not approved';
+                }
+
+                if (isset($negative[$id])) {
+                    $reasons[] = 'Negative balance: withdrawals frozen until recovered';
+                }
+
+                $out[$id] = $reasons;
+            }
         }
 
-        if (! TaxForm::query()->where(['member_id' => $member->id, 'status' => TaxForm::APPROVED])->exists()) {
-            $blockers[] = 'W-9 / W-8BEN not approved';
-        }
-
-        if ($plan->rule('kyc_required_for_payout') === true && ! KycCheck::query()->where(['member_id' => $member->id, 'status' => 'approved'])->exists()) {
-            $blockers[] = 'ID check (KYC) not approved';
-        }
-
-        if ($this->wallet->isFrozen($member)) {
-            $blockers[] = 'Negative balance: withdrawals frozen until recovered';
-        }
-
-        return $blockers;
+        return $out;
     }
 
     public function account(Member $member): ?PayoutAccount
@@ -102,20 +130,27 @@ final class PayoutService
 
             $batch = PayoutBatch::query()->where('status', PayoutBatch::DRAFT)->lockForUpdate()->first();
             $batch?->payouts()->delete();
+            $amounts = $balances->pluck('available', 'member_id')->map(fn ($c): int => (int) $c)->all();
+            $ids = array_map('intval', array_keys($amounts));
+            $reasons = $this->blockersFor($ids);
             $blocked = [];
             $items = [];
 
-            foreach (Member::query()->with('user:id,name')->whereIn('id', $balances->pluck('member_id'))->get() as $member) {
-                $cents = (int) ($balances->firstWhere('member_id', $member->id)->available ?? 0);
-                $reasons = $this->blockers($member);
+            foreach (array_chunk($ids, 1000) as $chunk) {
+                $names = DB::table('members')->join('users', 'users.id', '=', 'members.user_id')->whereIn('members.id', $chunk)->pluck('users.name', 'members.id');
+                $accounts = PayoutAccount::query()->whereIn('member_id', $chunk)->where('provider', $provider)->whereNull('replaced_at')->orderBy('id')->pluck('id', 'member_id');
 
-                if ($reasons !== []) {
-                    $blocked[] = ['memberId' => $member->id, 'name' => $member->user->name, 'cents' => $cents, 'reasons' => $reasons];
+                foreach ($chunk as $id) {
+                    $cents = $amounts[$id];
 
-                    continue;
+                    if (($reasons[$id] ?? []) !== []) {
+                        $blocked[] = ['memberId' => $id, 'name' => (string) ($names[$id] ?? ''), 'cents' => $cents, 'reasons' => $reasons[$id]];
+
+                        continue;
+                    }
+
+                    $items[] = ['member_id' => $id, 'payout_account_id' => (int) $accounts[$id], 'amount_cents' => $cents];
                 }
-
-                $items[] = ['member_id' => $member->id, 'payout_account_id' => $this->account($member)?->id, 'amount_cents' => $cents];
             }
 
             if ($items === []) {
@@ -125,7 +160,12 @@ final class PayoutService
             }
 
             $batch ??= PayoutBatch::create(['provider' => $provider]);
-            $batch->payouts()->createMany($items);
+            $stamp = now();
+
+            foreach (array_chunk($items, 1000) as $rows) {
+                Payout::query()->insert(array_map(fn (array $r): array => $r + ['payout_batch_id' => $batch->id, 'status' => Payout::PENDING, 'created_at' => $stamp, 'updated_at' => $stamp], $rows));
+            }
+
             $batch->forceFill(['provider' => $provider, 'count' => count($items), 'total_cents' => array_sum(array_column($items, 'amount_cents'))])->save();
 
             return ['batch' => $batch->refresh(), 'blocked' => $blocked];

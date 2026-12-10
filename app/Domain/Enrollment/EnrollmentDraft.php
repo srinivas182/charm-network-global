@@ -27,6 +27,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $member_id
  * @property string|null $annual_plan
  * @property bool $sms_consent
+ * @property bool $marketing_sms
+ * @property bool $marketing_email
  * @property CarbonImmutable|null $agreements_accepted_at
  * @property CarbonImmutable $expires_at
  * @property-read Member $sponsor
@@ -56,6 +58,8 @@ final class EnrollmentDraft extends Model
             'expires_at' => 'immutable_datetime',
             'agreements_accepted_at' => 'immutable_datetime',
             'sms_consent' => 'boolean',
+            'marketing_sms' => 'boolean',
+            'marketing_email' => 'boolean',
         ];
     }
 
