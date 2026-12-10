@@ -39,6 +39,10 @@ final class PaymentMethod extends Model
 
     public function label(): string
     {
-        return trim(($this->brand !== null ? ucfirst($this->brand) : 'Card').' ending '.($this->last4 ?? '····').($this->expiry !== null ? ', expires '.$this->expiry : ''));
+        $brand = $this->brand !== null ? ucfirst($this->brand) : __('Card');
+
+        return $this->expiry !== null
+            ? __(':brand ending :last4, expires :expiry', ['brand' => $brand, 'last4' => $this->last4 ?? '····', 'expiry' => $this->expiry])
+            : __(':brand ending :last4', ['brand' => $brand, 'last4' => $this->last4 ?? '····']);
     }
 }

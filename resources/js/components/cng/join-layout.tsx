@@ -1,4 +1,6 @@
 import AppLogoIcon from '@/components/app-logo-icon';
+import LanguageSwitch from '@/components/cng/language-switch';
+import { __ } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { type SponsorSummary } from '@/types';
 import { Head, Link } from '@inertiajs/react';
@@ -25,18 +27,19 @@ export default function JoinLayout({ step, title, description, sponsor, children
                 <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
                     <Link href="/" className="flex items-center gap-2 font-semibold">
                         <AppLogoIcon className="size-7 fill-current text-[#5FC7B2]" />
-                        Charm Network Global
+                        {__('Charm Network Global')}
                     </Link>
+                    <LanguageSwitch className="ml-auto text-white [&_button]:text-white/80 [&_button[aria-pressed=true]]:bg-white/15 [&_button[aria-pressed=true]]:text-white [&_svg]:text-white/70" />
                     {sponsor && (
                         <p className="text-sm text-white/80">
-                            Sponsor: <span className="font-semibold text-white">{sponsor.name}</span> · ID {sponsor.id}
+                            {__('Sponsor:')} <span className="font-semibold text-white">{sponsor.name}</span> {__('· ID')} {sponsor.id}
                         </p>
                     )}
                 </div>
             </header>
 
             <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
-                <ol className="mb-8 flex flex-wrap gap-2" aria-label="Join progress">
+                <ol className="mb-8 flex flex-wrap gap-2" aria-label={__('Join progress')}>
                     {steps.map((label, i) => {
                         const n = i + 1;
                         const state = n < step ? 'done' : n === step ? 'current' : 'todo';
@@ -52,7 +55,7 @@ export default function JoinLayout({ step, title, description, sponsor, children
                                 )}
                             >
                                 {state === 'done' ? <Check className="size-3.5" aria-hidden="true" /> : <span>{n}</span>}
-                                {label}
+                                {__(label)}
                             </li>
                         );
                     })}

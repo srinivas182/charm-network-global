@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { __ } from '@/lib/i18n';
 import { canPromptInstall, isInstalled, isIos, onInstallChange, promptInstall } from '@/lib/pwa';
 import { Smartphone, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -45,19 +46,19 @@ export default function InstallApp() {
             <CardContent className="flex flex-wrap items-center gap-3 py-3">
                 <Smartphone className="size-6 shrink-0 text-emerald-800" aria-hidden />
                 <div className="min-w-0 flex-1 text-sm text-emerald-950">
-                    <p className="font-semibold">Add CNG to your home screen</p>
+                    <p className="font-semibold">{__('Add CNG to your home screen')}</p>
                     <p>
                         {ios
-                            ? 'In Safari, tap the Share button, then "Add to Home Screen". It opens full screen and can send you notifications.'
-                            : 'Open it like an app, full screen, and get phone notifications. No app store needed.'}
+                            ? __('In Safari, tap the Share button, then "Add to Home Screen". It opens full screen and can send you notifications.')
+                            : __('Open it like an app, full screen, and get phone notifications. No app store needed.')}
                     </p>
                 </div>
                 {!ios && (
                     <Button className="min-h-11 bg-[#0F7B6C] hover:bg-[#0c6a5d]" onClick={() => promptInstall()}>
-                        Install
+                        {__('Install')}
                     </Button>
                 )}
-                <Button variant="ghost" size="icon" className="size-11" onClick={close} aria-label="Hide this">
+                <Button variant="ghost" size="icon" className="size-11" onClick={close} aria-label={__('Hide this')}>
                     <X className="size-4" aria-hidden />
                 </Button>
             </CardContent>

@@ -90,10 +90,10 @@
     --secondary: hsl(0, 0%, 96.1%);
     --secondary-foreground: hsl(0, 0%, 9%);
     --muted: hsl(0, 0%, 96.1%);
-    --muted-foreground: hsl(0, 0%, 45.1%);
+    --muted-foreground: hsl(0, 0%, 37%);
     --accent: hsl(0, 0%, 96.1%);
     --accent-foreground: hsl(0, 0%, 9%);
-    --destructive: hsl(0, 84.2%, 60.2%);
+    --destructive: hsl(0, 72%, 42%);
     --destructive-foreground: hsl(0, 0%, 98%);
     --border: hsl(220, 13%, 88%);
     --input: hsl(0, 0%, 89.8%);
@@ -162,4 +162,29 @@
     body {
         @apply bg-background text-foreground;
     }
+}
+
+/* Accessibility (WCAG 2.1 AA, Sprint 12) */
+@media (pointer: coarse) {
+    input[type='checkbox'],
+    input[type='radio'] {
+        min-width: 1.5rem;
+        min-height: 1.5rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+:focus-visible {
+    outline: 2px solid #0e6b5c;
+    outline-offset: 2px;
 }

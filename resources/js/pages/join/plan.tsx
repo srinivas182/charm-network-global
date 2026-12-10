@@ -2,6 +2,7 @@ import JoinLayout from '@/components/cng/join-layout';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { __ } from '@/lib/i18n';
 import { formatCents } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { type Prices, type SponsorSummary } from '@/types';
@@ -58,37 +59,41 @@ export default function JoinPlan({ sponsor, prices }: { sponsor: SponsorSummary;
     const options = [
         {
             value: 'lump_sum' as const,
-            title: 'Pay once',
+            title: __('Pay once'),
             price: formatCents(prices.lump_sum_cents),
-            note: `per year · save ${formatCents(saving)}`,
+            note: __('per year · save :saving', { saving: formatCents(saving) }),
         },
         {
             value: 'instalments' as const,
-            title: 'Pay in instalments',
+            title: __('Pay in instalments'),
             price: formatCents(instalmentTotal),
-            note: `per year · ${formatCents(prices.join_fee_cents)} today + ${prices.instalments} × ${formatCents(prices.instalment_cents)}`,
+            note: __('per year · :join_fee_cents today + :instalments × :instalment_cents', {
+                join_fee_cents: formatCents(prices.join_fee_cents),
+                instalments: prices.instalments,
+                instalment_cents: formatCents(prices.instalment_cents),
+            }),
         },
     ];
 
     return (
         <JoinLayout
             step={3}
-            title="Choose your annual membership"
-            description="Membership covers your back office and personal links. It never earns commission for anyone."
+            title={__('Choose your annual membership')}
+            description={__('Membership covers your back office and personal links. It never earns commission for anyone.')}
             sponsor={sponsor}
             aside={
                 <div className="bg-card rounded-xl border p-5 text-sm">
-                    <p className="font-semibold">Next: your Books Package</p>
+                    <p className="font-semibold">{__('Next: your Books Package')}</p>
                     <p className="text-muted-foreground mt-1">
-                        {formatCents(prices.books_cents)} for one book, monthly auto-ship or one-time. Shipping{' '}
-                        {formatCents(prices.shipping_us_cents)} US · {formatCents(prices.shipping_international_cents)} international.
+                        {formatCents(prices.books_cents)} {__('for one book, monthly auto-ship or one-time. Shipping')}{' '}
+                        {formatCents(prices.shipping_us_cents)} {__('US ·')} {formatCents(prices.shipping_international_cents)} {__('international.')}
                     </p>
                 </div>
             }
         >
             <form onSubmit={submit} className="grid gap-6">
                 <fieldset className="grid gap-3 sm:grid-cols-2">
-                    <legend className="sr-only">Annual membership plan</legend>
+                    <legend className="sr-only">{__('Annual membership plan')}</legend>
                     {options.map((o) => (
                         <label
                             key={o.value}
@@ -105,7 +110,7 @@ export default function JoinPlan({ sponsor, prices }: { sponsor: SponsorSummary;
                                 onChange={() => setData('annual_plan', o.value)}
                                 className="sr-only"
                             />
-                            <span className="block font-semibold">{o.title}</span>
+                            <span className="block font-semibold">{__(o.title)}</span>
                             <span className="mt-1 block text-2xl font-bold tabular-nums">{o.price}</span>
                             <span className="text-muted-foreground block text-sm">{o.note}</span>
                         </label>
@@ -114,7 +119,7 @@ export default function JoinPlan({ sponsor, prices }: { sponsor: SponsorSummary;
                 <InputError message={errors.annual_plan} />
 
                 <fieldset className="grid gap-3">
-                    <legend className="mb-1 font-semibold">Agreements</legend>
+                    <legend className="mb-1 font-semibold">{__('Agreements')}</legend>
                     {agreements.map((a) => (
                         <div key={a.key}>
                             <label className="flex items-start gap-3 text-sm">
@@ -124,7 +129,7 @@ export default function JoinPlan({ sponsor, prices }: { sponsor: SponsorSummary;
                                     className="mt-0.5"
                                     aria-required={a.required}
                                 />
-                                <span>{a.label}</span>
+                                <span>{__(a.label)}</span>
                             </label>
                             <InputError message={errors[a.key]} className="mt-1 ml-7" />
                         </div>
@@ -133,7 +138,7 @@ export default function JoinPlan({ sponsor, prices }: { sponsor: SponsorSummary;
 
                 <Button type="submit" size="lg" disabled={processing}>
                     {processing && <LoaderCircle className="size-4 animate-spin" />}
-                    Continue to Books &amp; payment
+                    {__('Continue to Books & payment')}
                 </Button>
             </form>
         </JoinLayout>

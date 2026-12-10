@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button';
 import AuthLayout from '@/layouts/auth-layout';
+import { __ } from '@/lib/i18n';
 import { Head, Link } from '@inertiajs/react';
 import { Check, Copy } from 'lucide-react';
 import { useState } from 'react';
@@ -10,11 +11,11 @@ export default function RecoveryCodes({ codes, continueTo }: { codes: string[]; 
 
     return (
         <AuthLayout
-            title="Save your recovery codes"
-            description="If you lose your phone, each code lets you sign in once. This is the only time they are shown."
+            title={__('Save your recovery codes')}
+            description={__('If you lose your phone, each code lets you sign in once. This is the only time they are shown.')}
         >
-            <Head title="Recovery codes" />
-            <ul className="bg-muted grid grid-cols-2 gap-2 rounded-lg p-4 font-mono text-sm" aria-label="Recovery codes">
+            <Head title={__('Recovery codes')} />
+            <ul className="bg-muted grid grid-cols-2 gap-2 rounded-lg p-4 font-mono text-sm" aria-label={__('Recovery codes')}>
                 {codes.map((c) => (
                     <li key={c} className="text-center tracking-wider">
                         {c}
@@ -30,10 +31,10 @@ export default function RecoveryCodes({ codes, continueTo }: { codes: string[]; 
                     }}
                 >
                     {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
-                    {copied ? 'Copied' : 'Copy codes'}
+                    {copied ? __('Copied') : __('Copy codes')}
                 </Button>
                 <Button asChild>
-                    <Link href={continueTo}>I have saved them — continue</Link>
+                    <Link href={continueTo}>{__('I have saved them — continue')}</Link>
                 </Button>
             </div>
         </AuthLayout>

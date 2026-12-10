@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
+import { __ } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { formatDateTime } from '@/types/commerce';
@@ -38,12 +39,14 @@ export default function Support({ faqs, categories, orders, tickets }: Props) {
     const e = form.errors as Record<string, string>;
 
     return (
-        <AppLayout breadcrumbs={[{ title: 'Support', href: '/support' }]}>
-            <Head title="Support" />
+        <AppLayout breadcrumbs={[{ title: __('Support'), href: '/support' }]}>
+            <Head title={__('Support')} />
             <div className="flex flex-1 flex-col gap-4 p-4 md:p-6">
                 <div>
-                    <h1 className="text-2xl font-semibold tracking-tight">Support</h1>
-                    <p className="text-muted-foreground text-sm">Quick answers first. Still stuck? Send us a ticket and we'll reply by email.</p>
+                    <h1 className="text-2xl font-semibold tracking-tight">{__('Support')}</h1>
+                    <p className="text-muted-foreground text-sm">
+                        {__("Quick answers first. Still stuck? Send us a ticket and we'll reply by email.")}
+                    </p>
                 </div>
                 {flash?.status && (
                     <p className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{flash.status}</p>
@@ -52,7 +55,7 @@ export default function Support({ faqs, categories, orders, tickets }: Props) {
                 <div className="grid gap-4 lg:grid-cols-2">
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-base">Quick answers</CardTitle>
+                            <CardTitle className="text-base">{__('Quick answers')}</CardTitle>
                         </CardHeader>
                         <CardContent className="grid gap-1">
                             {faqs.map((f, i) => (
@@ -73,9 +76,9 @@ export default function Support({ faqs, categories, orders, tickets }: Props) {
                     <Card>
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2 text-base">
-                                <LifeBuoy className="size-4" /> Open a ticket
+                                <LifeBuoy className="size-4" /> {__('Open a ticket')}
                             </CardTitle>
-                            <CardDescription>Choosing the order it is about helps us answer faster.</CardDescription>
+                            <CardDescription>{__('Choosing the order it is about helps us answer faster.')}</CardDescription>
                         </CardHeader>
                         <CardContent>
                             <form
@@ -90,7 +93,7 @@ export default function Support({ faqs, categories, orders, tickets }: Props) {
                             >
                                 <div className="grid gap-3 sm:grid-cols-2">
                                     <div className="grid gap-1.5">
-                                        <Label htmlFor="cat">About</Label>
+                                        <Label htmlFor="cat">{__('About')}</Label>
                                         <select
                                             id="cat"
                                             className="border-input bg-background h-10 rounded-md border px-3 text-sm"
@@ -105,14 +108,14 @@ export default function Support({ faqs, categories, orders, tickets }: Props) {
                                         </select>
                                     </div>
                                     <div className="grid gap-1.5">
-                                        <Label htmlFor="order">Order (optional)</Label>
+                                        <Label htmlFor="order">{__('Order (optional)')}</Label>
                                         <select
                                             id="order"
                                             className="border-input bg-background h-10 rounded-md border px-3 text-sm"
                                             value={form.data.order_reference}
                                             onChange={(ev) => form.setData('order_reference', ev.target.value)}
                                         >
-                                            <option value="">None</option>
+                                            <option value="">{__('None')}</option>
                                             {orders.map((o) => (
                                                 <option key={o} value={o}>
                                                     {o}
@@ -123,12 +126,12 @@ export default function Support({ faqs, categories, orders, tickets }: Props) {
                                     </div>
                                 </div>
                                 <div className="grid gap-1.5">
-                                    <Label htmlFor="subject">Subject</Label>
+                                    <Label htmlFor="subject">{__('Subject')}</Label>
                                     <Input id="subject" value={form.data.subject} onChange={(ev) => form.setData('subject', ev.target.value)} />
                                     <InputError message={e.subject} />
                                 </div>
                                 <div className="grid gap-1.5">
-                                    <Label htmlFor="body">How can we help?</Label>
+                                    <Label htmlFor="body">{__('How can we help?')}</Label>
                                     <textarea
                                         id="body"
                                         rows={5}
@@ -139,7 +142,7 @@ export default function Support({ faqs, categories, orders, tickets }: Props) {
                                     <InputError message={e.body} />
                                 </div>
                                 <Button type="submit" disabled={form.processing} className="justify-self-start bg-[#0F7B6C] hover:bg-[#0c6a5d]">
-                                    Send ticket
+                                    {__('Send ticket')}
                                 </Button>
                             </form>
                         </CardContent>
@@ -148,11 +151,11 @@ export default function Support({ faqs, categories, orders, tickets }: Props) {
 
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-base">My tickets</CardTitle>
+                        <CardTitle className="text-base">{__('My tickets')}</CardTitle>
                     </CardHeader>
                     <CardContent>
                         {tickets.length === 0 ? (
-                            <p className="text-muted-foreground text-sm">No tickets yet.</p>
+                            <p className="text-muted-foreground text-sm">{__('No tickets yet.')}</p>
                         ) : (
                             <table className="w-full text-sm">
                                 <tbody>
@@ -167,7 +170,7 @@ export default function Support({ faqs, categories, orders, tickets }: Props) {
                                             </td>
                                             <td className="py-2 text-right">
                                                 <Badge variant="outline" className={(statusLabel[t.status] ?? statusLabel.received).cls}>
-                                                    {(statusLabel[t.status] ?? statusLabel.received).label}
+                                                    {__((statusLabel[t.status] ?? statusLabel.received).label)}
                                                 </Badge>
                                             </td>
                                         </tr>

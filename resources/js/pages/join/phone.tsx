@@ -5,6 +5,7 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { __ } from '@/lib/i18n';
 import { type SponsorSummary } from '@/types';
 import { useForm, usePage } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
@@ -37,12 +38,12 @@ export default function JoinPhone({ sponsor, codeSentTo, devCode }: Props) {
     return (
         <JoinLayout
             step={2}
-            title="Verify your mobile number"
-            description="We text a 6-digit code. Your phone keeps your account and payouts safe."
+            title={__('Verify your mobile number')}
+            description={__('We text a 6-digit code. Your phone keeps your account and payouts safe.')}
             sponsor={sponsor}
         >
             <form onSubmit={sendCode} className="grid gap-3">
-                <Label htmlFor="phone">Mobile number</Label>
+                <Label htmlFor="phone">{__('Mobile number')}</Label>
                 <div className="flex flex-col gap-3 sm:flex-row">
                     <Input
                         id="phone"
@@ -57,27 +58,32 @@ export default function JoinPhone({ sponsor, codeSentTo, devCode }: Props) {
                     />
                     <Button type="submit" variant={codeSentTo ? 'outline' : 'default'} className="h-11" disabled={phoneForm.processing}>
                         {phoneForm.processing && <LoaderCircle className="size-4 animate-spin" />}
-                        {codeSentTo ? 'Send a new code' : 'Text me a code'}
+                        {codeSentTo ? __('Send a new code') : __('Text me a code')}
                     </Button>
                 </div>
                 <p className="text-muted-foreground text-xs">
-                    US and Canada numbers can be typed without +1. Other countries: include the country code, e.g. +44.
+                    {__('US and Canada numbers can be typed without +1. Other countries: include the country code, e.g. +44.')}
                 </p>
                 <InputError message={phoneForm.errors.phone} />
-                {waiting !== null && <p className="text-sm text-amber-800">Please wait {waiting} seconds before asking for another code.</p>}
+                {waiting !== null && (
+                    <p className="text-sm text-amber-800">
+                        {__('Please wait')} {waiting} {__('seconds before asking for another code.')}
+                    </p>
+                )}
             </form>
 
             {codeSentTo && (
                 <form onSubmit={verify} className="mt-8 grid gap-4 border-t pt-6">
                     <p className="text-sm">
-                        We sent a code to <strong>{codeSentTo}</strong>. It expires in 10 minutes.
+                        {__('We sent a code to')} <strong>{codeSentTo}</strong>
+                        {__('. It expires in 10 minutes.')}
                     </p>
                     <DevCodeHint code={devCode} />
                     <CodeInput value={codeForm.data.code} onChange={(v) => codeForm.setData('code', v)} />
                     <InputError message={codeForm.errors.code} />
                     <Button type="submit" size="lg" disabled={codeForm.processing || codeForm.data.code.length !== 6}>
                         {codeForm.processing && <LoaderCircle className="size-4 animate-spin" />}
-                        Verify and continue
+                        {__('Verify and continue')}
                     </Button>
                 </form>
             )}

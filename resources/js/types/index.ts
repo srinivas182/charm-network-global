@@ -66,6 +66,10 @@ export interface SharedData {
     flash: { status: string | null };
     /** Unread in-app alerts (members only; 0 for staff). */
     unreadAlerts: number;
+    /** Current language and the UI strings for it (empty for English). */
+    locale: 'en' | 'es';
+    locales: Record<string, string>;
+    translations: Record<string, string>;
     [key: string]: unknown;
 }
 

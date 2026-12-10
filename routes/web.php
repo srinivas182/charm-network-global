@@ -20,6 +20,7 @@ use App\Http\Controllers\Admin\TaxController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\Join\JoinController;
 use App\Http\Controllers\LandingController;
+use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Member\AlertsController;
 use App\Http\Controllers\Member\AnnualFeeController;
 use App\Http\Controllers\Member\BooksController;
@@ -32,6 +33,7 @@ use App\Http\Controllers\Member\RetailLogController;
 use App\Http\Controllers\Member\SecurityController;
 use App\Http\Controllers\Member\ShareController;
 use App\Http\Controllers\Member\ShopController;
+use App\Http\Controllers\Member\StatementController;
 use App\Http\Controllers\Member\SupportController;
 use App\Http\Controllers\Member\TeamController;
 use App\Http\Controllers\Member\TeamFollowUpController;
@@ -81,6 +83,9 @@ Route::middleware(['guest', 'throttle:30,1'])->prefix('join')->name('join')->gro
 });
 Route::get('join/done', [JoinController::class, 'done'])->middleware('auth')->name('join.done');
 
+// Language (English / Español), for guests and members.
+Route::post('locale', LocaleController::class)->middleware('throttle:20,1')->name('locale');
+
 // D13 · Security & privacy, for members and staff alike.
 Route::middleware('auth')->prefix('security')->name('security')->group(function () {
     Route::get('/', [SecurityController::class, 'show']);
@@ -107,6 +112,7 @@ Route::middleware(['auth', 'member'])->group(function () {
     Route::get('shop', ShopController::class)->name('member.shop');
     Route::get('wallet', WalletController::class)->name('member.wallet');
     Route::get('commissions', CommissionsController::class)->name('member.commissions');
+    Route::get('commissions/statement/{month}', StatementController::class)->where('month', '\d{4}-\d{2}')->middleware('throttle:20,1')->name('member.statement');
     Route::post('wallet/payout-account', PayoutAccountController::class)->name('member.payout-account');
     Route::get('kyc-tax', [MemberComplianceController::class, 'show'])->name('kyc-tax');
     Route::post('kyc-tax/tax-form', [MemberComplianceController::class, 'storeTaxForm'])->name('kyc-tax.tax-form');

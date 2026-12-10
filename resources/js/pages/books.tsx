@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
+import { __ } from '@/lib/i18n';
 import { formatCents } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { type Prices, type SharedData } from '@/types';
@@ -58,12 +59,12 @@ export default function Books({ me, prices, card, address, payment, checkoutKey,
     const autoship = me.autoship;
 
     return (
-        <AppLayout breadcrumbs={[{ title: 'Books & auto-ship', href: '/books' }]}>
-            <Head title="Books & auto-ship" />
+        <AppLayout breadcrumbs={[{ title: __('Books & auto-ship'), href: '/books' }]}>
+            <Head title={__('Books & auto-ship')} />
             <div className="flex flex-1 flex-col gap-4 p-4 md:p-6">
                 <div className="flex flex-wrap items-center gap-3">
-                    <h1 className="text-2xl font-semibold tracking-tight">Books &amp; auto-ship</h1>
-                    {me.clothingQualified && <Badge className="bg-emerald-600">Clothing eligible</Badge>}
+                    <h1 className="text-2xl font-semibold tracking-tight">{__('Books & auto-ship')}</h1>
+                    {me.clothingQualified && <Badge className="bg-emerald-700">{__('Clothing eligible')}</Badge>}
                 </div>
                 {flash.status && (
                     <p className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{flash.status}</p>
@@ -72,8 +73,8 @@ export default function Books({ me, prices, card, address, payment, checkoutKey,
                 {me.dormant && (
                     <p className="flex gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
                         <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-                        You are dormant. Buy a Books Package by {formatDate(me.dormant.deadline)} to become active again and keep your place in the
-                        tree.
+                        {__('You are dormant. Buy a Books Package by')} {formatDate(me.dormant.deadline)}{' '}
+                        {__('to become active again and keep your place in the tree.')}
                     </p>
                 )}
 
@@ -81,11 +82,11 @@ export default function Books({ me, prices, card, address, payment, checkoutKey,
                     <Card>
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2 text-base">
-                                <Repeat className="size-4" /> Monthly auto-ship
+                                <Repeat className="size-4" /> {__('Monthly auto-ship')}
                             </CardTitle>
                             <CardDescription>
-                                {formatCents(prices.books_cents)} + shipping and tax, charged on day 1 of each cycle. Keeps you active and unlocks
-                                clothing earnings.
+                                {formatCents(prices.books_cents)}{' '}
+                                {__('+ shipping and tax, charged on day 1 of each cycle. Keeps you active and unlocks clothing earnings.')}
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="grid gap-4">
@@ -93,19 +94,19 @@ export default function Books({ me, prices, card, address, payment, checkoutKey,
                                 <>
                                     {autoship.status === 'past_due' && (
                                         <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900">
-                                            Your last renewal was declined. We will try again on {formatDate(autoship.nextRetryOn)}. Change your card
-                                            and we charge it straight away.
+                                            {__('Your last renewal was declined. We will try again on')} {formatDate(autoship.nextRetryOn)}
+                                            {__('. Change your card and we charge it straight away.')}
                                         </p>
                                     )}
                                     <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
-                                        <dt className="text-muted-foreground">Next charge</dt>
+                                        <dt className="text-muted-foreground">{__('Next charge')}</dt>
                                         <dd className="font-medium">
                                             {formatDate(autoship.nextChargeOn)}
-                                            {autoship.skipped && <span className="text-muted-foreground"> (after a skipped month)</span>}
+                                            {autoship.skipped && <span className="text-muted-foreground"> {__('(after a skipped month)')}</span>}
                                         </dd>
-                                        <dt className="text-muted-foreground">Card</dt>
+                                        <dt className="text-muted-foreground">{__('Card')}</dt>
                                         <dd>{autoship.card ?? '—'}</dd>
-                                        <dt className="text-muted-foreground">Ships to</dt>
+                                        <dt className="text-muted-foreground">{__('Ships to')}</dt>
                                         <dd>
                                             {[autoship.shipTo.line1, autoship.shipTo.city, autoship.shipTo.region, autoship.shipTo.country]
                                                 .filter(Boolean)
@@ -114,15 +115,15 @@ export default function Books({ me, prices, card, address, payment, checkoutKey,
                                     </dl>
                                     <div className="flex flex-wrap gap-2">
                                         <Button variant="outline" size="sm" onClick={() => setPanel(panel === 'card' ? null : 'card')}>
-                                            <CreditCard className="size-4" /> Change card
+                                            <CreditCard className="size-4" /> {__('Change card')}
                                         </Button>
                                         <Button variant="outline" size="sm" onClick={() => setPanel(panel === 'address' ? null : 'address')}>
-                                            <MapPin className="size-4" /> Change address
+                                            <MapPin className="size-4" /> {__('Change address')}
                                         </Button>
                                         {autoship.status === 'active' && (
                                             <>
                                                 <Button variant="outline" size="sm" onClick={() => setPanel(panel === 'date' ? null : 'date')}>
-                                                    <CalendarClock className="size-4" /> Change date
+                                                    <CalendarClock className="size-4" /> {__('Change date')}
                                                 </Button>
                                                 <Button
                                                     variant="outline"
@@ -130,11 +131,13 @@ export default function Books({ me, prices, card, address, payment, checkoutKey,
                                                     disabled={autoship.skipped}
                                                     onClick={() =>
                                                         confirm(
-                                                            'Skip next month? You will need a one-time Books purchase in that cycle to stay active.',
+                                                            __(
+                                                                'Skip next month? You will need a one-time Books purchase in that cycle to stay active.',
+                                                            ),
                                                         ) && router.post('/books/skip', {}, { preserveScroll: true })
                                                     }
                                                 >
-                                                    <SkipForward className="size-4" /> Skip a month
+                                                    <SkipForward className="size-4" /> {__('Skip a month')}
                                                 </Button>
                                             </>
                                         )}
@@ -144,7 +147,7 @@ export default function Books({ me, prices, card, address, payment, checkoutKey,
                                             className="text-red-700"
                                             onClick={() => setPanel(panel === 'cancel' ? null : 'cancel')}
                                         >
-                                            <XCircle className="size-4" /> Cancel
+                                            <XCircle className="size-4" /> {__('Cancel')}
                                         </Button>
                                     </div>
                                     {errors.autoship && <p className="text-sm text-red-600">{errors.autoship}</p>}
@@ -157,7 +160,7 @@ export default function Books({ me, prices, card, address, payment, checkoutKey,
                                 </>
                             ) : (
                                 <p className="text-muted-foreground text-sm">
-                                    Auto-ship is off. Turn it on below to stay active automatically and earn on your team&apos;s clothing.
+                                    {__("Auto-ship is off. Turn it on below to stay active automatically and earn on your team's clothing.")}
                                 </p>
                             )}
                         </CardContent>
@@ -169,21 +172,21 @@ export default function Books({ me, prices, card, address, payment, checkoutKey,
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2 text-base">
-                            <Truck className="size-4" /> Book orders
+                            <Truck className="size-4" /> {__('Book orders')}
                         </CardTitle>
                     </CardHeader>
                     <CardContent className="overflow-x-auto">
                         {orders.length === 0 ? (
-                            <p className="text-muted-foreground text-sm">No book orders yet.</p>
+                            <p className="text-muted-foreground text-sm">{__('No book orders yet.')}</p>
                         ) : (
                             <table className="w-full min-w-[560px] text-sm">
                                 <thead className="text-muted-foreground text-left text-xs uppercase">
                                     <tr>
-                                        <th className="py-2 font-semibold">Order</th>
-                                        <th className="py-2 font-semibold">Date</th>
-                                        <th className="py-2 font-semibold">Type</th>
-                                        <th className="py-2 text-right font-semibold">Paid</th>
-                                        <th className="py-2 pl-4 font-semibold">Printing</th>
+                                        <th className="py-2 font-semibold">{__('Order')}</th>
+                                        <th className="py-2 font-semibold">{__('Date')}</th>
+                                        <th className="py-2 font-semibold">{__('Type')}</th>
+                                        <th className="py-2 text-right font-semibold">{__('Paid')}</th>
+                                        <th className="py-2 pl-4 font-semibold">{__('Printing')}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -191,19 +194,23 @@ export default function Books({ me, prices, card, address, payment, checkoutKey,
                                         <tr key={o.reference} className="border-t">
                                             <td className="py-2 font-mono text-xs">{o.reference}</td>
                                             <td className="py-2">{formatDateTime(o.date)}</td>
-                                            <td className="py-2">{sourceLabel[o.source]}</td>
+                                            <td className="py-2">{__(sourceLabel[o.source])}</td>
                                             <td className="py-2 text-right tabular-nums">
-                                                {o.status === 'paid' ? formatCents(o.totalCents) : <span className="text-red-700">Declined</span>}
+                                                {o.status === 'paid' ? (
+                                                    formatCents(o.totalCents)
+                                                ) : (
+                                                    <span className="text-red-700">{__('Declined')}</span>
+                                                )}
                                             </td>
                                             <td className="py-2 pl-4">
                                                 {o.status !== 'paid' ? (
                                                     '—'
                                                 ) : o.tracking ? (
                                                     <a href={o.tracking} target="_blank" rel="noreferrer" className="underline">
-                                                        {printLabel[o.print ?? 'queued']} · Track
+                                                        {__(printLabel[o.print ?? 'queued'])} {__('· Track')}
                                                     </a>
                                                 ) : (
-                                                    printLabel[o.print ?? 'queued']
+                                                    __(printLabel[o.print ?? 'queued'])
                                                 )}
                                             </td>
                                         </tr>
@@ -265,7 +272,7 @@ function BuyBooks({
                 },
             );
         } catch (err) {
-            setErrors({ card: err instanceof Error ? err.message : 'Please check your card details.' });
+            setErrors({ card: err instanceof Error ? err.message : __('Please check your card details.') });
             setProcessing(false);
         }
     };
@@ -274,12 +281,12 @@ function BuyBooks({
         <Card>
             <CardHeader>
                 <CardTitle className="text-base">
-                    {me.dormant ? 'Buy Books & restart' : autoshipOn ? 'Buy an extra Books Package' : 'Buy Books'}
+                    {me.dormant ? __('Buy Books & restart') : autoshipOn ? __('Buy an extra Books Package') : __('Buy Books')}
                 </CardTitle>
                 <CardDescription>
                     {me.dormant
-                        ? 'One purchase makes you active again today and keeps your place.'
-                        : 'Counts as this cycle’s Books purchase. A one-time purchase does not unlock clothing earnings; auto-ship does.'}
+                        ? __('One purchase makes you active again today and keeps your place.')
+                        : __('Counts as this cycle’s Books purchase. A one-time purchase does not unlock clothing earnings; auto-ship does.')}
                 </CardDescription>
             </CardHeader>
             <CardContent>
@@ -288,11 +295,11 @@ function BuyBooks({
                         <label className="flex items-start gap-2 rounded-lg border p-3 text-sm">
                             <input type="checkbox" className="mt-1" checked={turnOnAutoship} onChange={(e) => setTurnOnAutoship(e.target.checked)} />
                             <span>
-                                <span className="font-medium">Turn on monthly auto-ship</span>
+                                <span className="font-medium">{__('Turn on monthly auto-ship')}</span>
                                 <span className="text-muted-foreground block">
                                     {covered
-                                        ? 'Starts on day 1 of your next cycle — nothing is charged today.'
-                                        : 'Your first book is charged today, then every 30 days.'}
+                                        ? __('Starts on day 1 of your next cycle — nothing is charged today.')
+                                        : __('Your first book is charged today, then every 30 days.')}
                                 </span>
                             </span>
                         </label>
@@ -304,7 +311,8 @@ function BuyBooks({
                     />
                     {card && (
                         <label className="flex items-center gap-2 text-sm">
-                            <input type="checkbox" checked={useSaved} onChange={(e) => setUseSaved(e.target.checked)} /> Use my saved card ({card})
+                            <input type="checkbox" checked={useSaved} onChange={(e) => setUseSaved(e.target.checked)} /> {__('Use my saved card (')}
+                            {card})
                         </label>
                     )}
                     {!useSaved && <CardFields ref={cardRef} payment={payment} />}
@@ -312,7 +320,7 @@ function BuyBooks({
                     {errors.card && <p className="text-sm text-red-600">{errors.card}</p>}
                     <Button type="submit" disabled={processing || (!quote && !(autoship && covered))} className="bg-[#0F7B6C] hover:bg-[#0c6a5d]">
                         {processing && <LoaderCircle className="size-4 animate-spin" />}
-                        {autoship && covered ? 'Turn on auto-ship' : quote ? `Pay ${formatCents(quote.total_cents)}` : 'Pay'}
+                        {autoship && covered ? __('Turn on auto-ship') : quote ? `Pay ${formatCents(quote.total_cents)}` : __('Pay')}
                     </Button>
                 </form>
             </CardContent>
@@ -336,7 +344,7 @@ function ChangeCard({ payment, address, onDone }: { payment: PaymentConfig; addr
                 { preserveScroll: true, onSuccess: onDone, onError: (e) => setError(e.card), onFinish: () => setProcessing(false) },
             );
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Please check your card details.');
+            setError(err instanceof Error ? err.message : __('Please check your card details.'));
             setProcessing(false);
         }
     };
@@ -345,7 +353,7 @@ function ChangeCard({ payment, address, onDone }: { payment: PaymentConfig; addr
         <div className="grid gap-3 rounded-lg border p-3">
             <CardFields ref={cardRef} payment={payment} error={error} />
             <Button onClick={save} disabled={processing} size="sm">
-                {processing && <LoaderCircle className="size-4 animate-spin" />} Save card
+                {processing && <LoaderCircle className="size-4 animate-spin" />} {__('Save card')}
             </Button>
         </div>
     );
@@ -359,7 +367,7 @@ function ChangeAddress({ value, onDone }: { value: Address; onDone: () => void }
         <div className="grid gap-3 rounded-lg border p-3">
             <AddressFields value={address} onChange={setAddress} errors={errors} />
             <Button size="sm" onClick={() => router.put('/books/address', { ship_to: address }, { preserveScroll: true, onSuccess: onDone })}>
-                Save address
+                {__('Save address')}
             </Button>
         </div>
     );
@@ -371,14 +379,15 @@ function ChangeDate({ window, current, onDone }: { window: { from: string; to: s
 
     return (
         <div className="grid gap-2 rounded-lg border p-3">
-            <Label htmlFor="autoship-date">New charge date</Label>
+            <Label htmlFor="autoship-date">{__('New charge date')}</Label>
             <Input id="autoship-date" type="date" min={window.from} max={window.to} value={date} onChange={(e) => setDate(e.target.value)} />
             <p className="text-muted-foreground text-xs">
-                Between {formatDate(window.from)} and {formatDate(window.to)}, so the renewal still counts for that cycle and leaves time for retries.
+                {__('Between')} {formatDate(window.from)} {__('and')} {formatDate(window.to)}
+                {__(', so the renewal still counts for that cycle and leaves time for retries.')}
             </p>
             {errors.date && <p className="text-sm text-red-600">{errors.date}</p>}
             <Button size="sm" onClick={() => router.put('/books/date', { date }, { preserveScroll: true, onSuccess: onDone })}>
-                Save date
+                {__('Save date')}
             </Button>
         </div>
     );
@@ -392,10 +401,11 @@ function CancelAutoship({ onDone }: { onDone: () => void }) {
     return (
         <div className={cn('grid gap-3 rounded-lg border border-red-200 bg-red-50/50 p-3')}>
             <p className="text-sm text-red-900">
-                <strong>Before you cancel:</strong> clothing commissions stop immediately, and you will still need a Books purchase in every cycle to
-                stay active. Consider <em>Skip a month</em> instead.
+                <strong>{__('Before you cancel:')}</strong>{' '}
+                {__('clothing commissions stop immediately, and you will still need a Books purchase in every cycle to stay active. Consider')}{' '}
+                <em>{__('Skip a month')}</em> {__('instead.')}
             </p>
-            <Input placeholder="Why are you cancelling? (optional)" value={reason} onChange={(e) => setReason(e.target.value)} />
+            <Input placeholder={__('Why are you cancelling? (optional)')} value={reason} onChange={(e) => setReason(e.target.value)} />
             <SmsConfirm endpoint="/account/confirm-code" code={code} onCode={setCode} error={errors.code} />
             <Button
                 variant="destructive"
@@ -403,7 +413,7 @@ function CancelAutoship({ onDone }: { onDone: () => void }) {
                 disabled={code.length !== 6}
                 onClick={() => router.post('/books/cancel', { code, reason }, { preserveScroll: true, onSuccess: onDone })}
             >
-                Cancel auto-ship
+                {__('Cancel auto-ship')}
             </Button>
         </div>
     );

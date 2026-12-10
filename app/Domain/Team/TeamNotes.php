@@ -25,12 +25,12 @@ final class TeamNotes
         /** @var array<string, string> $t */
         $t = config('cng-team-notes.templates', []);
 
-        return $t;
+        return array_map(fn (string $text): string => __($text), $t);
     }
 
     public function preview(Member $sender, Member $recipient, string $reason): string
     {
-        $template = self::templates()[$reason] ?? throw new InvalidArgumentException('Unknown note.');
+        $template = self::templates()[$reason] ?? throw new InvalidArgumentException(__('Unknown note.'));
 
         return strtr($template, ['{first}' => self::first($recipient->user->name), '{from}' => self::first($sender->user->name)]);
     }
@@ -38,27 +38,27 @@ final class TeamNotes
     public function send(Member $sender, Member $recipient, string $reason, ?string $extra = null): void
     {
         if (! $this->genealogy->isInDownline($sender->id, $recipient->id, 5)) {
-            throw new InvalidArgumentException('You can only send notes to people in your team.');
+            throw new InvalidArgumentException(__('You can only send notes to people in your team.'));
         }
 
         $extra = trim(strip_tags((string) $extra));
 
         if (mb_strlen($extra) > (int) config('cng-team-notes.max_extra', 280)) {
-            throw new InvalidArgumentException('Please keep your own words under '.config('cng-team-notes.max_extra', 280).' characters.');
+            throw new InvalidArgumentException(__('Please keep your own words under :max characters.', ['max' => (int) config('cng-team-notes.max_extra', 280)]));
         }
 
         if (preg_match('/\$\s?\d|\b(income|guaranteed|get rich|financial freedom|per month)\b/i', $extra) === 1) {
-            throw new InvalidArgumentException('Notes cannot mention money amounts or income. Please reword it.');
+            throw new InvalidArgumentException(__('Notes cannot mention money amounts or income. Please reword it.'));
         }
 
         $hours = (int) config('cng-team-notes.per_recipient_hours', 24);
 
         if (DB::table('team_notes')->where(['sender_member_id' => $sender->id, 'recipient_member_id' => $recipient->id])->where('created_at', '>=', now()->subHours($hours))->exists()) {
-            throw new InvalidArgumentException("You already sent {$recipient->user->name} a note in the last {$hours} hours.");
+            throw new InvalidArgumentException(__('You already sent :name a note in the last :hours hours.', ['name' => $recipient->user->name, 'hours' => $hours]));
         }
 
         if (DB::table('team_notes')->where('sender_member_id', $sender->id)->where('created_at', '>=', now()->subDay())->count() >= (int) config('cng-team-notes.daily_limit', 30)) {
-            throw new InvalidArgumentException('You have reached today\'s limit for notes. Try again tomorrow.');
+            throw new InvalidArgumentException(__('You have reached today\'s limit for notes. Try again tomorrow.'));
         }
 
         $text = $this->preview($sender, $recipient, $reason).($extra !== '' ? "\n\n".$extra : '');

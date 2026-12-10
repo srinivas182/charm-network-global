@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AuthLayout from '@/layouts/auth-layout';
+import { __ } from '@/lib/i18n';
 import { Head, useForm } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
 import { type FormEventHandler } from 'react';
@@ -26,12 +27,12 @@ export default function TwoFactorSetup({ codeSentTo, devCode }: { codeSentTo: st
 
     return (
         <AuthLayout
-            title="Add your mobile number"
-            description="Every Charm Network Global account signs in with a password and a code sent to your phone."
+            title={__('Add your mobile number')}
+            description={__('Every Charm Network Global account signs in with a password and a code sent to your phone.')}
         >
-            <Head title="Add your phone" />
+            <Head title={__('Add your phone')} />
             <form onSubmit={send} className="grid gap-3">
-                <Label htmlFor="phone">Mobile number</Label>
+                <Label htmlFor="phone">{__('Mobile number')}</Label>
                 <Input
                     id="phone"
                     type="tel"
@@ -43,19 +44,19 @@ export default function TwoFactorSetup({ codeSentTo, devCode }: { codeSentTo: st
                 <InputError message={phoneForm.errors.phone} />
                 <Button type="submit" variant={codeSentTo ? 'outline' : 'default'} disabled={phoneForm.processing}>
                     {phoneForm.processing && <LoaderCircle className="size-4 animate-spin" />}
-                    {codeSentTo ? 'Send a new code' : 'Text me a code'}
+                    {codeSentTo ? __('Send a new code') : __('Text me a code')}
                 </Button>
             </form>
             {codeSentTo && (
                 <form onSubmit={verify} className="mt-6 grid gap-4 border-t pt-6">
                     <p className="text-sm">
-                        Code sent to <strong>{codeSentTo}</strong>.
+                        {__('Code sent to')} <strong>{codeSentTo}</strong>.
                     </p>
                     <DevCodeHint code={devCode} />
                     <CodeInput value={codeForm.data.code} onChange={(v) => codeForm.setData('code', v)} />
                     <InputError message={codeForm.errors.code} />
                     <Button type="submit" disabled={codeForm.processing || codeForm.data.code.length !== 6}>
-                        Verify and sign in
+                        {__('Verify and sign in')}
                     </Button>
                 </form>
             )}

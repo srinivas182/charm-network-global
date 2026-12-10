@@ -45,6 +45,6 @@ final class TeamFollowUpController
             throw ValidationException::withMessages(['note' => $e->getMessage()]);
         }
 
-        return back()->with('status', "Note sent to {$member->user->name}.");
+        return back()->with('status', __('Note sent to :name.', ['name' => $member->user->name]));
     }
 }

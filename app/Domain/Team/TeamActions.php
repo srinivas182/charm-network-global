@@ -9,6 +9,7 @@ use App\Domain\Enrollment\EnrollmentDraft;
 use App\Domain\Genealogy\GenealogyRepository;
 use App\Domain\Members\Member;
 use App\Support\Clock\PlatformClock;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -55,7 +56,7 @@ final class TeamActions
             ->map(function (Member $m) use ($row): array {
                 $retry = $m->subscription?->next_retry_on;
 
-                return $row($m, 'autoship_failed', 'Auto-ship payment declined'.($retry !== null ? ' · next try '.$retry->toFormattedDateString() : ''));
+                return $row($m, 'autoship_failed', $retry !== null ? __('Auto-ship payment declined · next try :date', ['date' => self::day($retry)]) : __('Auto-ship payment declined'));
             })->values()->all();
 
         $nearDormant = $this->base($member)->where('status', Member::STATUS_ACTIVE)
@@ -67,18 +68,18 @@ final class TeamActions
                 $ends = $m->openCycle()?->ends_on;
                 $days = $ends === null ? 0 : max(0, (int) $today->diffInDays($ends));
 
-                return $row($m, 'near_dormant', "No Books yet · cycle resets in {$days} day".($days === 1 ? '' : 's'));
+                return $row($m, 'near_dormant', trans_choice('{0} No Books yet · cycle resets today|{1} No Books yet · cycle resets in 1 day|[2,*] No Books yet · cycle resets in :count days', $days));
             })->values()->all();
 
         $dormant = $this->base($member)->where('status', Member::STATUS_DORMANT)->whereNotNull('restart_deadline')
             ->where('restart_deadline', '>=', $today->toDateString())
             ->orderBy('restart_deadline')->limit($limit)->get()
-            ->map(fn (Member $m): array => $row($m, 'dormant', 'Dormant · restart by '.$m->restart_deadline?->toFormattedDateString()))
+            ->map(fn (Member $m): array => $row($m, 'dormant', __('Dormant · restart by :date', ['date' => $m->restart_deadline === null ? '' : self::day($m->restart_deadline)])))
             ->values()->all();
 
         $newJoins = $this->base($member)->where('joined_at', '>=', now()->subDays(self::NEW_JOIN_DAYS))
             ->orderByDesc('joined_at')->limit($limit)->get()
-            ->map(fn (Member $m): array => $row($m, 'welcome', 'Joined '.$m->joined_at->toFormattedDateString().((int) $m->getAttribute('depth') === 1 ? ' with your link' : '')))
+            ->map(fn (Member $m): array => $row($m, 'welcome', (int) $m->getAttribute('depth') === 1 ? __('Joined :date with your link', ['date' => self::day($m->joined_at)]) : __('Joined :date', ['date' => self::day($m->joined_at)])))
             ->values()->all();
 
         // Started joining with this member's link but did not finish; no personal details are shown.
@@ -100,5 +101,11 @@ final class TeamActions
     private function base(Member $member): Builder
     {
         return $this->genealogy->downline($member->id)->with(['subscription', 'user:id,name']);
+    }
+
+    /** A short date in the member's language, e.g. "Dec 12, 2026" / "12 dic 2026". */
+    private static function day(CarbonInterface $date): string
+    {
+        return $date->locale(app()->getLocale())->isoFormat('ll');
     }
 }

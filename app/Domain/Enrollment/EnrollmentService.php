@@ -11,6 +11,7 @@ use App\Domain\Members\SponsorResolver;
 use App\Domain\Members\UsernamePolicy;
 use App\Models\User;
 use App\Notifications\TeamMemberJoined;
+use App\Support\Locale\Locales;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -117,6 +118,7 @@ final class EnrollmentService
             'password' => $locked->password_hash,
             'phone_e164' => $locked->phone_e164,
             'phone_verified_at' => $locked->phone_verified_at,
+            'locale' => Locales::normalise(app()->getLocale()), // the language they joined in
         ]);
         $user->save(); // the "hashed" cast keeps an already-hashed password as is
 

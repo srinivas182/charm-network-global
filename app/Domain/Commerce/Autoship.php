@@ -254,7 +254,7 @@ final class Autoship
         if ($attempts <= count($retryDays)) {
             $retryOn = $subscription->next_charge_on->addDays($retryDays[$attempts - 1])->max($today->addDay());
             $subscription->forceFill(['status' => Subscription::PAST_DUE, 'failed_attempts' => $attempts, 'next_retry_on' => $retryOn->toDateString()])->save();
-            $user->notify(new PaymentDeclined('Books auto-ship', null, 'We will try again on '.$retryOn->toFormattedDateString().' (attempt '.($attempts + 1).' of '.(count($retryDays) + 1).'). Update your card now and we will charge it straight away.'));
+            $user->notify(new PaymentDeclined('Books auto-ship', null, 'We will try again on :date (attempt :attempt of :total). Update your card now and we will charge it straight away.', ['date' => $retryOn->toFormattedDateString(), 'attempt' => $attempts + 1, 'total' => count($retryDays) + 1]));
 
             return $result;
         }
@@ -262,7 +262,7 @@ final class Autoship
         // All attempts failed: nothing printed, no commissions, status not extended. Try again next cycle.
         $next = $subscription->next_charge_on->addDays($this->plans->current()->cycleDays());
         $subscription->forceFill(['status' => Subscription::ACTIVE, 'failed_attempts' => 0, 'next_retry_on' => null, 'next_charge_on' => $next->toDateString()])->save();
-        $user->notify(new PaymentDeclined('Books auto-ship', null, 'We could not take this month\'s payment after '.(count($retryDays) + 1).' attempts, so no book will be sent. Buy a one-time Books Package before your cycle ends to stay active.'));
+        $user->notify(new PaymentDeclined('Books auto-ship', null, 'We could not take this month\'s payment after :total attempts, so no book will be sent. Buy a one-time Books Package before your cycle ends to stay active.', ['total' => count($retryDays) + 1]));
         $this->audit->record('autoship.renewal_failed', $subscription, $result->message, ['attempts' => $attempts]);
 
         return $result;

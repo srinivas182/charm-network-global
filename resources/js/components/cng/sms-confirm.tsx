@@ -2,6 +2,7 @@ import CodeInput from '@/components/cng/code-input';
 import DevCodeHint from '@/components/cng/dev-code-hint';
 import { Button } from '@/components/ui/button';
 import { firstError, postJson } from '@/lib/http';
+import { __ } from '@/lib/i18n';
 import { MessageSquare } from 'lucide-react';
 import { useState } from 'react';
 
@@ -25,13 +26,13 @@ export default function SmsConfirm({ endpoint, code, onCode, error }: Props) {
             const r = await postJson<{ sent: boolean; retryIn: number; devCode: string | null }>(endpoint);
             setMessage(
                 r.sent
-                    ? 'Code sent. Check your phone.'
-                    : `A code was sent less than a minute ago and still works. You can ask again in ${r.retryIn}s.`,
+                    ? __('Code sent. Check your phone.')
+                    : __('A code was sent less than a minute ago and still works. You can ask again in :retryIns.', { retryIn: r.retryIn }),
             );
             setDevCode(r.devCode);
             setState('sent');
         } catch (e) {
-            setMessage(firstError(e, 'code') ?? 'Could not send the code. Please try again.');
+            setMessage(firstError(e, 'code') ?? __('Could not send the code. Please try again.'));
             setState('idle');
         }
     };
@@ -39,9 +40,9 @@ export default function SmsConfirm({ endpoint, code, onCode, error }: Props) {
     return (
         <div className="grid gap-3 rounded-lg border p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm font-medium">Confirm with a code sent to your phone</p>
+                <p className="text-sm font-medium">{__('Confirm with a code sent to your phone')}</p>
                 <Button type="button" variant="outline" size="sm" onClick={send} disabled={state === 'sending'}>
-                    <MessageSquare className="size-4" /> {state === 'idle' ? 'Text me a code' : 'Send again'}
+                    <MessageSquare className="size-4" /> {state === 'idle' ? __('Text me a code') : __('Send again')}
                 </Button>
             </div>
             {message && <p className="text-muted-foreground text-xs">{message}</p>}

@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
+import { __ } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { formatDate } from '@/types/commerce';
 import { Head } from '@inertiajs/react';
@@ -39,19 +40,19 @@ export default function Share({ link, shopLink, messages, totals, weekly }: Prop
     const enc = encodeURIComponent(message);
 
     return (
-        <AppLayout breadcrumbs={[{ title: 'Share', href: '/share' }]}>
-            <Head title="Share your link" />
+        <AppLayout breadcrumbs={[{ title: __('Share'), href: '/share' }]}>
+            <Head title={__('Share your link')} />
             <div className="flex flex-1 flex-col gap-4 p-4 md:p-6">
                 <div>
-                    <h1 className="text-2xl font-semibold tracking-tight">Share your link</h1>
-                    <p className="text-muted-foreground text-sm">Everyone who joins or shops through your link is placed in your team.</p>
+                    <h1 className="text-2xl font-semibold tracking-tight">{__('Share your link')}</h1>
+                    <p className="text-muted-foreground text-sm">{__('Everyone who joins or shops through your link is placed in your team.')}</p>
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-3">
                     {[
-                        ['Link visits', totals.visits, 'last 30 days'],
-                        ['Joined', totals.joins, 'last 30 days'],
-                        ['Active on your first level', totals.active, 'now'],
+                        [__('Link visits'), totals.visits, 'last 30 days'],
+                        [__('Joined'), totals.joins, 'last 30 days'],
+                        [__('Active on your first level'), totals.active, 'now'],
                     ].map(([label, n, hint]) => (
                         <Card key={label as string}>
                             <CardHeader className="pb-2">
@@ -66,11 +67,11 @@ export default function Share({ link, shopLink, messages, totals, weekly }: Prop
                 <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
                     <Card>
                         <CardHeader>
-                            <div className="flex gap-2" role="radiogroup" aria-label="Which link">
+                            <div className="flex gap-2" role="radiogroup" aria-label={__('Which link')}>
                                 {(
                                     [
-                                        ['join', 'Join link'],
-                                        ['shop', 'Clothing shop link'],
+                                        ['join', __('Join link')],
+                                        ['shop', __('Clothing shop link')],
                                     ] as const
                                 ).map(([k, label]) => (
                                     <Button
@@ -89,18 +90,18 @@ export default function Share({ link, shopLink, messages, totals, weekly }: Prop
                             <CardTitle className="pt-2 text-base break-all">{url}</CardTitle>
                         </CardHeader>
                         <CardContent className="grid justify-items-center gap-3">
-                            {qr && <img src={qr} alt={`QR code for ${url}`} className="size-60 rounded-lg border" />}
+                            {qr && <img src={qr} alt={__('QR code for :url', { url: url })} className="size-60 rounded-lg border" />}
                             <p className="text-muted-foreground text-center text-xs">
-                                Show this on your phone or print it on a flyer. Scanning opens your link.
+                                {__('Show this on your phone or print it on a flyer. Scanning opens your link.')}
                             </p>
                             <div className="flex flex-wrap justify-center gap-2">
                                 <Button variant="outline" onClick={() => copy(url, 'link')}>
-                                    <Copy className="size-4" /> {copied === 'link' ? 'Copied' : 'Copy link'}
+                                    <Copy className="size-4" /> {copied === 'link' ? __('Copied') : __('Copy link')}
                                 </Button>
                                 {qr && (
                                     <Button asChild variant="outline">
                                         <a href={qr} download={which === 'join' ? 'cng-join-qr.png' : 'cng-shop-qr.png'}>
-                                            <Download className="size-4" /> Download QR
+                                            <Download className="size-4" /> {__('Download QR')}
                                         </a>
                                     </Button>
                                 )}
@@ -110,11 +111,13 @@ export default function Share({ link, shopLink, messages, totals, weekly }: Prop
 
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-base">Send a message</CardTitle>
-                            <CardDescription>Pick a message, edit it in your app if you like, and send it to people you know.</CardDescription>
+                            <CardTitle className="text-base">{__('Send a message')}</CardTitle>
+                            <CardDescription>
+                                {__('Pick a message, edit it in your app if you like, and send it to people you know.')}
+                            </CardDescription>
                         </CardHeader>
                         <CardContent className="grid gap-3">
-                            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Message">
+                            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={__('Message')}>
                                 {messages.map((m) => (
                                     <Button
                                         key={m.key}
@@ -124,7 +127,7 @@ export default function Share({ link, shopLink, messages, totals, weekly }: Prop
                                         variant={pick === m.key ? 'secondary' : 'ghost'}
                                         onClick={() => setPick(m.key)}
                                     >
-                                        {m.label}
+                                        {__(m.label)}
                                     </Button>
                                 ))}
                             </div>
@@ -132,30 +135,30 @@ export default function Share({ link, shopLink, messages, totals, weekly }: Prop
                             <div className="flex flex-wrap gap-2">
                                 <Button asChild className="bg-[#25D366] text-black hover:bg-[#1ebe5a]">
                                     <a href={`https://wa.me/?text=${enc}`} target="_blank" rel="noopener noreferrer">
-                                        <MessageCircle className="size-4" /> WhatsApp
+                                        <MessageCircle className="size-4" /> {__('WhatsApp')}
                                     </a>
                                 </Button>
                                 <Button asChild variant="outline">
                                     <a href={`sms:?&body=${enc}`}>
-                                        <MessageSquare className="size-4" /> Text message
+                                        <MessageSquare className="size-4" /> {__('Text message')}
                                     </a>
                                 </Button>
                                 <Button asChild variant="outline">
                                     <a href={`mailto:?subject=${encodeURIComponent('Have a look at Charm Network Global')}&body=${enc}`}>
-                                        <Mail className="size-4" /> Email
+                                        <Mail className="size-4" /> {__('Email')}
                                     </a>
                                 </Button>
                                 {canNativeShare && (
                                     <Button variant="outline" onClick={() => navigator.share({ text: message }).catch(() => undefined)}>
-                                        <Share2 className="size-4" /> More…
+                                        <Share2 className="size-4" /> {__('More…')}
                                     </Button>
                                 )}
                                 <Button variant="ghost" onClick={() => copy(message, 'message')}>
-                                    <Copy className="size-4" /> {copied === 'message' ? 'Copied' : 'Copy message'}
+                                    <Copy className="size-4" /> {copied === 'message' ? __('Copied') : __('Copy message')}
                                 </Button>
                             </div>
                             <p className="text-muted-foreground text-xs">
-                                Please only message people you know, and never promise earnings or income: results vary from member to member.
+                                {__('Please only message people you know, and never promise earnings or income: results vary from member to member.')}
                             </p>
                         </CardContent>
                     </Card>
@@ -163,24 +166,24 @@ export default function Share({ link, shopLink, messages, totals, weekly }: Prop
 
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-base">Visits and joins by week</CardTitle>
+                        <CardTitle className="text-base">{__('Visits and joins by week')}</CardTitle>
                         <CardDescription>
-                            Counted when someone opens your join link (we keep only the count, nothing about the visitor).
+                            {__('Counted when someone opens your join link (we keep only the count, nothing about the visitor).')}
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
                         <table className="w-full text-sm">
-                            <caption className="sr-only">Visits and joins per week, last 8 weeks</caption>
+                            <caption className="sr-only">{__('Visits and joins per week, last 8 weeks')}</caption>
                             <thead>
                                 <tr className="text-muted-foreground text-left text-xs">
                                     <th scope="col" className="py-1 font-medium">
-                                        Week of
+                                        {__('Week of')}
                                     </th>
                                     <th scope="col" className="py-1 font-medium">
-                                        Visits
+                                        {__('Visits')}
                                     </th>
                                     <th scope="col" className="w-16 py-1 text-right font-medium">
-                                        Joined
+                                        {__('Joined')}
                                     </th>
                                 </tr>
                             </thead>

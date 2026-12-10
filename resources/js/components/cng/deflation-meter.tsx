@@ -1,3 +1,4 @@
+import { __ } from '@/lib/i18n';
 import { formatCents } from '@/lib/money';
 import { type DeflationMeter } from '@/types/commerce';
 
@@ -10,15 +11,16 @@ export default function DeflationMeterBar({ meter }: { meter: DeflationMeter }) 
         <div className="grid gap-1.5">
             <div className="flex justify-between text-xs">
                 <span>
-                    Bracket {meter.bracket} · paid at <strong>{meter.ratePercent}%</strong>
+                    {__('Bracket')} {meter.bracket} {__('· paid at')} <strong>{meter.ratePercent}%</strong>
                 </span>
                 <span className="text-muted-foreground tabular-nums">
-                    {formatCents(meter.grossCents)} of {formatCents(meter.nextBoundaryCents)}
+                    {formatCents(meter.grossCents)} {__('of')} {formatCents(meter.nextBoundaryCents)}
                 </span>
             </div>
             <div
                 className="bg-muted h-2 overflow-hidden rounded-full"
                 role="progressbar"
+                aria-label={__('Deflation bracket used this cycle')}
                 aria-valuenow={percent}
                 aria-valuemin={0}
                 aria-valuemax={100}
@@ -26,8 +28,8 @@ export default function DeflationMeterBar({ meter }: { meter: DeflationMeter }) 
                 <div className="h-full rounded-full bg-[#0F7B6C]" style={{ width: `${percent}%` }} />
             </div>
             <p className="text-muted-foreground text-xs">
-                Levels 2–5 this cycle. The first {formatCents(meter.bracketCents)} pays 100%; each further {formatCents(meter.bracketCents)} pays half
-                the rate before. Level 1 is never deflated. Resets with your cycle.
+                {__('Levels 2–5 this cycle. The first')} {formatCents(meter.bracketCents)} {__('pays 100%; each further')}{' '}
+                {formatCents(meter.bracketCents)} {__('pays half the rate before. Level 1 is never deflated. Resets with your cycle.')}
             </p>
         </div>
     );

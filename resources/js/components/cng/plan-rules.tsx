@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { __ } from '@/lib/i18n';
 import { formatDate, formatDateTime } from '@/types/commerce';
 import { router, usePage } from '@inertiajs/react';
 import { Clock, Scale } from 'lucide-react';
@@ -70,8 +71,8 @@ function Choice<T extends string>({
                 <label key={o} className="flex gap-2 rounded-lg border p-2.5 text-sm has-[:checked]:border-[#0F7B6C] has-[:checked]:bg-[#0F7B6C]/5">
                     <input type="radio" name={name} className="mt-1" checked={value === o} disabled={disabled} onChange={() => onChange(o)} />
                     <span>
-                        <span className="font-medium">{recipients[o as keyof typeof recipients].title}</span>
-                        <span className="text-muted-foreground block text-xs">{recipients[o as keyof typeof recipients].note}</span>
+                        <span className="font-medium">{__(recipients[o as keyof typeof recipients].title)}</span>
+                        <span className="text-muted-foreground block text-xs">{__(recipients[o as keyof typeof recipients].note)}</span>
                     </span>
                 </label>
             ))}
@@ -114,18 +115,19 @@ export function PlanRulesCard({ rules, canChange }: { rules: PlanRules; canChang
         <Card>
             <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base">
-                    <Scale className="size-4" /> Business rules
+                    <Scale className="size-4" /> {__('Business rules')}
                 </CardTitle>
                 <CardDescription>
-                    Changes are saved as a new plan version that starts on the date you choose. Commissions already worked out keep the rule that
-                    applied to them.
+                    {__(
+                        'Changes are saved as a new plan version that starts on the date you choose. Commissions already worked out keep the rule that applied to them.',
+                    )}
                     {!canChange && ' Only the Owner can change these.'}
                 </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-5">
                 <div className="grid gap-5 md:grid-cols-3">
                     <div className="grid content-start gap-2">
-                        <p className="text-sm font-semibold">When a position is forfeited, its share goes to…</p>
+                        <p className="text-sm font-semibold">{__('When a position is forfeited, its share goes to…')}</p>
                         <Choice
                             name="forfeit"
                             value={form.forfeited_downline}
@@ -135,7 +137,7 @@ export function PlanRulesCard({ rules, canChange }: { rules: PlanRules; canChang
                         />
                     </div>
                     <div className="grid content-start gap-2">
-                        <p className="text-sm font-semibold">Books commission for a dormant upline goes to…</p>
+                        <p className="text-sm font-semibold">{__('Books commission for a dormant upline goes to…')}</p>
                         <Choice
                             name="books"
                             value={form.books_unqualified_upline}
@@ -145,7 +147,7 @@ export function PlanRulesCard({ rules, canChange }: { rules: PlanRules; canChang
                         />
                     </div>
                     <div className="grid content-start gap-2">
-                        <p className="text-sm font-semibold">Clothing commission for an unqualified upline goes to…</p>
+                        <p className="text-sm font-semibold">{__('Clothing commission for an unqualified upline goes to…')}</p>
                         <Choice
                             name="clothing"
                             value={form.clothing_unqualified_upline}
@@ -153,12 +155,14 @@ export function PlanRulesCard({ rules, canChange }: { rules: PlanRules; canChang
                             onChange={(v) => set('clothing_unqualified_upline', v)}
                             disabled={!canChange}
                         />
-                        <p className="text-muted-foreground text-xs">Checklist Scenario D suggests “CNG keeps it”. To be confirmed by William.</p>
+                        <p className="text-muted-foreground text-xs">
+                            {__('Checklist Scenario D suggests “CNG keeps it”. To be confirmed by William.')}
+                        </p>
                     </div>
                 </div>
                 <div className="grid gap-5 md:grid-cols-2">
                     <div className="grid content-start gap-2">
-                        <p className="text-sm font-semibold">Mid-cycle clothing upgrades are paid by…</p>
+                        <p className="text-sm font-semibold">{__('Mid-cycle clothing upgrades are paid by…')}</p>
                         {midCycle.map(([value, title, note]) => (
                             <label
                                 key={value}
@@ -173,19 +177,19 @@ export function PlanRulesCard({ rules, canChange }: { rules: PlanRules; canChang
                                     onChange={() => set('clothing_mid_cycle_method', value)}
                                 />
                                 <span>
-                                    <span className="font-medium">{title}</span>
+                                    <span className="font-medium">{__(title)}</span>
                                     <span className="text-muted-foreground block text-xs">{note}</span>
                                 </span>
                             </label>
                         ))}
-                        <p className="text-muted-foreground text-xs">To be confirmed by William. MCS recommends A.</p>
+                        <p className="text-muted-foreground text-xs">{__('To be confirmed by William. MCS recommends A.')}</p>
                     </div>
                     <div className="grid content-start gap-2">
-                        <p className="text-sm font-semibold">A dormant member&apos;s restart purchase…</p>
+                        <p className="text-sm font-semibold">{__("A dormant member's restart purchase…")}</p>
                         {(
                             [
-                                [false, 'Pays nothing to uplines', 'QA-23: “$0.00 to and from a dormant member”.'],
-                                [true, 'Pays uplines like any Books purchase', 'Rewards the sponsor who brought the member back.'],
+                                [false, __('Pays nothing to uplines'), __('QA-23: “$0.00 to and from a dormant member”.')],
+                                [true, __('Pays uplines like any Books purchase'), __('Rewards the sponsor who brought the member back.')],
                             ] as const
                         ).map(([value, title, note]) => (
                             <label
@@ -201,23 +205,23 @@ export function PlanRulesCard({ rules, canChange }: { rules: PlanRules; canChang
                                     onChange={() => set('restart_purchase_pays', value)}
                                 />
                                 <span>
-                                    <span className="font-medium">{title}</span>
+                                    <span className="font-medium">{__(title)}</span>
                                     <span className="text-muted-foreground block text-xs">{note}</span>
                                 </span>
                             </label>
                         ))}
-                        <p className="text-muted-foreground text-xs">To be confirmed by William.</p>
+                        <p className="text-muted-foreground text-xs">{__('To be confirmed by William.')}</p>
                     </div>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     <div className="grid gap-1.5">
-                        <Label htmlFor="retry">Auto-ship retries (days after a decline)</Label>
+                        <Label htmlFor="retry">{__('Auto-ship retries (days after a decline)')}</Label>
                         <Input id="retry" value={form.retry} disabled={!canChange} onChange={(e) => set('retry', e.target.value)} />
-                        <p className="text-muted-foreground text-xs">“2, 5” = 3 attempts over 5 days.</p>
+                        <p className="text-muted-foreground text-xs">{__('“2, 5” = 3 attempts over 5 days.')}</p>
                         <InputError message={errors.autoship_retry_days} />
                     </div>
                     <div className="grid gap-1.5">
-                        <Label htmlFor="reminder">Auto-ship reminder (days before)</Label>
+                        <Label htmlFor="reminder">{__('Auto-ship reminder (days before)')}</Label>
                         <Input
                             id="reminder"
                             type="number"
@@ -229,12 +233,12 @@ export function PlanRulesCard({ rules, canChange }: { rules: PlanRules; canChang
                         />
                     </div>
                     <div className="grid gap-1.5">
-                        <Label htmlFor="restart">Restart reminders (days before deadline)</Label>
+                        <Label htmlFor="restart">{__('Restart reminders (days before deadline)')}</Label>
                         <Input id="restart" value={form.reminders} disabled={!canChange} onChange={(e) => set('reminders', e.target.value)} />
                         <InputError message={errors.restart_reminder_days} />
                     </div>
                     <div className="grid gap-1.5">
-                        <Label htmlFor="payout-min">Smallest payout (cents)</Label>
+                        <Label htmlFor="payout-min">{__('Smallest payout (cents)')}</Label>
                         <Input
                             id="payout-min"
                             type="number"
@@ -243,7 +247,7 @@ export function PlanRulesCard({ rules, canChange }: { rules: PlanRules; canChang
                             disabled={!canChange}
                             onChange={(e) => set('payout_minimum_cents', Number(e.target.value))}
                         />
-                        <p className="text-muted-foreground text-xs">100 = $1.00. Smaller released balances wait for the next batch.</p>
+                        <p className="text-muted-foreground text-xs">{__('100 = $1.00. Smaller released balances wait for the next batch.')}</p>
                     </div>
                     <label className="flex items-start gap-2 text-sm">
                         <input
@@ -254,12 +258,12 @@ export function PlanRulesCard({ rules, canChange }: { rules: PlanRules; canChang
                             onChange={(e) => set('kyc_required_for_payout', e.target.checked)}
                         />
                         <span>
-                            Require an approved ID check (KYC) before payouts
-                            <span className="text-muted-foreground block text-xs">An approved W-9 or W-8BEN is always required.</span>
+                            {__('Require an approved ID check (KYC) before payouts')}
+                            <span className="text-muted-foreground block text-xs">{__('An approved W-9 or W-8BEN is always required.')}</span>
                         </span>
                     </label>
                     <div className="grid gap-1.5">
-                        <Label htmlFor="assign">Shopify manual assignment limit (days)</Label>
+                        <Label htmlFor="assign">{__('Shopify manual assignment limit (days)')}</Label>
                         <Input
                             id="assign"
                             type="number"
@@ -275,15 +279,15 @@ export function PlanRulesCard({ rules, canChange }: { rules: PlanRules; canChang
                     <div className="grid gap-3 border-t pt-4 md:grid-cols-2">
                         <div className="grid content-start gap-3">
                             <div className="grid gap-1.5">
-                                <Label htmlFor="effective">Starts</Label>
+                                <Label htmlFor="effective">{__('Starts')}</Label>
                                 <Input id="effective" type="datetime-local" value={effective} onChange={(e) => setEffective(e.target.value)} />
-                                <p className="text-muted-foreground text-xs">Leave empty to start straight away.</p>
+                                <p className="text-muted-foreground text-xs">{__('Leave empty to start straight away.')}</p>
                             </div>
                             <div className="grid gap-1.5">
-                                <Label htmlFor="rules-reason">Reason</Label>
+                                <Label htmlFor="rules-reason">{__('Reason')}</Label>
                                 <Input
                                     id="rules-reason"
-                                    placeholder="e.g. William confirmed on the 12 Dec call"
+                                    placeholder={__('e.g. William confirmed on the 12 Dec call')}
                                     value={reason}
                                     onChange={(e) => setReason(e.target.value)}
                                 />
@@ -293,7 +297,7 @@ export function PlanRulesCard({ rules, canChange }: { rules: PlanRules; canChang
                         <div className="grid content-start gap-3">
                             <SmsConfirm endpoint="/admin/confirm-code" code={code} onCode={setCode} error={errors.code} />
                             <Button onClick={submit} disabled={code.length !== 6 || reason.trim().length < 5}>
-                                Save as a new plan version
+                                {__('Save as a new plan version')}
                             </Button>
                         </div>
                     </div>
@@ -315,19 +319,20 @@ export function TimezoneCard({ timezone, zones, canChange }: { timezone: Timezon
         <Card>
             <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base">
-                    <Clock className="size-4" /> Platform time zone: {timezone.zone}
+                    <Clock className="size-4" /> {__('Platform time zone:')} {timezone.zone}
                 </CardTitle>
                 <CardDescription>
-                    Decides when each 30-day cycle ends, when the 13-day hold releases and which day a sale counts for. Members always see times in
-                    their own time zone.
-                    {timezone.next && ` Changing to ${timezone.next.zone} from ${formatDateTime(timezone.next.from)}.`}
+                    {__(
+                        'Decides when each 30-day cycle ends, when the 13-day hold releases and which day a sale counts for. Members always see times in their own time zone.',
+                    )}
+                    {timezone.next && __(' Changing to :zone from :from.', { zone: timezone.next.zone, from: formatDateTime(timezone.next.from) })}
                 </CardDescription>
             </CardHeader>
             {canChange && (
                 <CardContent className="grid gap-3 md:grid-cols-2">
                     <div className="grid content-start gap-3">
                         <div className="grid gap-1.5">
-                            <Label htmlFor="zone">Time zone</Label>
+                            <Label htmlFor="zone">{__('Time zone')}</Label>
                             <select
                                 id="zone"
                                 className="border-input bg-background h-10 rounded-md border px-3 text-sm"
@@ -342,14 +347,15 @@ export function TimezoneCard({ timezone, zones, canChange }: { timezone: Timezon
                         </div>
                         {timezone.locked && (
                             <div className="grid gap-1.5">
-                                <Label htmlFor="tz-from">Starts on</Label>
+                                <Label htmlFor="tz-from">{__('Starts on')}</Label>
                                 <Input id="tz-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
                                 <p className="text-muted-foreground text-xs">
-                                    Orders exist, so the change starts at midnight on a future day ({formatDate(from || null)}).
+                                    {__('Orders exist, so the change starts at midnight on a future day (')}
+                                    {formatDate(from || null)}).
                                 </p>
                             </div>
                         )}
-                        <Input placeholder="Reason" value={reason} onChange={(e) => setReason(e.target.value)} />
+                        <Input placeholder={__('Reason')} value={reason} onChange={(e) => setReason(e.target.value)} />
                     </div>
                     <div className="grid content-start gap-3">
                         <SmsConfirm endpoint="/admin/confirm-code" code={code} onCode={setCode} error={errors.code} />
@@ -363,7 +369,7 @@ export function TimezoneCard({ timezone, zones, canChange }: { timezone: Timezon
                                 )
                             }
                         >
-                            Save time zone
+                            {__('Save time zone')}
                         </Button>
                     </div>
                 </CardContent>

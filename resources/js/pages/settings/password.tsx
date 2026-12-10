@@ -1,6 +1,7 @@
 import InputError from '@/components/input-error';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import { __ } from '@/lib/i18n';
 import { type BreadcrumbItem } from '@/types';
 import { Transition } from '@headlessui/react';
 import { Head, useForm } from '@inertiajs/react';
@@ -50,15 +51,18 @@ export default function Password() {
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Profile settings" />
+            <Head title={__('Profile settings')} />
 
             <SettingsLayout>
                 <div className="space-y-6">
-                    <HeadingSmall title="Update password" description="Ensure your account is using a long, random password to stay secure" />
+                    <HeadingSmall
+                        title={__('Update password')}
+                        description={__('Ensure your account is using a long, random password to stay secure')}
+                    />
 
                     <form onSubmit={updatePassword} className="space-y-6">
                         <div className="grid gap-2">
-                            <Label htmlFor="current_password">Current password</Label>
+                            <Label htmlFor="current_password">{__('Current password')}</Label>
 
                             <PasswordInput
                                 id="current_password"
@@ -67,14 +71,14 @@ export default function Password() {
                                 onChange={(e) => setData('current_password', e.target.value)}
                                 className="mt-1 block w-full"
                                 autoComplete="current-password"
-                                placeholder="Current password"
+                                placeholder={__('Current password')}
                             />
 
                             <InputError message={errors.current_password} />
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="password">New password</Label>
+                            <Label htmlFor="password">{__('New password')}</Label>
 
                             <PasswordInput
                                 id="password"
@@ -83,14 +87,14 @@ export default function Password() {
                                 onChange={(e) => setData('password', e.target.value)}
                                 className="mt-1 block w-full"
                                 autoComplete="new-password"
-                                placeholder="New password"
+                                placeholder={__('New password')}
                             />
 
                             <InputError message={errors.password} />
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="password_confirmation">Confirm password</Label>
+                            <Label htmlFor="password_confirmation">{__('Confirm password')}</Label>
 
                             <PasswordInput
                                 id="password_confirmation"
@@ -98,14 +102,14 @@ export default function Password() {
                                 onChange={(e) => setData('password_confirmation', e.target.value)}
                                 className="mt-1 block w-full"
                                 autoComplete="new-password"
-                                placeholder="Confirm password"
+                                placeholder={__('Confirm password')}
                             />
 
                             <InputError message={errors.password_confirmation} />
                         </div>
 
                         <div className="flex items-center gap-4">
-                            <Button disabled={processing}>Save password</Button>
+                            <Button disabled={processing}>{__('Save password')}</Button>
 
                             <Transition
                                 show={recentlySuccessful}
@@ -114,7 +118,7 @@ export default function Password() {
                                 leave="transition ease-in-out"
                                 leaveTo="opacity-0"
                             >
-                                <p className="text-sm text-neutral-600">Saved</p>
+                                <p className="text-sm text-neutral-600">{__('Saved')}</p>
                             </Transition>
                         </div>
                     </form>

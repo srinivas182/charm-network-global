@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Domain\Admin\Capability;
 use App\Models\User;
+use App\Support\Locale\Locales;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -43,6 +44,9 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            'locale' => app()->getLocale(),
+            'locales' => Locales::SUPPORTED,
+            'translations' => fn (): array => Locales::translations(app()->getLocale()),
             'auth' => [
                 'user' => $user === null ? null : $user->only(['id', 'name', 'email', 'email_verified_at']),
                 'isAdmin' => $user instanceof User && $user->isStaff(),

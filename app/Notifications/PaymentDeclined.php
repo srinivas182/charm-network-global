@@ -10,7 +10,8 @@ use Illuminate\Notifications\Messages\MailMessage;
 /** A scheduled charge (auto-ship or annual fee) was declined: one tap to change card. */
 final class PaymentDeclined extends AlertNotification
 {
-    public function __construct(public readonly string $what, public readonly ?string $amount, public readonly string $next) {}
+    /** @param array<string, string|int> $nextParams values for the :placeholders in $next */
+    public function __construct(public readonly string $what, public readonly ?string $amount, public readonly string $next, public readonly array $nextParams = []) {}
 
     public function type(): string
     {
@@ -19,12 +20,12 @@ final class PaymentDeclined extends AlertNotification
 
     public function title(): string
     {
-        return 'Payment declined: '.$this->what;
+        return __('Payment declined: :what', ['what' => __($this->what)]);
     }
 
     public function body(): string
     {
-        return $this->next;
+        return __($this->next, $this->nextParams);
     }
 
     public function url(): string
@@ -35,9 +36,9 @@ final class PaymentDeclined extends AlertNotification
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject('Payment declined: '.$this->what)
-            ->line('Your card was declined for your '.$this->what.($this->amount !== null ? " ({$this->amount})" : '').'.')
-            ->line($this->next)
-            ->action('Change card', route('member.books', ['change' => 'card']));
+            ->subject(__('Payment declined: :what', ['what' => __($this->what)]))
+            ->line(__('Your card was declined for your :what.', ['what' => __($this->what).($this->amount !== null ? " ({$this->amount})" : '')]))
+            ->line(__($this->next, $this->nextParams))
+            ->action(__('Change card'), route('member.books', ['change' => 'card']));
     }
 }

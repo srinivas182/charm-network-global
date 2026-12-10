@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import { __ } from '@/lib/i18n';
 import { type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
 import { Bell } from 'lucide-react';
@@ -11,7 +12,7 @@ export default function AlertsBell() {
         return null;
     }
 
-    const label = unreadAlerts > 0 ? `Alerts, ${unreadAlerts} unread` : 'Alerts';
+    const label = unreadAlerts > 0 ? `Alerts, ${unreadAlerts} unread` : __('Alerts');
 
     return (
         <Button asChild variant="ghost" size="icon" className="relative">

@@ -25,8 +25,8 @@ final class AlertPreferences
             /** @var AlertPreference|null $row */
             $row = $saved->get($type);
             $out[$type] = [
-                'label' => $default['label'],
-                'hint' => $default['hint'],
+                'label' => __($default['label']),
+                'hint' => __($default['hint']),
                 'email' => $default['required'] ? true : ($row->email ?? $default['email']),
                 'sms' => $textsAllowed && ($row->sms ?? $default['sms']),
                 'push' => $row->push ?? $default['push'],
@@ -40,15 +40,15 @@ final class AlertPreferences
     public function set(User $user, string $type, string $channel, bool $on): void
     {
         if (! isset(AlertType::ALL[$type]) || ! in_array($channel, ['email', 'sms', 'push'], true)) {
-            throw new InvalidArgumentException('Unknown alert.');
+            throw new InvalidArgumentException(__('Unknown alert.'));
         }
 
         if ($channel === 'email' && AlertType::ALL[$type]['required'] && ! $on) {
-            throw new InvalidArgumentException('This alert is always emailed so you never miss a charge or a failed payment.');
+            throw new InvalidArgumentException(__('This alert is always emailed so you never miss a charge or a failed payment.'));
         }
 
         if ($channel === 'sms' && $on && ! $this->textsAllowed($user)) {
-            throw new InvalidArgumentException('Texts need a verified mobile and your agreement to account texts.');
+            throw new InvalidArgumentException(__('Texts need a verified mobile and your agreement to account texts.'));
         }
 
         $current = $this->for($user)[$type];

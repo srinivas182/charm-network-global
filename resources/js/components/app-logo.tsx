@@ -1,3 +1,4 @@
+import { __ } from '@/lib/i18n';
 export default function AppLogo({ subtitle }: { subtitle?: string }) {
     return (
         <>
@@ -5,7 +6,7 @@ export default function AppLogo({ subtitle }: { subtitle?: string }) {
                 C
             </div>
             <div className="ml-1 grid flex-1 text-left text-sm">
-                <span className="truncate leading-tight font-semibold">Charm Network Global</span>
+                <span className="truncate leading-tight font-semibold">{__('Charm Network Global')}</span>
                 {subtitle && <span className="text-sidebar-foreground/70 truncate text-xs leading-tight">{subtitle}</span>}
             </div>
         </>

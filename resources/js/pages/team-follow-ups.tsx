@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
+import { __ } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { formatDateTime } from '@/types/commerce';
@@ -74,7 +75,7 @@ function NoteForm({
             }}
         >
             <label className="text-xs font-medium" htmlFor={`reason-${person.id}`}>
-                Message
+                {__('Message')}
             </label>
             <select
                 id={`reason-${person.id}`}
@@ -84,13 +85,15 @@ function NoteForm({
             >
                 {Object.keys(templates).map((k) => (
                     <option key={k} value={k}>
-                        {{ autoship_failed: 'Card declined', near_dormant: 'Cycle ending', dormant: 'Restart', welcome: 'Welcome' }[k] ?? k}
+                        {{ autoship_failed: __('Card declined'), near_dormant: __('Cycle ending'), dormant: __('Restart'), welcome: __('Welcome') }[
+                            k
+                        ] ?? k}
                     </option>
                 ))}
             </select>
             <p className="bg-muted rounded-md p-2 text-sm">{preview}</p>
             <label className="text-xs font-medium" htmlFor={`extra-${person.id}`}>
-                Add a line of your own (optional)
+                {__('Add a line of your own (optional)')}
             </label>
             <textarea
                 id={`extra-${person.id}`}
@@ -100,16 +103,17 @@ function NoteForm({
                 onChange={(e) => form.setData('extra', e.target.value)}
             />
             <p className="text-muted-foreground text-xs">
-                It arrives as an alert in their back office. Your phone number and email are not shared, and neither are theirs. Please don't mention
-                money amounts or income.
+                {__(
+                    "It arrives as an alert in their back office. Your phone number and email are not shared, and neither are theirs. Please don't mention money amounts or income.",
+                )}
             </p>
             <InputError message={(form.errors as Record<string, string>).note ?? form.errors.extra} />
             <div className="flex gap-2">
                 <Button type="submit" className="min-h-11 bg-[#0F7B6C] hover:bg-[#0c6a5d]" disabled={form.processing}>
-                    Send note
+                    {__('Send note')}
                 </Button>
                 <Button type="button" variant="ghost" className="min-h-11" onClick={onDone}>
-                    Cancel
+                    {__('Cancel')}
                 </Button>
             </div>
         </form>
@@ -123,16 +127,18 @@ export default function TeamFollowUps({ groups, templates, maxExtra }: Props) {
     const total = groups.autoship_failed.length + groups.near_dormant.length + groups.dormant.length;
 
     return (
-        <AppLayout breadcrumbs={[{ title: 'Team follow-ups', href: '/team/follow-ups' }]}>
-            <Head title="Team follow-ups" />
+        <AppLayout breadcrumbs={[{ title: __('Team follow-ups'), href: '/team/follow-ups' }]}>
+            <Head title={__('Team follow-ups')} />
             <div className="flex flex-1 flex-col gap-4 p-4 md:p-6">
                 <div>
-                    <h1 className="text-2xl font-semibold tracking-tight">Team follow-ups</h1>
+                    <h1 className="text-2xl font-semibold tracking-tight">{__('Team follow-ups')}</h1>
                     <p className="text-muted-foreground text-sm">
                         {total === 0
-                            ? 'Nobody in your team needs a nudge right now.'
-                            : `${total} ${total === 1 ? 'person needs' : 'people need'} a nudge.`}{' '}
-                        Covers your five levels.
+                            ? __('Nobody in your team needs a nudge right now.')
+                            : total === 1
+                              ? __('1 person needs a nudge.')
+                              : __(':total people need a nudge.', { total })}{' '}
+                        {__('Covers your five levels.')}
                     </p>
                 </div>
                 {flash?.status && (
@@ -148,15 +154,15 @@ export default function TeamFollowUps({ groups, templates, maxExtra }: Props) {
                         <Card key={key}>
                             <CardHeader className="pb-2">
                                 <CardTitle className="flex items-center gap-2 text-base">
-                                    <Icon className={cn('size-4', tone)} aria-hidden /> {title}
+                                    <Icon className={cn('size-4', tone)} aria-hidden /> {__(title)}
                                     <Badge variant="outline">{people.length}</Badge>
                                 </CardTitle>
-                                <CardDescription>{hint}</CardDescription>
+                                <CardDescription>{__(hint)}</CardDescription>
                             </CardHeader>
                             <CardContent>
                                 {people.length === 0 ? (
                                     <p className="text-muted-foreground flex items-center gap-2 text-sm">
-                                        <CircleCheck className="size-4 text-emerald-600" aria-hidden /> Nobody right now.
+                                        <CircleCheck className="size-4 text-emerald-600" aria-hidden /> {__('Nobody right now.')}
                                     </p>
                                 ) : (
                                     <ul className="divide-y">
@@ -167,12 +173,14 @@ export default function TeamFollowUps({ groups, templates, maxExtra }: Props) {
                                                         <p className="font-medium">
                                                             {p.name}{' '}
                                                             <span className="text-muted-foreground text-sm font-normal">
-                                                                #{p.id} · level {p.level}
+                                                                #{p.id} {__('· level')} {p.level}
                                                             </span>
                                                         </p>
                                                         <p className="text-muted-foreground text-sm">{p.detail}</p>
                                                         {p.notedAt && (
-                                                            <p className="text-xs text-emerald-700">You sent a note {formatDateTime(p.notedAt)}</p>
+                                                            <p className="text-xs text-emerald-700">
+                                                                {__('You sent a note')} {formatDateTime(p.notedAt)}
+                                                            </p>
                                                         )}
                                                     </div>
                                                     <Button
@@ -181,7 +189,7 @@ export default function TeamFollowUps({ groups, templates, maxExtra }: Props) {
                                                         aria-expanded={open === `${key}-${p.id}`}
                                                         onClick={() => setOpen(open === `${key}-${p.id}` ? null : `${key}-${p.id}`)}
                                                     >
-                                                        <MessageSquareText className="size-4" aria-hidden /> Send a note
+                                                        <MessageSquareText className="size-4" aria-hidden /> {__('Send a note')}
                                                     </Button>
                                                 </div>
                                                 {open === `${key}-${p.id}` && (
@@ -199,8 +207,10 @@ export default function TeamFollowUps({ groups, templates, maxExtra }: Props) {
                 {groups.stalled_joins > 0 && (
                     <Card>
                         <CardContent className="py-4 text-sm">
-                            <strong>{groups.stalled_joins}</strong> {groups.stalled_joins === 1 ? 'person' : 'people'} started joining with your link
-                            but did not finish. We emailed them a link to carry on. If you know who it is, check in with them yourself.
+                            <strong>{groups.stalled_joins}</strong> {groups.stalled_joins === 1 ? 'person' : 'people'}{' '}
+                            {__(
+                                'started joining with your link but did not finish. We emailed them a link to carry on. If you know who it is, check in with them yourself.',
+                            )}
                         </CardContent>
                     </Card>
                 )}

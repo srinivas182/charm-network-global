@@ -5,9 +5,11 @@ namespace App\Models;
 use App\Domain\Admin\Capability;
 use App\Domain\Admin\StaffRole;
 use App\Domain\Members\Member;
+use App\Support\Locale\Locales;
 use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -32,7 +34,7 @@ use NotificationChannels\WebPush\HasPushSubscriptions;
  * @property-read StaffRole|null $staffRole
  * @property-read Member|null $member
  */
-class User extends Authenticatable implements MustVerifyEmail
+class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasPushSubscriptions, Notifiable;
@@ -120,5 +122,11 @@ class User extends Authenticatable implements MustVerifyEmail
         $this->forceFill(['two_factor_recovery_codes' => array_values(array_diff($codes, [$hash]))])->save();
 
         return true;
+    }
+
+    /** Language for screens, emails, alerts and statements (en or es). */
+    public function preferredLocale(): string
+    {
+        return Locales::normalise((string) ($this->getAttributes()['locale'] ?? 'en')); // new, unsaved users default to English
     }
 }

@@ -52,7 +52,7 @@ final class AlertsController
             throw ValidationException::withMessages(['alerts' => $e->getMessage()]);
         }
 
-        return back()->with('status', 'Alert choice saved.');
+        return back()->with('status', __('Alert choice saved.'));
     }
 
     public function texts(Request $request, AlertPreferences $prefs, AuditLogger $audit): RedirectResponse
@@ -61,12 +61,12 @@ final class AlertsController
         $user = $this->user($request);
 
         if ($data['on'] && ($user->phone_e164 === null || $user->phone_verified_at === null)) {
-            throw ValidationException::withMessages(['alerts' => 'Verify your mobile number first (Settings → Profile).']);
+            throw ValidationException::withMessages(['alerts' => __('Verify your mobile number first (Settings → Profile).')]);
         }
 
         $data['on'] ? $prefs->allowTexts($user, true, $request->ip()) : $prefs->stopTexts($user, 'settings', $request->ip());
         $audit->record($data['on'] ? 'alerts.texts_on' : 'alerts.texts_off', $user, 'Member changed account texts on D13', ['channel' => AlertPreferences::SMS_ALERTS], $user);
 
-        return back()->with('status', $data['on'] ? 'Account texts are on. Choose which alerts to text you below.' : 'Account texts are off.');
+        return back()->with('status', $data['on'] ? __('Account texts are on. Choose which alerts to text you below.') : __('Account texts are off.'));
     }
 }
