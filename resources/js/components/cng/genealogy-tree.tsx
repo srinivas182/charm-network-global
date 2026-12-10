@@ -1,5 +1,6 @@
 import StatusBadge from '@/components/cng/status-badge';
 import { getJson } from '@/lib/http';
+import { __ } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { type MemberNode } from '@/types';
 import { ChevronDown, ChevronRight, LoaderCircle } from 'lucide-react';
@@ -22,7 +23,7 @@ interface Props {
  */
 export default function GenealogyTree({ root, initialChildren, childrenUrl, maxDepth = Infinity, selectedId, onSelect }: Props) {
     return (
-        <ul role="tree" aria-label={`Team of ${root.name}`} className="space-y-1">
+        <ul role="tree" aria-label={__('Team of :name', { name: root.name })} className="space-y-1">
             <TreeRow
                 node={{ ...root, depth: 0 }}
                 preloaded={initialChildren}
@@ -89,7 +90,7 @@ function TreeRow({
                     type="button"
                     onClick={toggle}
                     disabled={!canExpand}
-                    aria-label={canExpand ? `${open ? 'Collapse' : 'Expand'} ${node.name}` : undefined}
+                    aria-label={canExpand ? `${open ? __('Collapse') : __('Expand')} ${node.name}` : __(':name has no team yet', { name: node.name })}
                     className="text-muted-foreground hover:bg-muted grid size-8 shrink-0 place-items-center rounded-md disabled:opacity-30"
                 >
                     {loading ? (
@@ -110,7 +111,7 @@ function TreeRow({
                     <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold">{node.name}</span>
                         <span className="text-muted-foreground block text-xs">
-                            ID {node.id}
+                            {__('ID')} {node.id}
                             {depth > 0 && ` · Level ${depth}`}
                             {node.teamSize !== null && ` · team ${node.teamSize}`}
                         </span>

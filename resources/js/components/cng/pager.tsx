@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import { __ } from '@/lib/i18n';
 import { Link } from '@inertiajs/react';
 
 export interface Paginated<T> {
@@ -18,25 +19,25 @@ export default function Pager({ page }: { page: Paginated<unknown> }) {
     return (
         <div className="flex items-center justify-between gap-2 pt-3 text-sm">
             <span className="text-muted-foreground">
-                Page {page.current_page} of {page.last_page} · {page.total} total
+                {__('Page')} {page.current_page} {__('of')} {page.last_page} · {page.total} {__('total')}
             </span>
             <div className="flex gap-2">
                 <Button asChild variant="outline" size="sm" disabled={!page.prev_page_url}>
                     {page.prev_page_url ? (
                         <Link href={page.prev_page_url} preserveScroll>
-                            Previous
+                            {__('Previous')}
                         </Link>
                     ) : (
-                        <span>Previous</span>
+                        <span>{__('Previous')}</span>
                     )}
                 </Button>
                 <Button asChild variant="outline" size="sm" disabled={!page.next_page_url}>
                     {page.next_page_url ? (
                         <Link href={page.next_page_url} preserveScroll>
-                            Next
+                            {__('Next')}
                         </Link>
                     ) : (
-                        <span>Next</span>
+                        <span>{__('Next')}</span>
                     )}
                 </Button>
             </div>

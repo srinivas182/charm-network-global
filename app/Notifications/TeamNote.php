@@ -18,7 +18,7 @@ final class TeamNote extends AlertNotification
 
     public function title(): string
     {
-        return "A note from {$this->from}";
+        return __('A note from :name', ['name' => $this->from]);
     }
 
     public function body(): string
@@ -33,6 +33,6 @@ final class TeamNote extends AlertNotification
 
     public function toSms(object $notifiable): string
     {
-        return "CNG: {$this->from} sent you a note. ".$this->url();
+        return 'CNG: '.__(':name sent you a note.', ['name' => $this->from]).' '.$this->url();
     }
 }

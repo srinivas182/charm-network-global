@@ -20,15 +20,15 @@ final class PayoutUpdate extends AlertNotification
     public function title(): string
     {
         return $this->status === 'paid'
-            ? 'Payout of '.Money::cents($this->cents)->format().' paid'
-            : 'Payout of '.Money::cents($this->cents)->format().' could not be completed';
+            ? __('Payout of :amount paid', ['amount' => Money::cents($this->cents)->format()])
+            : __('Payout of :amount could not be completed', ['amount' => Money::cents($this->cents)->format()]);
     }
 
     public function body(): string
     {
         return $this->status === 'paid'
-            ? 'It is in your payout account now.'
-            : 'The money is back in your wallet. Check your payout account details in Wallet & payouts.';
+            ? __('It is in your payout account now.')
+            : __('The money is back in your wallet. Check your payout account details in Wallet & payouts.');
     }
 
     public function url(): string

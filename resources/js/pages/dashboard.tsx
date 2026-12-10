@@ -7,6 +7,7 @@ import StatusBadge from '@/components/cng/status-badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
+import { __ } from '@/lib/i18n';
 import { formatCents } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem, type MemberStatus, type SharedData } from '@/types';
@@ -57,13 +58,15 @@ export default function Dashboard({ me, checklist, followUps, team, money }: Pro
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Dashboard" />
+            <Head title={__('Dashboard')} />
             <div className="flex flex-1 flex-col gap-4 p-4 md:p-6">
                 <div className="flex flex-wrap items-center gap-3">
-                    <h1 className="text-2xl font-semibold tracking-tight">Welcome back, {auth.user.name}</h1>
+                    <h1 className="text-2xl font-semibold tracking-tight">
+                        {__('Welcome back,')} {auth.user.name}
+                    </h1>
                     <StatusBadge status={me.status} />
                     <span className="text-muted-foreground text-sm">
-                        ID {me.id}
+                        {__('ID')} {me.id}
                         {me.sponsor && ` · Sponsor ${me.sponsor.name} (${me.sponsor.id})`}
                     </span>
                 </div>
@@ -75,18 +78,21 @@ export default function Dashboard({ me, checklist, followUps, team, money }: Pro
                                 <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-700" />
                                 <div>
                                     <CardTitle className="text-lg text-amber-900">
-                                        {dormant.daysLeft} day{dormant.daysLeft === 1 ? '' : 's'} left to keep your place
+                                        {dormant.daysLeft} {__('day')}
+                                        {dormant.daysLeft === 1 ? '' : 's'} {__('left to keep your place')}
                                     </CardTitle>
                                     <CardDescription className="text-amber-900/80">
-                                        Your account is dormant because there was no Books purchase in your last cycle. While dormant you earn $0.00
-                                        and your team's purchases pay nothing through you. Buy a Books Package by{' '}
-                                        <strong>{formatDate(dormant.deadline)}</strong> to become active again — your place in the tree is kept.
+                                        {__(
+                                            "Your account is dormant because there was no Books purchase in your last cycle. While dormant you earn $0.00 and your team's purchases pay nothing through you. Buy a Books Package by",
+                                        )}{' '}
+                                        <strong>{formatDate(dormant.deadline)}</strong>{' '}
+                                        {__('to become active again — your place in the tree is kept.')}
                                     </CardDescription>
                                 </div>
                             </div>
                             <div className="flex shrink-0 gap-2">
                                 <Button asChild className="bg-[#0F7B6C] hover:bg-[#0c6a5d]">
-                                    <Link href="/books">Buy Books &amp; restart</Link>
+                                    <Link href="/books">{__('Buy Books & restart')}</Link>
                                 </Button>
                             </div>
                         </CardHeader>
@@ -100,14 +106,16 @@ export default function Dashboard({ me, checklist, followUps, team, money }: Pro
                         <CardHeader className="gap-3 sm:flex-row sm:items-center sm:justify-between">
                             <div>
                                 <CardTitle className="text-base">
-                                    {followUps} {followUps === 1 ? 'person' : 'people'} in your team need a nudge
+                                    {followUps === 1
+                                        ? __('1 person in your team needs a nudge')
+                                        : __(':count people in your team need a nudge', { count: followUps })}
                                 </CardTitle>
                                 <CardDescription>
-                                    Declined auto-ship payments, cycles ending without Books, and dormant members who can still restart.
+                                    {__('Declined auto-ship payments, cycles ending without Books, and dormant members who can still restart.')}
                                 </CardDescription>
                             </div>
                             <Button asChild variant="outline" className="min-h-11">
-                                <Link href="/team/follow-ups">See who</Link>
+                                <Link href="/team/follow-ups">{__('See who')}</Link>
                             </Button>
                         </CardHeader>
                     </Card>
@@ -120,79 +128,86 @@ export default function Dashboard({ me, checklist, followUps, team, money }: Pro
 
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     <Stat
-                        label="Status"
-                        value={dormant ? 'Dormant' : me.status === 'active' ? 'Active' : 'Pending'}
+                        label={__('Status')}
+                        value={dormant ? __('Dormant') : me.status === 'active' ? __('Active') : __('Pending')}
                         tone={dormant ? 'warn' : 'good'}
                         hint={
                             dormant
-                                ? `Dormant since ${formatDate(dormant.since)}`
+                                ? __('Dormant since :since', { since: formatDate(dormant.since) })
                                 : cycle?.hasBooks
-                                  ? 'Books purchase made this cycle'
-                                  : 'Buy Books this cycle to stay active'
+                                  ? __('Books purchase made this cycle')
+                                  : __('Buy Books this cycle to stay active')
                         }
                     />
                     <Stat
-                        label="30-day cycle"
-                        value={cycle ? `Day ${cycle.day} of ${cycle.days}` : '—'}
-                        hint={cycle ? `Resets on ${formatDate(cycle.resetsOn)}` : 'Starts with your next Books purchase'}
+                        label={__('30-day cycle')}
+                        value={cycle ? __('Day :day of :days', { day: cycle.day, days: cycle.days }) : '—'}
+                        hint={
+                            cycle ? __('Resets on :resetsOn', { resetsOn: formatDate(cycle.resetsOn) }) : __('Starts with your next Books purchase')
+                        }
                     />
                     <Stat
-                        label="Books auto-ship"
-                        value={me.autoship ? (me.autoship.status === 'past_due' ? 'Payment declined' : 'On') : 'Off'}
+                        label={__('Books auto-ship')}
+                        value={me.autoship ? (me.autoship.status === 'past_due' ? __('Payment declined') : __('On')) : __('Off')}
                         tone={me.autoship?.status === 'past_due' ? 'warn' : undefined}
                         hint={
                             me.autoship ? (
                                 <>
                                     {me.autoship.status === 'past_due'
-                                        ? `Retrying ${formatDate(me.autoship.nextRetryOn)} · `
-                                        : `Next ${formatDate(me.autoship.nextChargeOn)} · `}
+                                        ? __('Retrying :date · ', { date: formatDate(me.autoship.nextRetryOn) })
+                                        : __('Next :date · ', { date: formatDate(me.autoship.nextChargeOn) })}
                                     {me.autoship.card}
                                 </>
                             ) : (
                                 <Link href="/books" className="underline">
-                                    Turn on auto-ship to unlock clothing earnings
+                                    {__('Turn on auto-ship to unlock clothing earnings')}
                                 </Link>
                             )
                         }
                     />
                     <Stat
-                        label="Clothing rank"
-                        value={cycle?.cpRank ? `CP${cycle.cpRank}` : 'Not ranked'}
+                        label={__('Clothing rank')}
+                        value={cycle?.cpRank ? `CP${cycle.cpRank}` : __('Not ranked')}
                         tone={me.clothingQualified ? 'good' : undefined}
                         hint={
                             cycle?.nextRank
-                                ? `${formatCents(cycle.nextRank.needCents)} more of your own clothing this cycle reaches CP${cycle.nextRank.rank}`
+                                ? __(':need more of your own clothing this cycle reaches CP:rank', {
+                                      need: formatCents(cycle.nextRank.needCents),
+                                      rank: cycle.nextRank.rank,
+                                  })
                                 : cycle?.cpRank
-                                  ? 'Top rank this cycle'
-                                  : `Own clothing over ${formatCents(me.clothingMinimumCents - 1)} this cycle starts at CP1`
+                                  ? __('Top rank this cycle')
+                                  : __('Own clothing over :clothingMinimum this cycle starts at CP1', {
+                                        clothingMinimum: formatCents(me.clothingMinimumCents - 1),
+                                    })
                         }
                     />
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-3">
                     <Stat
-                        label="Withdrawable now"
+                        label={__('Withdrawable now')}
                         value={formatCents(money.availableCents)}
                         tone={money.availableCents < 0 ? 'warn' : 'good'}
                         hint={
                             <Link href="/wallet" className="underline">
-                                Open wallet
+                                {__('Open wallet')}
                             </Link>
                         }
                     />
                     <Stat
-                        label="In the 13-day hold"
+                        label={__('In the 13-day hold')}
                         value={formatCents(money.heldCents)}
                         hint={
                             money.nextRelease
                                 ? `Next: ${formatCents(money.nextRelease.cents)} on ${formatDateTime(money.nextRelease.at)}`
-                                : 'Nothing on hold'
+                                : __('Nothing on hold')
                         }
                     />
                     <Card>
                         <CardHeader className="pb-2">
                             <CardDescription className="text-xs font-semibold tracking-wide uppercase">
-                                Deflation this cycle (Levels 2–5)
+                                {__('Deflation this cycle (Levels 2–5)')}
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
@@ -205,14 +220,14 @@ export default function Dashboard({ me, checklist, followUps, team, money }: Pro
                     <Card>
                         <CardHeader className="flex-row items-center justify-between">
                             <div>
-                                <CardTitle className="text-base">My team by level</CardTitle>
+                                <CardTitle className="text-base">{__('My team by level')}</CardTitle>
                                 <CardDescription>
-                                    Earnings come from 5 levels. Amber means dormant: they need a Books purchase to keep their place.
+                                    {__('Earnings come from 5 levels. Amber means dormant: they need a Books purchase to keep their place.')}
                                 </CardDescription>
                             </div>
                             <Button asChild variant="outline" size="sm">
                                 <Link href="/team">
-                                    <Network className="size-4" /> Open
+                                    <Network className="size-4" /> {__('Open')}
                                 </Link>
                             </Button>
                         </CardHeader>
@@ -220,15 +235,17 @@ export default function Dashboard({ me, checklist, followUps, team, money }: Pro
                             <table className="w-full text-sm">
                                 <thead className="text-muted-foreground text-left text-xs uppercase">
                                     <tr>
-                                        <th className="py-1 font-semibold">Level</th>
-                                        <th className="py-1 text-right font-semibold">Active</th>
-                                        <th className="py-1 text-right font-semibold">Dormant</th>
+                                        <th className="py-1 font-semibold">{__('Level')}</th>
+                                        <th className="py-1 text-right font-semibold">{__('Active')}</th>
+                                        <th className="py-1 text-right font-semibold">{__('Dormant')}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {[1, 2, 3, 4, 5].map((level) => (
                                         <tr key={level} className="border-t">
-                                            <td className="py-1.5">Level {level}</td>
+                                            <td className="py-1.5">
+                                                {__('Level')} {level}
+                                            </td>
                                             <td className="py-1.5 text-right tabular-nums">{team[level]?.active ?? 0}</td>
                                             <td
                                                 className={cn(
@@ -248,27 +265,27 @@ export default function Dashboard({ me, checklist, followUps, team, money }: Pro
                     <Card>
                         <CardHeader>
                             <CardDescription className="text-xs font-semibold tracking-wide uppercase">
-                                Your personal link · ID {me.id}
+                                {__('Your personal link · ID')} {me.id}
                             </CardDescription>
                             <CardTitle className="text-lg break-all">{me.link}</CardTitle>
                         </CardHeader>
                         <CardContent className="flex flex-wrap gap-2">
                             <Button variant="outline" onClick={copy}>
-                                <Copy className="size-4" /> {copied ? 'Copied' : 'Copy link'}
+                                <Copy className="size-4" /> {copied ? __('Copied') : __('Copy link')}
                             </Button>
                             <Button asChild className="bg-[#0F7B6C] hover:bg-[#0c6a5d]">
                                 <Link href="/share">
-                                    <Share2 className="size-4" /> Share &amp; QR code
+                                    <Share2 className="size-4" /> {__('Share & QR code')}
                                 </Link>
                             </Button>
                             <Button asChild variant="outline">
-                                <Link href="/shop">Share the clothing collection</Link>
+                                <Link href="/shop">{__('Share the clothing collection')}</Link>
                             </Button>
                         </CardContent>
                         <CardContent className="border-t pt-4">
-                            <p className="mb-1 text-sm font-semibold">Recent commissions</p>
+                            <p className="mb-1 text-sm font-semibold">{__('Recent commissions')}</p>
                             {money.recent.length === 0 ? (
-                                <p className="text-muted-foreground text-sm">None yet — share your link to start earning.</p>
+                                <p className="text-muted-foreground text-sm">{__('None yet — share your link to start earning.')}</p>
                             ) : (
                                 <ul className="divide-y">
                                     {money.recent.map((line) => (

@@ -1,3 +1,4 @@
+import { __ } from '@/lib/i18n';
 import { useForm } from '@inertiajs/react';
 import { FormEventHandler, useRef } from 'react';
 
@@ -33,30 +34,32 @@ export default function DeleteUser() {
 
     return (
         <div className="space-y-6">
-            <HeadingSmall title="Delete account" description="Ask us to delete your personal data" />
+            <HeadingSmall title={__('Delete account')} description={__('Ask us to delete your personal data')} />
             <div className="space-y-4 rounded-lg border border-red-100 bg-red-50 p-4 dark:border-red-200/10 dark:bg-red-700/10">
-                <div className="relative space-y-0.5 text-red-600 dark:text-red-100">
-                    <p className="font-medium">Warning</p>
+                <div className="relative space-y-0.5 text-red-800 dark:text-red-100">
+                    <p className="font-medium">{__('Warning')}</p>
                     <p className="text-sm">
-                        Once carried out, this cannot be undone. Records the law requires us to keep (orders, commissions, tax forms) stay under an
-                        anonymous member number.
+                        {__(
+                            'Once carried out, this cannot be undone. Records the law requires us to keep (orders, commissions, tax forms) stay under an anonymous member number.',
+                        )}
                     </p>
                 </div>
 
                 <Dialog>
                     <DialogTrigger asChild>
-                        <Button variant="destructive">Request deletion</Button>
+                        <Button variant="destructive">{__('Request deletion')}</Button>
                     </DialogTrigger>
                     <DialogContent>
-                        <DialogTitle>Are you sure you want to delete your account?</DialogTitle>
+                        <DialogTitle>{__('Are you sure you want to delete your account?')}</DialogTitle>
                         <DialogDescription>
-                            We will review your request and reply within 45 days. Your name, contact details and saved cards will be removed and you
-                            will no longer be able to sign in. Enter your password to confirm.
+                            {__(
+                                'We will review your request and reply within 45 days. Your name, contact details and saved cards will be removed and you will no longer be able to sign in. Enter your password to confirm.',
+                            )}
                         </DialogDescription>
                         <form className="space-y-6" onSubmit={deleteUser}>
                             <div className="grid gap-2">
                                 <Label htmlFor="password" className="sr-only">
-                                    Password
+                                    {__('Password')}
                                 </Label>
 
                                 <PasswordInput
@@ -65,7 +68,7 @@ export default function DeleteUser() {
                                     ref={passwordInput}
                                     value={data.password}
                                     onChange={(e) => setData('password', e.target.value)}
-                                    placeholder="Password"
+                                    placeholder={__('Password')}
                                     autoComplete="current-password"
                                 />
 
@@ -75,12 +78,12 @@ export default function DeleteUser() {
                             <DialogFooter>
                                 <DialogClose asChild>
                                     <Button variant="secondary" onClick={closeModal}>
-                                        Cancel
+                                        {__('Cancel')}
                                     </Button>
                                 </DialogClose>
 
                                 <Button variant="destructive" disabled={processing} asChild>
-                                    <button type="submit">Request deletion</button>
+                                    <button type="submit">{__('Request deletion')}</button>
                                 </Button>
                             </DialogFooter>
                         </form>

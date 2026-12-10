@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
+import { __ } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { formatDate, formatDateTime } from '@/types/commerce';
@@ -48,12 +49,12 @@ export default function Security({ sessions, events, consents, wording, hasPhone
     const others = sessions.filter((s) => !s.current).length;
 
     return (
-        <AppLayout breadcrumbs={[{ title: 'Security & privacy', href: '/security' }]}>
-            <Head title="Security & privacy" />
+        <AppLayout breadcrumbs={[{ title: __('Security & privacy'), href: '/security' }]}>
+            <Head title={__('Security & privacy')} />
             <div className="flex flex-1 flex-col gap-4 p-4 md:p-6">
                 <div>
-                    <h1 className="text-2xl font-semibold tracking-tight">Security &amp; privacy</h1>
-                    <p className="text-muted-foreground text-sm">Where you are signed in, your marketing choices, and your data.</p>
+                    <h1 className="text-2xl font-semibold tracking-tight">{__('Security & privacy')}</h1>
+                    <p className="text-muted-foreground text-sm">{__('Where you are signed in, your marketing choices, and your data.')}</p>
                 </div>
                 {flash?.status && (
                     <p className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{flash.status}</p>
@@ -64,9 +65,9 @@ export default function Security({ sessions, events, consents, wording, hasPhone
                         <CardHeader className="flex flex-row items-start justify-between gap-2">
                             <div>
                                 <CardTitle className="flex items-center gap-2 text-base">
-                                    <Laptop className="size-4" /> Where you're signed in
+                                    <Laptop className="size-4" /> {__("Where you're signed in")}
                                 </CardTitle>
-                                <CardDescription>Don't recognise one? Sign it out, then change your password.</CardDescription>
+                                <CardDescription>{__("Don't recognise one? Sign it out, then change your password.")}</CardDescription>
                             </div>
                             <Button
                                 size="sm"
@@ -74,7 +75,7 @@ export default function Security({ sessions, events, consents, wording, hasPhone
                                 disabled={others === 0}
                                 onClick={() => router.post('/security/sessions', {}, { preserveScroll: true })}
                             >
-                                Sign out all others
+                                {__('Sign out all others')}
                             </Button>
                         </CardHeader>
                         <CardContent>
@@ -82,9 +83,9 @@ export default function Security({ sessions, events, consents, wording, hasPhone
                                 {sessions.map((s) => (
                                     <li key={s.id} className="flex items-center justify-between gap-2 border-t pt-2">
                                         <span>
-                                            {s.device} {s.current && <Badge className="ml-1 bg-emerald-600">This device</Badge>}
+                                            {s.device} {s.current && <Badge className="ml-1 bg-emerald-700">{__('This device')}</Badge>}
                                             <span className="text-muted-foreground block text-xs">
-                                                {s.ip ?? 'unknown address'} · active {formatDateTime(s.lastSeen)}
+                                                {s.ip ?? 'unknown address'} {__('· active')} {formatDateTime(s.lastSeen)}
                                             </span>
                                         </span>
                                         {!s.current && (
@@ -93,12 +94,12 @@ export default function Security({ sessions, events, consents, wording, hasPhone
                                                 variant="ghost"
                                                 onClick={() => router.post('/security/sessions', { session: s.id }, { preserveScroll: true })}
                                             >
-                                                Sign out
+                                                {__('Sign out')}
                                             </Button>
                                         )}
                                     </li>
                                 ))}
-                                {sessions.length === 0 && <li className="text-muted-foreground">Only this device.</li>}
+                                {sessions.length === 0 && <li className="text-muted-foreground">{__('Only this device.')}</li>}
                             </ul>
                         </CardContent>
                     </Card>
@@ -106,17 +107,17 @@ export default function Security({ sessions, events, consents, wording, hasPhone
                     <Card>
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2 text-base">
-                                <ShieldCheck className="size-4" /> Recent security activity
+                                <ShieldCheck className="size-4" /> {__('Recent security activity')}
                             </CardTitle>
                         </CardHeader>
                         <CardContent>
                             {events.length === 0 ? (
-                                <p className="text-muted-foreground text-sm">Nothing yet.</p>
+                                <p className="text-muted-foreground text-sm">{__('Nothing yet.')}</p>
                             ) : (
                                 <ul className="grid gap-2 text-sm">
                                     {events.map((e) => (
                                         <li key={e.id} className="border-t pt-2">
-                                            {e.what} {e.newDevice && <Badge variant="outline">new device</Badge>}
+                                            {e.what} {e.newDevice && <Badge variant="outline">{__('new device')}</Badge>}
                                             <span className="text-muted-foreground block text-xs">
                                                 {formatDateTime(e.at)} · {e.device ?? 'unknown device'} · {e.ip ?? ''}
                                             </span>
@@ -132,9 +133,11 @@ export default function Security({ sessions, events, consents, wording, hasPhone
 
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-base">Marketing messages</CardTitle>
+                        <CardTitle className="text-base">{__('Marketing messages')}</CardTitle>
                         <CardDescription>
-                            Sign-in codes, receipts and account notices are not marketing and always arrive. You can change these choices at any time.
+                            {__(
+                                'Sign-in codes, receipts and account notices are not marketing and always arrive. You can change these choices at any time.',
+                            )}
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="grid gap-4 md:grid-cols-2">
@@ -147,7 +150,7 @@ export default function Security({ sessions, events, consents, wording, hasPhone
                                     <div className="flex items-center justify-between gap-2">
                                         <p className="flex items-center gap-2 font-medium">
                                             {ch === 'sms_marketing' ? <MessageSquare className="size-4" /> : <Mail className="size-4" />}
-                                            {ch === 'sms_marketing' ? 'Texts with news and offers' : 'Emails with news and offers'}
+                                            {ch === 'sms_marketing' ? __('Texts with news and offers') : __('Emails with news and offers')}
                                         </p>
                                         <Button
                                             size="sm"
@@ -155,12 +158,12 @@ export default function Security({ sessions, events, consents, wording, hasPhone
                                             disabled={disabled}
                                             onClick={() => router.post('/security/consent', { channel: ch, granted: !on }, { preserveScroll: true })}
                                         >
-                                            {on ? 'Turn off' : 'Turn on'}
+                                            {on ? __('Turn off') : __('Turn on')}
                                         </Button>
                                     </div>
                                     <p className="text-muted-foreground text-xs">{wording[ch]}</p>
                                     <p className="text-xs">
-                                        {on ? 'On' : 'Off'}
+                                        {on ? 'On' : __('Off')}
                                         {consents[ch].at && ` since ${formatDateTime(consents[ch].at)}`}
                                         {consents[ch].source === 'sms_reply' && ' (you replied STOP)'}
                                         {consents[ch].source === 'mailchimp' && ' (you unsubscribed from an email)'}
@@ -196,9 +199,9 @@ function DataCard({
     return (
         <Card>
             <CardHeader>
-                <CardTitle className="text-base">Your data</CardTitle>
+                <CardTitle className="text-base">{__('Your data')}</CardTitle>
                 <CardDescription>
-                    Ask for a copy of the personal data we hold, or for its deletion. We confirm it is you with a code by text.
+                    {__('Ask for a copy of the personal data we hold, or for its deletion. We confirm it is you with a code by text.')}
                     {isMember && ' Records the law requires us to keep (orders, commissions, tax forms) stay under an anonymous member number.'}
                 </CardDescription>
             </CardHeader>
@@ -206,21 +209,22 @@ function DataCard({
                 {type === null ? (
                     <div className="flex flex-wrap gap-2">
                         <Button variant="outline" onClick={() => setType('export')}>
-                            <Download className="size-4" /> Download a copy of my data
+                            <Download className="size-4" /> {__('Download a copy of my data')}
                         </Button>
                         <Button variant="outline" className="text-red-700" disabled={openDelete} onClick={() => setType('delete')}>
-                            Delete my personal data
+                            {__('Delete my personal data')}
                         </Button>
                     </div>
                 ) : (
                     <div className="grid gap-3 rounded-lg border p-3 md:grid-cols-2">
                         <div className="text-sm">
                             {type === 'export' ? (
-                                <p>Your file (JSON) is ready straight after you confirm. You can download it for 7 days.</p>
+                                <p>{__('Your file (JSON) is ready straight after you confirm. You can download it for 7 days.')}</p>
                             ) : (
                                 <p>
-                                    Our team reviews deletion requests and replies within 45 days. Once carried out you can no longer sign in,
-                                    auto-ship stops and saved cards are removed. Any commissions still owed should be paid out first.
+                                    {__(
+                                        'Our team reviews deletion requests and replies within 45 days. Once carried out you can no longer sign in, auto-ship stops and saved cards are removed. Any commissions still owed should be paid out first.',
+                                    )}
                                 </p>
                             )}
                             <InputError message={errors.type} />
@@ -245,10 +249,10 @@ function DataCard({
                                         )
                                     }
                                 >
-                                    {type === 'export' ? 'Prepare my copy' : 'Send deletion request'}
+                                    {type === 'export' ? __('Prepare my copy') : __('Send deletion request')}
                                 </Button>
                                 <Button variant="ghost" onClick={() => setType(null)}>
-                                    Cancel
+                                    {__('Cancel')}
                                 </Button>
                             </div>
                         </div>
@@ -261,10 +265,11 @@ function DataCard({
                             {requests.map((r) => (
                                 <tr key={r.id} className="border-t align-top">
                                     <td className="py-2">
-                                        <span className="font-medium">{r.type === 'export' ? 'Copy of my data' : 'Deletion'}</span> · {r.reference}
+                                        <span className="font-medium">{r.type === 'export' ? __('Copy of my data') : __('Deletion')}</span> ·{' '}
+                                        {r.reference}
                                         <span className="text-muted-foreground block text-xs">
-                                            Asked {formatDateTime(r.at)}
-                                            {r.status === 'received' && ` · reply due by ${formatDate(r.dueOn)}`}
+                                            {__('Asked')} {formatDateTime(r.at)}
+                                            {r.status === 'received' && __(' · reply due by :dueOn', { dueOn: formatDate(r.dueOn) })}
                                         </span>
                                         {r.response && <span className="block text-xs">{r.response}</span>}
                                     </td>
@@ -272,7 +277,7 @@ function DataCard({
                                         {r.downloadable ? (
                                             <Button asChild size="sm">
                                                 <a href={`/security/privacy/${r.id}/download`}>
-                                                    <Download className="size-4" /> Download
+                                                    <Download className="size-4" /> {__('Download')}
                                                 </a>
                                             </Button>
                                         ) : (

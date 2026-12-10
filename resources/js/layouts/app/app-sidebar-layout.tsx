@@ -2,15 +2,24 @@ import { AppContent } from '@/components/app-content';
 import { AppShell } from '@/components/app-shell';
 import { AppSidebar } from '@/components/app-sidebar';
 import { AppSidebarHeader } from '@/components/app-sidebar-header';
+import { __ } from '@/lib/i18n';
 import { type BreadcrumbItem } from '@/types';
 
 export default function AppSidebarLayout({ children, breadcrumbs = [] }: { children: React.ReactNode; breadcrumbs?: BreadcrumbItem[] }) {
     return (
         <AppShell variant="sidebar">
+            <a
+                href="#main-content"
+                className="sr-only z-50 rounded-md bg-white font-medium text-[#0b3d36] shadow focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:px-4 focus:py-3"
+            >
+                {__('Skip to main content')}
+            </a>
             <AppSidebar />
             <AppContent variant="sidebar">
                 <AppSidebarHeader breadcrumbs={breadcrumbs} />
-                {children}
+                <div id="main-content" tabIndex={-1} className="flex flex-1 flex-col outline-none">
+                    {children}
+                </div>
             </AppContent>
         </AppShell>
     );

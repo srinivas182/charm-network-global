@@ -27,18 +27,18 @@ final class OnboardingChecklist
         $shared = DB::table('link_visits')->where('member_id', $member->id)->exists() || DB::table('members')->where('sponsor_id', $member->id)->exists();
 
         $steps = [
-            ['key' => 'phone', 'label' => 'Verify your mobile', 'hint' => 'Sign-in codes and important alerts go here.', 'done' => $member->user->phone_verified_at !== null, 'waiting' => false, 'href' => '/settings/profile'],
-            ['key' => 'books', 'label' => 'Get your first Books Package', 'hint' => 'This makes you active and starts your 30-day cycle.', 'done' => $member->activated_at !== null, 'waiting' => false, 'href' => '/books'],
-            ['key' => 'autoship', 'label' => 'Turn on Books auto-ship', 'hint' => 'Stay active every cycle without thinking about it, and unlock clothing earnings.', 'done' => $member->subscription !== null && $member->subscription->status !== Subscription::CANCELLED, 'waiting' => false, 'href' => '/books'],
-            ['key' => 'share', 'label' => 'Share your personal link', 'hint' => 'Send it to the first three people you think of.', 'done' => $shared, 'waiting' => false, 'href' => '/share'],
-            ['key' => 'tax', 'label' => 'Submit your tax form', 'hint' => 'A W-9 (US) or W-8BEN is needed before any payout.', 'done' => $form?->status === TaxForm::APPROVED, 'waiting' => $form?->status === TaxForm::SUBMITTED, 'href' => '/kyc-tax'],
+            ['key' => 'phone', 'label' => __('Verify your mobile'), 'hint' => __('Sign-in codes and important alerts go here.'), 'done' => $member->user->phone_verified_at !== null, 'waiting' => false, 'href' => '/settings/profile'],
+            ['key' => 'books', 'label' => __('Get your first Books Package'), 'hint' => __('This makes you active and starts your 30-day cycle.'), 'done' => $member->activated_at !== null, 'waiting' => false, 'href' => '/books'],
+            ['key' => 'autoship', 'label' => __('Turn on Books auto-ship'), 'hint' => __('Stay active every cycle without thinking about it, and unlock clothing earnings.'), 'done' => $member->subscription !== null && $member->subscription->status !== Subscription::CANCELLED, 'waiting' => false, 'href' => '/books'],
+            ['key' => 'share', 'label' => __('Share your personal link'), 'hint' => __('Send it to the first three people you think of.'), 'done' => $shared, 'waiting' => false, 'href' => '/share'],
+            ['key' => 'tax', 'label' => __('Submit your tax form'), 'hint' => __('A W-9 (US) or W-8BEN is needed before any payout.'), 'done' => $form?->status === TaxForm::APPROVED, 'waiting' => $form?->status === TaxForm::SUBMITTED, 'href' => '/kyc-tax'],
         ];
 
         if ($kycRequired) {
-            $steps[] = ['key' => 'kyc', 'label' => 'Upload your ID', 'hint' => 'A one-time identity check before payouts.', 'done' => $kyc?->status === 'approved', 'waiting' => $kyc?->status === 'submitted', 'href' => '/kyc-tax'];
+            $steps[] = ['key' => 'kyc', 'label' => __('Upload your ID'), 'hint' => __('A one-time identity check before payouts.'), 'done' => $kyc?->status === 'approved', 'waiting' => $kyc?->status === 'submitted', 'href' => '/kyc-tax'];
         }
 
-        $steps[] = ['key' => 'payout', 'label' => 'Link your payout account', 'hint' => 'Where your commissions are paid.', 'done' => $this->payouts->account($member) !== null, 'waiting' => false, 'href' => '/wallet'];
+        $steps[] = ['key' => 'payout', 'label' => __('Link your payout account'), 'hint' => __('Where your commissions are paid.'), 'done' => $this->payouts->account($member) !== null, 'waiting' => false, 'href' => '/wallet'];
 
         return $steps;
     }

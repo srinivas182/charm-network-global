@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Member;
 
 use App\Domain\Commissions\CommissionEntry;
+use App\Domain\Commissions\CommissionStatement;
 use App\Domain\Commissions\Wallet;
 use App\Http\Presenters\CommissionEntryPresenter;
 use Carbon\CarbonImmutable;
@@ -44,6 +45,7 @@ final class CommissionsController
 
         return Inertia::render('commissions', [
             'entries' => $entries,
+            'statementMonths' => app(CommissionStatement::class)->months($member),
             'filter' => $filter,
             'cycleOnly' => $cycleOnly,
             'cycle' => $cycle === null ? null : ['number' => $cycle->number, 'startsOn' => $cycle->starts_on->toDateString(), 'resetsOn' => $cycle->ends_on->toDateString()],

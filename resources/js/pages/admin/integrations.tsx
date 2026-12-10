@@ -637,7 +637,7 @@ function ReadinessCard({ checks }: { checks: ReadinessCheck[] }) {
                     <CardTitle className="flex items-center gap-2 text-base">
                         <Rocket className="size-4" /> Go-live readiness
                         {missing.length === 0 ? (
-                            <Badge className="bg-emerald-600">Ready</Badge>
+                            <Badge className="bg-emerald-700">Ready</Badge>
                         ) : (
                             <Badge variant="outline">{missing.length} to do</Badge>
                         )}

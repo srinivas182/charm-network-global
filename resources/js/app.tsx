@@ -5,6 +5,7 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
 import { route as routeFn } from 'ziggy-js';
 import { initializeTheme } from './hooks/use-appearance';
+import { setDictionary } from './lib/i18n';
 import { registerServiceWorker } from './lib/pwa';
 
 declare global {
@@ -19,7 +20,17 @@ createInertiaApp({
     setup({ el, App, props }) {
         const root = createRoot(el);
 
-        root.render(<App {...props} />);
+        // The page's language strings are set before the page renders, so every __() call sees them.
+        root.render(
+            <App {...props}>
+                {({ Component, props: pageProps, key }) => {
+                    setDictionary((pageProps as { translations?: Record<string, string> }).translations);
+                    document.documentElement.lang = (pageProps as { locale?: string }).locale ?? 'en';
+
+                    return <Component key={key} {...pageProps} />;
+                }}
+            </App>,
+        );
     },
     progress: {
         color: '#4B5563',

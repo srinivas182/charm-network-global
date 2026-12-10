@@ -2,6 +2,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
+import { __ } from '@/lib/i18n';
 import { formatCents } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { formatDateTime, type MemberStatusInfo } from '@/types/commerce';
@@ -29,9 +30,13 @@ export default function Shop({ me, brackets, ownOrders, retailOrders }: Props) {
     const cycle = me.cycle;
     const spend = cycle?.clothingCents ?? 0;
     const checks = [
-        { ok: me.status === 'active', label: 'Active this cycle (Books purchase)', fix: { href: '/books', text: 'Buy Books' } },
-        { ok: me.autoship !== null, label: 'Books auto-ship switched on', fix: { href: '/books', text: 'Turn on' } },
-        { ok: spend >= me.clothingMinimumCents, label: `Your own clothing this cycle over ${formatCents(me.clothingMinimumCents - 1)}`, fix: null },
+        { ok: me.status === 'active', label: __('Active this cycle (Books purchase)'), fix: { href: '/books', text: __('Buy Books') } },
+        { ok: me.autoship !== null, label: __('Books auto-ship switched on'), fix: { href: '/books', text: __('Turn on') } },
+        {
+            ok: spend >= me.clothingMinimumCents,
+            label: __('Your own clothing this cycle over :clothingMinimum', { clothingMinimum: formatCents(me.clothingMinimumCents - 1) }),
+            fix: null,
+        },
     ];
 
     const copy = async () => {
@@ -40,39 +45,43 @@ export default function Shop({ me, brackets, ownOrders, retailOrders }: Props) {
     };
 
     return (
-        <AppLayout breadcrumbs={[{ title: 'Shop clothing', href: '/shop' }]}>
-            <Head title="Shop clothing" />
+        <AppLayout breadcrumbs={[{ title: __('Shop clothing'), href: '/shop' }]}>
+            <Head title={__('Shop clothing')} />
             <div className="flex flex-1 flex-col gap-4 p-4 md:p-6">
                 <div className="flex flex-wrap items-center gap-3">
-                    <h1 className="text-2xl font-semibold tracking-tight">Shop clothing</h1>
-                    <Badge className={me.clothingQualified ? 'bg-emerald-600' : 'bg-slate-500'}>
-                        {me.clothingQualified ? 'Earning on clothing' : 'Not earning on clothing yet'}
+                    <h1 className="text-2xl font-semibold tracking-tight">{__('Shop clothing')}</h1>
+                    <Badge className={me.clothingQualified ? 'bg-emerald-700' : 'bg-slate-600'}>
+                        {me.clothingQualified ? __('Earning on clothing') : __('Not earning on clothing yet')}
                     </Badge>
                 </div>
 
                 <div className="grid gap-4 lg:grid-cols-2">
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-base">Your clothing rank this cycle</CardTitle>
+                            <CardTitle className="text-base">{__('Your clothing rank this cycle')}</CardTitle>
                             <CardDescription>
-                                {cycle?.cpRank ? `CP${cycle.cpRank}` : 'Not ranked'} · {formatCents(spend)} of your own clothing.
-                                {cycle?.nextRank && ` ${formatCents(cycle.nextRank.needCents)} more reaches CP${cycle.nextRank.rank}.`} Buying more
-                                mid-cycle moves you up straight away; your cycle date never changes.
+                                {cycle?.cpRank ? `CP${cycle.cpRank}` : __('Not ranked')} · {formatCents(spend)} {__('of your own clothing.')}
+                                {cycle?.nextRank &&
+                                    __(' :need more reaches CP:rank.', {
+                                        need: formatCents(cycle.nextRank.needCents),
+                                        rank: cycle.nextRank.rank,
+                                    })}{' '}
+                                {__('Buying more mid-cycle moves you up straight away; your cycle date never changes.')}
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="grid gap-2">
                             {checks.map((c) => (
-                                <div key={c.label} className="flex items-center gap-2 text-sm">
+                                <div key={__(c.label)} className="flex items-center gap-2 text-sm">
                                     {c.ok ? <Check className="size-4 text-emerald-600" /> : <X className="size-4 text-slate-400" />}
-                                    <span className={cn(!c.ok && 'text-muted-foreground')}>{c.label}</span>
+                                    <span className={cn(!c.ok && 'text-muted-foreground')}>{__(c.label)}</span>
                                     {!c.ok && c.fix && (
                                         <Link href={c.fix.href} className="ml-auto text-xs underline">
-                                            {c.fix.text}
+                                            {__(c.fix.text)}
                                         </Link>
                                     )}
                                 </div>
                             ))}
-                            <div className="mt-2 flex gap-1" aria-label="Clothing ranks">
+                            <div className="mt-2 flex gap-1" aria-label={__('Clothing ranks')}>
                                 {brackets.map((b) => (
                                     <div
                                         key={b.rank}
@@ -91,25 +100,25 @@ export default function Shop({ me, brackets, ownOrders, retailOrders }: Props) {
 
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-base">Share the collection</CardTitle>
+                            <CardTitle className="text-base">{__('Share the collection')}</CardTitle>
                             <CardDescription>
-                                Customers who shop through your link are credited to you for 30 days (first click wins).
+                                {__('Customers who shop through your link are credited to you for 30 days (first click wins).')}
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="grid gap-3">
                             <p className="bg-muted rounded-md px-3 py-2 font-mono text-sm break-all">{me.shopLink}</p>
                             <div className="flex flex-wrap gap-2">
                                 <Button variant="outline" onClick={copy}>
-                                    <Copy className="size-4" /> {copied ? 'Copied' : 'Copy shop link'}
+                                    <Copy className="size-4" /> {copied ? __('Copied') : __('Copy shop link')}
                                 </Button>
                                 <Button asChild className="bg-[#0F7B6C] hover:bg-[#0c6a5d]">
                                     <a href={me.shopLink} target="_blank" rel="noreferrer">
-                                        <ExternalLink className="size-4" /> Shop billyisaac.shop
+                                        <ExternalLink className="size-4" /> {__('Shop billyisaac.shop')}
                                     </a>
                                 </Button>
                             </div>
                             <p className="text-muted-foreground text-xs">
-                                Use the same email as your CNG account when you shop, so your own orders count for your rank.
+                                {__('Use the same email as your CNG account when you shop, so your own orders count for your rank.')}
                             </p>
                         </CardContent>
                     </Card>
@@ -117,12 +126,12 @@ export default function Shop({ me, brackets, ownOrders, retailOrders }: Props) {
 
                 <div className="grid gap-4 lg:grid-cols-2">
                     {[
-                        { title: 'My clothing orders this cycle', rows: ownOrders, empty: 'No clothing orders yet this cycle.' },
-                        { title: 'Customers through my link', rows: retailOrders, empty: 'No customer orders through your link yet.' },
+                        { title: __('My clothing orders this cycle'), rows: ownOrders, empty: __('No clothing orders yet this cycle.') },
+                        { title: __('Customers through my link'), rows: retailOrders, empty: __('No customer orders through your link yet.') },
                     ].map((block) => (
-                        <Card key={block.title}>
+                        <Card key={__(block.title)}>
                             <CardHeader>
-                                <CardTitle className="text-base">{block.title}</CardTitle>
+                                <CardTitle className="text-base">{__(block.title)}</CardTitle>
                             </CardHeader>
                             <CardContent>
                                 {block.rows.length === 0 ? (

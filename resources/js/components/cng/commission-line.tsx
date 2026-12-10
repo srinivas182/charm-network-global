@@ -1,3 +1,4 @@
+import { __ } from '@/lib/i18n';
 import { formatCents } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { type CommissionLine, formatDateTime } from '@/types/commerce';
@@ -24,18 +25,18 @@ export default function CommissionLineRow({ line, showMember = false }: { line: 
                 <meta.icon className={cn('mt-0.5 size-4 shrink-0', line.kind === 'skipped' ? 'text-amber-600' : 'text-muted-foreground')} />
                 <span className="min-w-0 flex-1">
                     <span className="block text-sm font-medium">
-                        {meta.label}
-                        {line.level && ` · Level ${line.level}`}
+                        {__(meta.label)}
+                        {line.level && __(' · Level :level', { level: line.level })}
                         {line.buyer && (
                             <span className="text-muted-foreground font-normal">
                                 {' '}
-                                · from {line.buyer.name} ({line.buyer.id})
+                                {__('· from')} {line.buyer.name} ({line.buyer.id})
                             </span>
                         )}
                         {showMember && line.memberName && (
                             <span className="text-muted-foreground font-normal">
                                 {' '}
-                                · to {line.memberName} ({line.memberId})
+                                {__('· to')} {line.memberName} ({line.memberId})
                             </span>
                         )}
                     </span>
@@ -54,7 +55,7 @@ export default function CommissionLineRow({ line, showMember = false }: { line: 
                     <span className="text-muted-foreground flex items-center justify-end gap-1 text-xs">
                         {line.held && line.netCents > 0 && <Lock className="size-3" />}
                         {line.held
-                            ? `releases ${formatDateTime(line.releaseAt).split(',').slice(0, 2).join(',')}`
+                            ? __('releases :date', { date: formatDateTime(line.releaseAt).split(',').slice(0, 2).join(',') })
                             : formatDateTime(line.earnedAt).split(',').slice(0, 2).join(',')}
                     </span>
                 </span>
@@ -62,36 +63,45 @@ export default function CommissionLineRow({ line, showMember = false }: { line: 
             </button>
             {open && (
                 <dl className="bg-muted/40 mt-2 ml-7 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-lg p-3 text-xs">
-                    <dt className="text-muted-foreground">Why this amount?</dt>
+                    <dt className="text-muted-foreground">{__('Why this amount?')}</dt>
                     <dd>{line.rule}</dd>
                     {line.sourceRef && (
                         <>
-                            <dt className="text-muted-foreground">Order</dt>
+                            <dt className="text-muted-foreground">{__('Order')}</dt>
                             <dd className="font-mono">{line.sourceRef}</dd>
                         </>
                     )}
                     {line.depth !== null && (
                         <>
-                            <dt className="text-muted-foreground">Place in tree</dt>
+                            <dt className="text-muted-foreground">{__('Place in tree')}</dt>
                             <dd>
-                                {line.depth} step{line.depth === 1 ? '' : 's'} up from the buyer
-                                {line.level !== null && line.depth !== line.level && ` (paid as Level ${line.level} after compression)`}
+                                {line.depth} {__('step')}
+                                {line.depth === 1 ? '' : 's'} {__('up from the buyer')}
+                                {line.level !== null &&
+                                    line.depth !== line.level &&
+                                    __(' (paid as Level :level after compression)', { level: line.level })}
                             </dd>
                         </>
                     )}
-                    <dt className="text-muted-foreground">Before deflation</dt>
+                    <dt className="text-muted-foreground">{__('Before deflation')}</dt>
                     <dd className="tabular-nums">{formatCents(line.grossCents)}</dd>
                     {deflated && (
                         <>
-                            <dt className="text-muted-foreground">After deflation</dt>
-                            <dd className="tabular-nums">{formatCents(line.netCents)} (Levels 2–5 only; Level 1 is never deflated)</dd>
+                            <dt className="text-muted-foreground">{__('After deflation')}</dt>
+                            <dd className="tabular-nums">
+                                {formatCents(line.netCents)} {__('(Levels 2–5 only; Level 1 is never deflated)')}
+                            </dd>
                         </>
                     )}
-                    <dt className="text-muted-foreground">Earned</dt>
+                    <dt className="text-muted-foreground">{__('Earned')}</dt>
                     <dd>{formatDateTime(line.earnedAt)}</dd>
-                    <dt className="text-muted-foreground">Released</dt>
-                    <dd>{line.held ? `${formatDateTime(line.releaseAt)} (13 days after the purchase)` : formatDateTime(line.releaseAt)}</dd>
-                    <dt className="text-muted-foreground">Plan</dt>
+                    <dt className="text-muted-foreground">{__('Released')}</dt>
+                    <dd>
+                        {line.held
+                            ? __(':releaseAt (13 days after the purchase)', { releaseAt: formatDateTime(line.releaseAt) })
+                            : formatDateTime(line.releaseAt)}
+                    </dd>
+                    <dt className="text-muted-foreground">{__('Plan')}</dt>
                     <dd>{line.planVersion}</dd>
                 </dl>
             )}

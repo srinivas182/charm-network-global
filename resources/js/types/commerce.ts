@@ -67,6 +67,11 @@ export interface MemberStatusInfo {
     dormant: { since: string | null; deadline: string | null; daysLeft: number | null } | null;
 }
 
+/** Dates follow the page language (English or Spanish). */
+function dateLocale(): string {
+    return typeof document !== 'undefined' && document.documentElement.lang === 'es' ? 'es-US' : 'en-US';
+}
+
 /** "2026-12-10" → "Dec 10, 2026" without shifting the day across time zones. */
 export function formatDate(date: string | null | undefined): string {
     if (!date) {
@@ -74,11 +79,16 @@ export function formatDate(date: string | null | undefined): string {
     }
     const [y, m, d] = date.slice(0, 10).split('-').map(Number);
 
-    return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+    return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(dateLocale(), {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        timeZone: 'UTC',
+    });
 }
 
 export function formatDateTime(iso: string | null | undefined): string {
-    return iso ? new Date(iso).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
+    return iso ? new Date(iso).toLocaleString(dateLocale(), { dateStyle: 'medium', timeStyle: 'short' }) : '—';
 }
 
 /** One commission ledger line (D9, A6, dashboard). */

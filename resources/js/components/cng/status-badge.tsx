@@ -1,3 +1,4 @@
+import { __ } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { type MemberStatus } from '@/types';
 
@@ -31,7 +32,7 @@ export default function StatusBadge({ status, className }: { status: MemberStatu
             )}
         >
             <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
-            {labels[status]}
+            {__(labels[status])}
         </span>
     );
 }

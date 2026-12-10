@@ -1,4 +1,5 @@
 import { Label } from '@/components/ui/label';
+import { __ } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { type CardResult, type PaymentConfig } from '@/types/commerce';
 import { Lock } from 'lucide-react';
@@ -87,7 +88,7 @@ const CardFields = forwardRef<CardFieldsHandle, Props>(function CardFields({ pay
                 validationCallback: (field: string, valid: boolean, message: string) =>
                     setFieldErrors((e) => ({ ...e, [field]: valid ? '' : message })),
                 timeoutDuration: 15000,
-                timeoutCallback: () => pending.current?.reject(new Error('The card check timed out. Please try again.')),
+                timeoutCallback: () => pending.current?.reject(new Error(__('The card check timed out. Please try again.'))),
                 callback: (response: CollectResponse) => {
                     const number = response.card?.number ?? '';
                     const exp = response.card?.exp ?? '';
@@ -163,11 +164,11 @@ const CardFields = forwardRef<CardFieldsHandle, Props>(function CardFields({ pay
         tokenize: async () => {
             if (stripeKey) {
                 if (!stripe.current || !ready) {
-                    throw new Error('The secure card form is still loading. Please wait a moment.');
+                    throw new Error(__('The secure card form is still loading. Please wait a moment.'));
                 }
                 const r = await stripe.current.js.createPaymentMethod({ type: 'card', card: stripe.current.card });
                 if (r.error || !r.paymentMethod) {
-                    throw new Error(r.error?.message ?? 'Please check your card details.');
+                    throw new Error(r.error?.message ?? __('Please check your card details.'));
                 }
                 const c = r.paymentMethod.card;
 
@@ -186,7 +187,7 @@ const CardFields = forwardRef<CardFieldsHandle, Props>(function CardFields({ pay
             }
 
             if (!window.CollectJS || !ready) {
-                return Promise.reject(new Error('The secure card form is still loading. Please wait a moment.'));
+                return Promise.reject(new Error(__('The secure card form is still loading. Please wait a moment.')));
             }
 
             return new Promise<CardResult>((resolve, reject) => {
@@ -199,12 +200,12 @@ const CardFields = forwardRef<CardFieldsHandle, Props>(function CardFields({ pay
     if (stripeKey) {
         return (
             <div className="grid gap-1.5">
-                <Label htmlFor="cng-stripe-card">Card</Label>
+                <Label htmlFor="cng-stripe-card">{__('Card')}</Label>
                 <div id="cng-stripe-card" className="border-input bg-background rounded-md border px-3 py-3" />
                 {fieldErrors.card && <p className="text-sm text-red-600">{fieldErrors.card}</p>}
                 <p className={cn('text-muted-foreground flex items-center gap-1.5 text-xs', !ready && 'animate-pulse')}>
                     <Lock className="size-3.5" />{' '}
-                    {ready ? 'Secure card field by Stripe. Your card number never reaches CNG.' : 'Loading secure card field…'}
+                    {ready ? __('Secure card field by Stripe. Your card number never reaches CNG.') : __('Loading secure card field…')}
                 </p>
                 {error && <p className="text-sm text-red-600">{error}</p>}
             </div>
@@ -214,12 +215,12 @@ const CardFields = forwardRef<CardFieldsHandle, Props>(function CardFields({ pay
     if (!tokenizationKey) {
         return (
             <fieldset className="grid gap-2 rounded-lg border border-dashed border-amber-400 bg-amber-50 p-4 text-amber-950">
-                <legend className="px-1 text-sm font-semibold">Test mode — no real card is charged</legend>
-                <p className="text-xs">Card payments are not connected yet. An administrator adds the NMI keys under Integrations.</p>
+                <legend className="px-1 text-sm font-semibold">{__('Test mode — no real card is charged')}</legend>
+                <p className="text-xs">{__('Card payments are not connected yet. An administrator adds the NMI keys under Integrations.')}</p>
                 {testCards.map((card) => (
                     <label key={card.token} className="flex items-center gap-2 text-sm">
                         <input type="radio" name="test-card" checked={testCard === card.token} onChange={() => setTestCard(card.token)} />
-                        {card.label} (•••• {card.last4})
+                        {__(card.label)} (•••• {card.last4})
                     </label>
                 ))}
                 {error && <p className="text-sm text-red-700">{error}</p>}
@@ -232,25 +233,25 @@ const CardFields = forwardRef<CardFieldsHandle, Props>(function CardFields({ pay
     return (
         <div className="grid gap-3">
             <div className="grid gap-1.5">
-                <Label htmlFor="cng-ccnumber">Card number</Label>
+                <Label htmlFor="cng-ccnumber">{__('Card number')}</Label>
                 <div id="cng-ccnumber" className={box} />
                 {fieldErrors.ccnumber && <p className="text-sm text-red-600">{fieldErrors.ccnumber}</p>}
             </div>
             <div className="grid grid-cols-2 gap-3">
                 <div className="grid gap-1.5">
-                    <Label htmlFor="cng-ccexp">Expiry</Label>
+                    <Label htmlFor="cng-ccexp">{__('Expiry')}</Label>
                     <div id="cng-ccexp" className={box} />
                     {fieldErrors.ccexp && <p className="text-sm text-red-600">{fieldErrors.ccexp}</p>}
                 </div>
                 <div className="grid gap-1.5">
-                    <Label htmlFor="cng-cvv">Security code</Label>
+                    <Label htmlFor="cng-cvv">{__('Security code')}</Label>
                     <div id="cng-cvv" className={box} />
                     {fieldErrors.cvv && <p className="text-sm text-red-600">{fieldErrors.cvv}</p>}
                 </div>
             </div>
             <p className={cn('text-muted-foreground flex items-center gap-1.5 text-xs', !ready && 'animate-pulse')}>
                 <Lock className="size-3.5" />{' '}
-                {ready ? 'Secure card fields by NMI. Your card number never reaches CNG.' : 'Loading secure card fields…'}
+                {ready ? __('Secure card fields by NMI. Your card number never reaches CNG.') : __('Loading secure card fields…')}
             </p>
             {error && <p className="text-sm text-red-600">{error}</p>}
         </div>

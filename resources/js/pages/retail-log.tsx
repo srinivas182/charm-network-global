@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
+import { __ } from '@/lib/i18n';
 import { formatCents } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
@@ -31,18 +32,19 @@ export default function RetailLog({ month, meter, sales, attestedAt, statement }
     const current = month === today.slice(0, 7);
 
     return (
-        <AppLayout breadcrumbs={[{ title: 'Retail log', href: '/retail-log' }]}>
-            <Head title="Retail log" />
+        <AppLayout breadcrumbs={[{ title: __('Retail log'), href: '/retail-log' }]}>
+            <Head title={__('Retail log')} />
             <div className="flex flex-1 flex-col gap-4 p-4 md:p-6">
                 <div className="flex flex-wrap items-end justify-between gap-2">
                     <div>
-                        <h1 className="text-2xl font-semibold tracking-tight">Retail sales log</h1>
+                        <h1 className="text-2xl font-semibold tracking-tight">{__('Retail sales log')}</h1>
                         <p className="text-muted-foreground text-sm">
-                            Record what you sell to customers. It shows that commissions come from real retail sales, not stockpiling.
+                            {__('Record what you sell to customers. It shows that commissions come from real retail sales, not stockpiling.')}
                         </p>
                     </div>
                     <Input
                         type="month"
+                        aria-label={__('Month')}
                         className="w-44"
                         value={month}
                         onChange={(ev) => router.get('/retail-log', { month: ev.target.value }, { preserveState: true })}
@@ -54,7 +56,9 @@ export default function RetailLog({ month, meter, sales, attestedAt, statement }
 
                 <Card>
                     <CardHeader>
-                        <CardDescription className="text-xs font-semibold tracking-wide uppercase">Retail share, {month}</CardDescription>
+                        <CardDescription className="text-xs font-semibold tracking-wide uppercase">
+                            {__('Retail share,')} {month}
+                        </CardDescription>
                         <CardTitle className={cn('text-3xl', onTarget ? 'text-emerald-700' : 'text-amber-700')}>{meter.percent}%</CardTitle>
                     </CardHeader>
                     <CardContent className="grid gap-2">
@@ -70,8 +74,9 @@ export default function RetailLog({ month, meter, sales, attestedAt, statement }
                             />
                         </div>
                         <p className="text-muted-foreground text-sm">
-                            Retail sales {formatCents(meter.retailCents)} · your own purchases {formatCents(meter.personalCents)} · target{' '}
-                            {meter.target}% retail
+                            {__('Retail sales')} {formatCents(meter.retailCents)} {__('· your own purchases')} {formatCents(meter.personalCents)}{' '}
+                            {__('· target')} {meter.target}
+                            {__('% retail')}
                         </p>
                     </CardContent>
                 </Card>
@@ -79,7 +84,7 @@ export default function RetailLog({ month, meter, sales, attestedAt, statement }
                 <div className="grid gap-4 lg:grid-cols-[22rem_1fr]">
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-base">Add a sale</CardTitle>
+                            <CardTitle className="text-base">{__('Add a sale')}</CardTitle>
                         </CardHeader>
                         <CardContent>
                             <form
@@ -94,11 +99,11 @@ export default function RetailLog({ month, meter, sales, attestedAt, statement }
                             >
                                 {(
                                     [
-                                        ['sold_on', 'Date', 'date'],
-                                        ['customer_name', 'Customer', 'text'],
-                                        ['items', 'What they bought', 'text'],
-                                        ['amount', 'Amount ($)', 'text'],
-                                        ['confirmation', 'Receipt or confirmation no. (optional)', 'text'],
+                                        ['sold_on', __('Date'), 'date'],
+                                        ['customer_name', __('Customer'), 'text'],
+                                        ['items', __('What they bought'), 'text'],
+                                        ['amount', __('Amount ($)'), 'text'],
+                                        ['confirmation', __('Receipt or confirmation no. (optional)'), 'text'],
                                     ] as const
                                 ).map(([key, label, type]) => (
                                     <div key={key} className="grid gap-1.5">
@@ -114,7 +119,7 @@ export default function RetailLog({ month, meter, sales, attestedAt, statement }
                                     </div>
                                 ))}
                                 <div className="grid gap-1.5">
-                                    <Label htmlFor="method">Paid by</Label>
+                                    <Label htmlFor="method">{__('Paid by')}</Label>
                                     <select
                                         id="method"
                                         className="border-input bg-background h-10 rounded-md border px-3 text-sm"
@@ -129,7 +134,7 @@ export default function RetailLog({ month, meter, sales, attestedAt, statement }
                                     </select>
                                 </div>
                                 <Button type="submit" disabled={form.processing}>
-                                    Record sale
+                                    {__('Record sale')}
                                 </Button>
                             </form>
                         </CardContent>
@@ -138,11 +143,13 @@ export default function RetailLog({ month, meter, sales, attestedAt, statement }
                     <div className="grid content-start gap-4">
                         <Card>
                             <CardHeader>
-                                <CardTitle className="text-base">Sales in {month}</CardTitle>
+                                <CardTitle className="text-base">
+                                    {__('Sales in')} {month}
+                                </CardTitle>
                             </CardHeader>
                             <CardContent>
                                 {sales.length === 0 ? (
-                                    <p className="text-muted-foreground text-sm">No sales recorded for this month.</p>
+                                    <p className="text-muted-foreground text-sm">{__('No sales recorded for this month.')}</p>
                                 ) : (
                                     <table className="w-full text-sm">
                                         <tbody>
@@ -159,7 +166,7 @@ export default function RetailLog({ month, meter, sales, attestedAt, statement }
                                                     <td className="py-1.5 text-right">{formatCents(s.cents)}</td>
                                                     <td className="py-1.5 text-right">
                                                         <button
-                                                            aria-label="Remove sale"
+                                                            aria-label={__('Remove sale')}
                                                             className="text-muted-foreground hover:text-red-600"
                                                             onClick={() => router.delete(`/retail-log/${s.id}`, { preserveScroll: true })}
                                                         >
@@ -176,31 +183,31 @@ export default function RetailLog({ month, meter, sales, attestedAt, statement }
 
                         <Card>
                             <CardHeader>
-                                <CardTitle className="text-base">Monthly attestation</CardTitle>
-                                <CardDescription>Sign once a month, for the current month.</CardDescription>
+                                <CardTitle className="text-base">{__('Monthly attestation')}</CardTitle>
+                                <CardDescription>{__('Sign once a month, for the current month.')}</CardDescription>
                             </CardHeader>
                             <CardContent className="grid gap-3 text-sm">
                                 <p className="bg-muted/40 rounded-md p-3">{statement}</p>
                                 {attestedAt ? (
                                     <p className="flex items-center gap-2 text-emerald-700">
-                                        <CheckCircle2 className="size-4" /> Signed {formatDateTime(attestedAt)}
+                                        <CheckCircle2 className="size-4" /> {__('Signed')} {formatDateTime(attestedAt)}
                                     </p>
                                 ) : current ? (
                                     <>
                                         <label className="flex items-center gap-2">
-                                            <input type="checkbox" checked={confirm} onChange={(ev) => setConfirm(ev.target.checked)} /> I confirm the
-                                            statement above.
+                                            <input type="checkbox" checked={confirm} onChange={(ev) => setConfirm(ev.target.checked)} />{' '}
+                                            {__('I confirm the statement above.')}
                                         </label>
                                         <Button
                                             className="justify-self-start"
                                             disabled={!confirm}
                                             onClick={() => router.post('/retail-log/attest', { confirm }, { preserveScroll: true })}
                                         >
-                                            Sign for {month}
+                                            {__('Sign for')} {month}
                                         </Button>
                                     </>
                                 ) : (
-                                    <p className="text-muted-foreground">Not signed for this month.</p>
+                                    <p className="text-muted-foreground">{__('Not signed for this month.')}</p>
                                 )}
                             </CardContent>
                         </Card>

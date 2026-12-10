@@ -18,12 +18,12 @@ final class CommissionEarned extends AlertNotification
 
     public function title(): string
     {
-        return 'You earned '.Money::cents($this->cents)->format();
+        return __('You earned :amount', ['amount' => Money::cents($this->cents)->format()]);
     }
 
     public function body(): string
     {
-        return "From {$this->buyer}'s {$this->what}. It is released to your wallet on {$this->releaseOn}.";
+        return __('From :buyer (:what). It is released to your wallet on :date.', ['buyer' => $this->buyer === 'a customer' ? __('a customer') : $this->buyer, 'what' => __($this->what), 'date' => $this->releaseOn]);
     }
 
     public function url(): string

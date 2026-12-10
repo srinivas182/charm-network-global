@@ -19,12 +19,12 @@ final class AutoshipUpcoming extends AlertNotification
 
     public function title(): string
     {
-        return 'Auto-ship renews on '.$this->date;
+        return __('Auto-ship renews on :date', ['date' => $this->date]);
     }
 
     public function body(): string
     {
-        return "Your Books Package will be charged to {$this->card} on {$this->date}.";
+        return __('Your Books Package will be charged to :card on :date.', ['card' => $this->card, 'date' => $this->date]);
     }
 
     public function url(): string
@@ -35,10 +35,10 @@ final class AutoshipUpcoming extends AlertNotification
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject('Your Books auto-ship renews on '.$this->date)
-            ->line("Your monthly Books Package will be charged to {$this->card} on {$this->date}.")
-            ->line('This keeps you active for your next cycle and keeps your clothing earnings switched on.')
-            ->action('Check card and address', route('member.books'))
-            ->line('Need a different date this month? You can move it or skip a month from the same page.');
+            ->subject(__('Your Books auto-ship renews on :date', ['date' => $this->date]))
+            ->line(__('Your monthly Books Package will be charged to :card on :date.', ['card' => $this->card, 'date' => $this->date]))
+            ->line(__('This keeps you active for your next cycle and keeps your clothing earnings switched on.'))
+            ->action(__('Check card and address'), route('member.books'))
+            ->line(__('Need a different date this month? You can move it or skip a month from the same page.'));
     }
 }

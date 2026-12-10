@@ -1,6 +1,7 @@
 import InputError from '@/components/input-error';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { __ } from '@/lib/i18n';
 import { type Address } from '@/types/commerce';
 
 const countries: [string, string][] = [
@@ -33,12 +34,12 @@ export default function AddressFields({ value, onChange, errors = {} }: Props) {
     return (
         <div className="grid gap-3">
             <div className="grid gap-1.5">
-                <Label htmlFor="ship-name">Full name</Label>
+                <Label htmlFor="ship-name">{__('Full name')}</Label>
                 <Input id="ship-name" autoComplete="shipping name" value={value.name} onChange={set('name')} />
                 <InputError message={err('name')} />
             </div>
             <div className="grid gap-1.5">
-                <Label htmlFor="ship-country">Country</Label>
+                <Label htmlFor="ship-country">{__('Country')}</Label>
                 <select
                     id="ship-country"
                     autoComplete="shipping country"
@@ -48,31 +49,31 @@ export default function AddressFields({ value, onChange, errors = {} }: Props) {
                 >
                     {countries.map(([code, name]) => (
                         <option key={code} value={code}>
-                            {name}
+                            {__(name)}
                         </option>
                     ))}
                 </select>
             </div>
             <div className="grid gap-1.5">
-                <Label htmlFor="ship-line1">Street address</Label>
+                <Label htmlFor="ship-line1">{__('Street address')}</Label>
                 <Input id="ship-line1" autoComplete="shipping address-line1" value={value.line1} onChange={set('line1')} />
                 <InputError message={err('line1')} />
             </div>
             <Input
-                aria-label="Apartment, suite (optional)"
-                placeholder="Apartment, suite (optional)"
+                aria-label={__('Apartment, suite (optional)')}
+                placeholder={__('Apartment, suite (optional)')}
                 autoComplete="shipping address-line2"
                 value={value.line2}
                 onChange={set('line2')}
             />
             <div className="grid gap-3 sm:grid-cols-3">
                 <div className="grid gap-1.5">
-                    <Label htmlFor="ship-city">City</Label>
+                    <Label htmlFor="ship-city">{__('City')}</Label>
                     <Input id="ship-city" autoComplete="shipping address-level2" value={value.city} onChange={set('city')} />
                     <InputError message={err('city')} />
                 </div>
                 <div className="grid gap-1.5">
-                    <Label htmlFor="ship-region">{us ? 'State' : 'State / county'}</Label>
+                    <Label htmlFor="ship-region">{us ? __('State') : __('State / county')}</Label>
                     <Input
                         id="ship-region"
                         autoComplete="shipping address-level1"
@@ -83,13 +84,13 @@ export default function AddressFields({ value, onChange, errors = {} }: Props) {
                     <InputError message={err('region')} />
                 </div>
                 <div className="grid gap-1.5">
-                    <Label htmlFor="ship-postal">{us ? 'ZIP code' : 'Postcode'}</Label>
+                    <Label htmlFor="ship-postal">{us ? __('ZIP code') : __('Postcode')}</Label>
                     <Input id="ship-postal" autoComplete="shipping postal-code" value={value.postal_code} onChange={set('postal_code')} />
                     <InputError message={err('postal_code')} />
                 </div>
             </div>
             <div className="grid gap-1.5">
-                <Label htmlFor="ship-phone">Phone for the courier (optional)</Label>
+                <Label htmlFor="ship-phone">{__('Phone for the courier (optional)')}</Label>
                 <Input id="ship-phone" type="tel" autoComplete="shipping tel" value={value.phone} onChange={set('phone')} />
             </div>
         </div>

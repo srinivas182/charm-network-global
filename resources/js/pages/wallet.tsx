@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
+import { __ } from '@/lib/i18n';
 import { formatCents } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
@@ -45,10 +46,10 @@ export default function WalletPage({ available, held, earned, nextRelease, relea
     const ready = payout.blockers.length === 0;
 
     return (
-        <AppLayout breadcrumbs={[{ title: 'Wallet & payouts', href: '/wallet' }]}>
-            <Head title="Wallet & payouts" />
+        <AppLayout breadcrumbs={[{ title: __('Wallet & payouts'), href: '/wallet' }]}>
+            <Head title={__('Wallet & payouts')} />
             <div className="flex flex-1 flex-col gap-4 p-4 md:p-6">
-                <h1 className="text-2xl font-semibold tracking-tight">Wallet &amp; payouts</h1>
+                <h1 className="text-2xl font-semibold tracking-tight">{__('Wallet & payouts')}</h1>
 
                 {flash?.status && (
                     <p className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{flash.status}</p>
@@ -56,15 +57,16 @@ export default function WalletPage({ available, held, earned, nextRelease, relea
                 {available < 0 && (
                     <p className="flex gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900">
                         <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-                        Your balance is negative because commissions already released were reversed (a refund or cancellation). It is recovered from
-                        your next commissions; withdrawals are paused until then.
+                        {__(
+                            'Your balance is negative because commissions already released were reversed (a refund or cancellation). It is recovered from your next commissions; withdrawals are paused until then.',
+                        )}
                     </p>
                 )}
 
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     <Card>
                         <CardHeader>
-                            <CardDescription className="text-xs font-semibold tracking-wide uppercase">Withdrawable now</CardDescription>
+                            <CardDescription className="text-xs font-semibold tracking-wide uppercase">{__('Withdrawable now')}</CardDescription>
                             <CardTitle className={cn('text-2xl', available < 0 ? 'text-red-700' : 'text-emerald-700')}>
                                 {formatCents(available)}
                             </CardTitle>
@@ -72,31 +74,33 @@ export default function WalletPage({ available, held, earned, nextRelease, relea
                         <CardContent className="grid gap-2">
                             <p className="text-muted-foreground text-xs">
                                 {ready
-                                    ? `Paid to your ${providerName[payout.provider]} account in the next payout batch.`
-                                    : 'Complete the payout checklist below to get paid.'}
+                                    ? __('Paid to your :provider account in the next payout batch.', { provider: providerName[payout.provider] })
+                                    : __('Complete the payout checklist below to get paid.')}
                             </p>
-                            <p className="text-muted-foreground text-xs">Paid out to date: {formatCents(paidOut)}</p>
+                            <p className="text-muted-foreground text-xs">
+                                {__('Paid out to date:')} {formatCents(paidOut)}
+                            </p>
                         </CardContent>
                     </Card>
                     <Card>
                         <CardHeader>
-                            <CardDescription className="text-xs font-semibold tracking-wide uppercase">In the 13-day hold</CardDescription>
+                            <CardDescription className="text-xs font-semibold tracking-wide uppercase">{__('In the 13-day hold')}</CardDescription>
                             <CardTitle className="text-2xl">{formatCents(held)}</CardTitle>
                         </CardHeader>
                         <CardContent className="text-muted-foreground text-sm">
-                            {nextRelease ? `${formatCents(nextRelease.cents)} releases ${formatDateTime(nextRelease.at)}` : 'Nothing on hold.'}
+                            {nextRelease ? `${formatCents(nextRelease.cents)} releases ${formatDateTime(nextRelease.at)}` : __('Nothing on hold.')}
                         </CardContent>
                     </Card>
                     <Card>
                         <CardHeader>
-                            <CardDescription className="text-xs font-semibold tracking-wide uppercase">Earned in total</CardDescription>
+                            <CardDescription className="text-xs font-semibold tracking-wide uppercase">{__('Earned in total')}</CardDescription>
                             <CardTitle className="text-2xl">{formatCents(earned)}</CardTitle>
                         </CardHeader>
-                        <CardContent className="text-muted-foreground text-sm">After rank matching, deflation and any reversals.</CardContent>
+                        <CardContent className="text-muted-foreground text-sm">{__('After rank matching, deflation and any reversals.')}</CardContent>
                     </Card>
                     <Card>
                         <CardHeader>
-                            <CardDescription className="text-xs font-semibold tracking-wide uppercase">Deflation this cycle</CardDescription>
+                            <CardDescription className="text-xs font-semibold tracking-wide uppercase">{__('Deflation this cycle')}</CardDescription>
                         </CardHeader>
                         <CardContent>
                             <DeflationMeterBar meter={deflation} />
@@ -108,13 +112,13 @@ export default function WalletPage({ available, held, earned, nextRelease, relea
                     <Card>
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2 text-base">
-                                <CalendarClock className="size-4" /> Upcoming releases
+                                <CalendarClock className="size-4" /> {__('Upcoming releases')}
                             </CardTitle>
-                            <CardDescription>Each commission is released exactly 13 days after the purchase.</CardDescription>
+                            <CardDescription>{__('Each commission is released exactly 13 days after the purchase.')}</CardDescription>
                         </CardHeader>
                         <CardContent>
                             {releases.length === 0 ? (
-                                <p className="text-muted-foreground text-sm">Nothing scheduled.</p>
+                                <p className="text-muted-foreground text-sm">{__('Nothing scheduled.')}</p>
                             ) : (
                                 <ul className="divide-y text-sm">
                                     {releases.map((r) => (
@@ -130,16 +134,16 @@ export default function WalletPage({ available, held, earned, nextRelease, relea
                     <Card>
                         <CardHeader className="flex-row items-center justify-between">
                             <div>
-                                <CardTitle className="text-base">Recent activity</CardTitle>
-                                <CardDescription>Select a line to see why it is that amount.</CardDescription>
+                                <CardTitle className="text-base">{__('Recent activity')}</CardTitle>
+                                <CardDescription>{__('Select a line to see why it is that amount.')}</CardDescription>
                             </div>
                             <Button asChild variant="outline" size="sm">
-                                <Link href="/commissions">Full history</Link>
+                                <Link href="/commissions">{__('Full history')}</Link>
                             </Button>
                         </CardHeader>
                         <CardContent>
                             {recent.length === 0 ? (
-                                <p className="text-muted-foreground text-sm">No commissions yet. Share your link to start earning.</p>
+                                <p className="text-muted-foreground text-sm">{__('No commissions yet. Share your link to start earning.')}</p>
                             ) : (
                                 <ul className="divide-y">
                                     {recent.map((line) => (
@@ -165,10 +169,10 @@ function PayoutSection({ payout, ready }: { payout: PayoutInfo; ready: boolean }
     const [code, setCode] = useState('');
     const name = providerName[payout.provider];
     const checks: [string, boolean, string | null][] = [
-        [`${name} account linked`, payout.account !== null, null],
-        ['Tax form (W-9 or W-8BEN) approved', !payout.blockers.some((b) => b.startsWith('W-9')), '/kyc-tax'],
-        ['ID check approved', !payout.blockers.some((b) => b.startsWith('ID check')), '/kyc-tax'],
-        ['Balance not negative', !payout.blockers.some((b) => b.startsWith('Negative')), null],
+        [__(':name account linked', { name: name }), payout.account !== null, null],
+        [__('Tax form (W-9 or W-8BEN) approved'), !payout.blockers.some((b) => b.startsWith('W-9')), '/kyc-tax'],
+        [__('ID check approved'), !payout.blockers.some((b) => b.startsWith(__('ID check'))), '/kyc-tax'],
+        [__('Balance not negative'), !payout.blockers.some((b) => b.startsWith(__('Negative'))), null],
     ];
 
     return (
@@ -176,9 +180,13 @@ function PayoutSection({ payout, ready }: { payout: PayoutInfo; ready: boolean }
             <Card>
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2 text-base">
-                        Getting paid {ready ? <Badge className="bg-emerald-600">Ready</Badge> : <Badge variant="outline">Action needed</Badge>}
+                        {__('Getting paid')}{' '}
+                        {ready ? <Badge className="bg-emerald-700">{__('Ready')}</Badge> : <Badge variant="outline">{__('Action needed')}</Badge>}
                     </CardTitle>
-                    <CardDescription>Payouts are sent through {name}. All of these must be in place.</CardDescription>
+                    <CardDescription>
+                        {__('Payouts are sent through')} {name}
+                        {__('. All of these must be in place.')}
+                    </CardDescription>
                 </CardHeader>
                 <CardContent className="grid gap-3">
                     <ul className="grid gap-1.5 text-sm">
@@ -188,7 +196,7 @@ function PayoutSection({ payout, ready }: { payout: PayoutInfo; ready: boolean }
                                 <span className={ok ? '' : 'font-medium'}>{label}</span>
                                 {!ok && href && (
                                     <Link href={href} className="text-xs underline">
-                                        Do it now
+                                        {__('Do it now')}
                                     </Link>
                                 )}
                             </li>
@@ -198,17 +206,19 @@ function PayoutSection({ payout, ready }: { payout: PayoutInfo; ready: boolean }
                     <div className="rounded-lg border p-3 text-sm">
                         <p className="flex items-center justify-between gap-2">
                             <span>
-                                {name} account: <span className="font-mono">{payout.account ?? 'not linked'}</span>
+                                {name} {__('account:')} <span className="font-mono">{payout.account ?? 'not linked'}</span>
                             </span>
                             {!editing && (
                                 <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
-                                    {payout.account ? 'Change' : 'Link account'}
+                                    {payout.account ? __('Change') : __('Link account')}
                                 </Button>
                             )}
                         </p>
                         {editing && (
                             <div className="mt-3 grid gap-2">
-                                <Label htmlFor="acct">The email or account ID you use with {name}</Label>
+                                <Label htmlFor="acct">
+                                    {__('The email or account ID you use with')} {name}
+                                </Label>
                                 <Input id="acct" value={account} onChange={(e) => setAccount(e.target.value)} />
                                 <InputError message={errors.account_ref} />
                                 <SmsConfirm endpoint="/account/confirm-code" code={code} onCode={setCode} error={errors.code} />
@@ -230,32 +240,32 @@ function PayoutSection({ payout, ready }: { payout: PayoutInfo; ready: boolean }
                                             )
                                         }
                                     >
-                                        Save account
+                                        {__('Save account')}
                                     </Button>
                                     <Button variant="ghost" onClick={() => setEditing(false)}>
-                                        Cancel
+                                        {__('Cancel')}
                                     </Button>
                                 </div>
                                 <p className="text-muted-foreground text-xs">
-                                    We confirm this change with a code by text, so nobody else can redirect your money.
+                                    {__('We confirm this change with a code by text, so nobody else can redirect your money.')}
                                 </p>
                             </div>
                         )}
                     </div>
                     {payout.portalUrl && (
                         <a href={payout.portalUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm underline">
-                            Open your {name} account <ExternalLink className="size-3.5" />
+                            {__('Open your')} {name} {__('account')} <ExternalLink className="size-3.5" />
                         </a>
                     )}
                 </CardContent>
             </Card>
             <Card>
                 <CardHeader>
-                    <CardTitle className="text-base">Payout history</CardTitle>
+                    <CardTitle className="text-base">{__('Payout history')}</CardTitle>
                 </CardHeader>
                 <CardContent>
                     {payout.history.length === 0 ? (
-                        <p className="text-muted-foreground text-sm">No payouts yet.</p>
+                        <p className="text-muted-foreground text-sm">{__('No payouts yet.')}</p>
                     ) : (
                         <table className="w-full text-sm">
                             <tbody>
@@ -264,7 +274,9 @@ function PayoutSection({ payout, ready }: { payout: PayoutInfo; ready: boolean }
                                         <td className="py-1.5">
                                             {formatDateTime(p.at)}
                                             {p.failure && (
-                                                <span className="block text-xs text-red-700">{p.failure} The money is back in your wallet.</span>
+                                                <span className="block text-xs text-red-700">
+                                                    {p.failure} {__('The money is back in your wallet.')}
+                                                </span>
                                             )}
                                         </td>
                                         <td>

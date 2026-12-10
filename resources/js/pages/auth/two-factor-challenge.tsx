@@ -6,6 +6,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AuthLayout from '@/layouts/auth-layout';
+import { __ } from '@/lib/i18n';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
 import { type FormEventHandler, useEffect, useState } from 'react';
@@ -40,17 +41,20 @@ export default function TwoFactorChallenge({ maskedPhone, resendIn, devCode }: P
     };
 
     return (
-        <AuthLayout title="Enter your SMS code" description={`We sent a 6-digit code to ${maskedPhone}. It expires in 10 minutes.`}>
-            <Head title="SMS code" />
+        <AuthLayout
+            title={__('Enter your SMS code')}
+            description={__('We sent a 6-digit code to :maskedPhone. It expires in 10 minutes.', { maskedPhone: maskedPhone })}
+        >
+            <Head title={__('SMS code')} />
             <form onSubmit={submit} className="grid gap-5">
                 <DevCodeHint code={devCode} />
                 {useRecovery ? (
                     <div className="grid gap-2">
-                        <Label htmlFor="recovery_code">Recovery code</Label>
+                        <Label htmlFor="recovery_code">{__('Recovery code')}</Label>
                         <Input
                             id="recovery_code"
                             autoFocus
-                            placeholder="XXXX-XXXX"
+                            placeholder={__('XXXX-XXXX')}
                             value={data.recovery_code}
                             onChange={(e) => setData('recovery_code', e.target.value.toUpperCase())}
                         />
@@ -65,12 +69,12 @@ export default function TwoFactorChallenge({ maskedPhone, resendIn, devCode }: P
 
                 <label className="flex items-center gap-3 text-sm">
                     <Checkbox checked={data.trust_device} onCheckedChange={(c) => setData('trust_device', c === true)} />
-                    Trust this device for 30 days
+                    {__('Trust this device for 30 days')}
                 </label>
 
                 <Button type="submit" className="w-full" disabled={processing}>
                     {processing && <LoaderCircle className="size-4 animate-spin" />}
-                    Verify and sign in
+                    {__('Verify and sign in')}
                 </Button>
 
                 <div className="text-muted-foreground flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm">
@@ -81,19 +85,19 @@ export default function TwoFactorChallenge({ maskedPhone, resendIn, devCode }: P
                             onClick={resend}
                             disabled={countdown > 0}
                         >
-                            {countdown > 0 ? `Resend code in 0:${String(countdown).padStart(2, '0')}` : 'Resend code'}
+                            {countdown > 0 ? __('Resend code in 0::countdown', { countdown: String(countdown).padStart(2, '0') }) : __('Resend code')}
                         </button>
                     )}
                     <button type="button" className="underline underline-offset-4" onClick={() => setUseRecovery((v) => !v)}>
-                        {useRecovery ? 'Use an SMS code instead' : 'Use a recovery code'}
+                        {useRecovery ? __('Use an SMS code instead') : __('Use a recovery code')}
                     </button>
                 </div>
                 {flash.status === 'code-sent' && (
-                    <p className="text-center text-sm text-emerald-700">Code sent. It can take a few seconds to arrive.</p>
+                    <p className="text-center text-sm text-emerald-700">{__('Code sent. It can take a few seconds to arrive.')}</p>
                 )}
                 {waitSeconds !== null && (
                     <p className="text-center text-sm text-amber-800">
-                        We texted you a code less than a minute ago. Use that code, or resend when the timer ends.
+                        {__('We texted you a code less than a minute ago. Use that code, or resend when the timer ends.')}
                     </p>
                 )}
             </form>

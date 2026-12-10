@@ -4,6 +4,7 @@ import JoinLayout from '@/components/cng/join-layout';
 import OrderSummary from '@/components/cng/order-summary';
 import { useQuote } from '@/components/cng/use-quote';
 import { Button } from '@/components/ui/button';
+import { __ } from '@/lib/i18n';
 import { formatCents } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { type Prices, type SponsorSummary } from '@/types';
@@ -51,7 +52,7 @@ export default function JoinBooks({ sponsor, prices, annualPlan, name, payment, 
                 },
             );
         } catch (err) {
-            setErrors({ card: err instanceof Error ? err.message : 'Please check your card details.' });
+            setErrors({ card: err instanceof Error ? err.message : __('Please check your card details.') });
             setProcessing(false);
         }
     };
@@ -60,52 +61,59 @@ export default function JoinBooks({ sponsor, prices, annualPlan, name, payment, 
         {
             value: true,
             icon: Repeat,
-            title: 'Monthly auto-ship',
-            badge: 'Recommended',
-            points: ['Keeps you active every cycle', 'Unlocks clothing earnings', 'Skip a month or cancel any time'],
+            title: __('Monthly auto-ship'),
+            badge: __('Recommended'),
+            points: [__('Keeps you active every cycle'), __('Unlocks clothing earnings'), __('Skip a month or cancel any time')],
         },
         {
             value: false,
             icon: ShoppingBag,
-            title: 'One-time purchase',
+            title: __('One-time purchase'),
             badge: null,
-            points: ['Active for this cycle', 'Books earnings only', 'Buy again each cycle to stay active'],
+            points: [__('Active for this cycle'), __('Books earnings only'), __('Buy again each cycle to stay active')],
         },
     ];
 
     return (
         <JoinLayout
             step={4}
-            title="Your first Books Package"
-            description={`One book, ${formatCents(prices.books_cents)}. Every member needs one Books purchase in each 30-day cycle to stay active.`}
+            title={__('Your first Books Package')}
+            description={__('One book, :books_cents. Every member needs one Books purchase in each 30-day cycle to stay active.', {
+                books_cents: formatCents(prices.books_cents),
+            })}
             sponsor={sponsor}
             aside={
                 <div className="bg-card grid gap-3 rounded-xl border p-5">
-                    <p className="font-semibold">Order summary</p>
+                    <p className="font-semibold">{__('Order summary')}</p>
                     <OrderSummary
                         quote={quote}
                         loading={loading}
                         note={
                             autoship
-                                ? `Then ${formatCents(prices.books_cents)} + shipping and tax every 30 days, starting on day 1 of your next cycle.`
+                                ? __('Then :books_cents + shipping and tax every 30 days, starting on day 1 of your next cycle.', {
+                                      books_cents: formatCents(prices.books_cents),
+                                  })
                                 : undefined
                         }
                     />
                     <p className="text-muted-foreground text-xs">
                         {annualPlan === 'instalments'
-                            ? `Then ${prices.instalments} membership instalments of ${formatCents(prices.instalment_cents)}, one each month, taken from your commissions first.`
-                            : 'Your membership is paid for the year.'}{' '}
-                        You can cancel within 3 business days for a full refund.
+                            ? __(
+                                  'Then :instalments membership instalments of :instalment_cents, one each month, taken from your commissions first.',
+                                  { instalments: prices.instalments, instalment_cents: formatCents(prices.instalment_cents) },
+                              )
+                            : __('Your membership is paid for the year.')}{' '}
+                        {__('You can cancel within 3 business days for a full refund.')}
                     </p>
                 </div>
             }
         >
             <form onSubmit={submit} className="grid gap-6">
                 <fieldset className="grid gap-3 sm:grid-cols-2">
-                    <legend className="mb-2 text-sm font-semibold">How would you like to receive your book?</legend>
+                    <legend className="mb-2 text-sm font-semibold">{__('How would you like to receive your book?')}</legend>
                     {options.map((o) => (
                         <button
-                            key={o.title}
+                            key={__(o.title)}
                             type="button"
                             onClick={() => setAutoship(o.value)}
                             aria-pressed={autoship === o.value}
@@ -115,7 +123,7 @@ export default function JoinBooks({ sponsor, prices, annualPlan, name, payment, 
                             )}
                         >
                             <div className="flex items-center gap-2 font-semibold">
-                                <o.icon className="size-4" /> {o.title}
+                                <o.icon className="size-4" /> {__(o.title)}
                                 {o.badge && <span className="ml-auto rounded-full bg-[#0F7B6C] px-2 py-0.5 text-[11px] text-white">{o.badge}</span>}
                             </div>
                             <ul className="text-muted-foreground mt-2 grid gap-1 text-sm">
@@ -130,7 +138,7 @@ export default function JoinBooks({ sponsor, prices, annualPlan, name, payment, 
                 </fieldset>
 
                 <section className="grid gap-3">
-                    <h2 className="text-sm font-semibold">Shipping address</h2>
+                    <h2 className="text-sm font-semibold">{__('Shipping address')}</h2>
                     <AddressFields
                         value={address}
                         onChange={setAddress}
@@ -139,15 +147,15 @@ export default function JoinBooks({ sponsor, prices, annualPlan, name, payment, 
                 </section>
 
                 <section className="grid gap-3">
-                    <h2 className="text-sm font-semibold">Card</h2>
+                    <h2 className="text-sm font-semibold">{__('Card')}</h2>
                     <CardFields ref={card} payment={payment} error={errors.card ?? errors.email ?? errors.phone} />
                 </section>
 
                 <Button type="submit" size="lg" disabled={processing || !quote || !paymentsReady} className="bg-[#0F7B6C] hover:bg-[#0c6a5d]">
                     {processing && <LoaderCircle className="size-4 animate-spin" />}
-                    {quote ? `Pay ${formatCents(quote.total_cents)} and join` : 'Pay and join'}
+                    {quote ? __('Pay :total_cents and join', { total_cents: formatCents(quote.total_cents) }) : __('Pay and join')}
                 </Button>
-                {!paymentsReady && <p className="text-sm text-red-600">Card payments are not set up yet. Please try again later.</p>}
+                {!paymentsReady && <p className="text-sm text-red-600">{__('Card payments are not set up yet. Please try again later.')}</p>}
             </form>
         </JoinLayout>
     );

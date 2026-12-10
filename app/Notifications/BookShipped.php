@@ -19,12 +19,12 @@ final class BookShipped extends AlertNotification
 
     public function title(): string
     {
-        return 'Your book is on its way';
+        return __('Your book is on its way');
     }
 
     public function body(): string
     {
-        return "Order {$this->reference} has been printed and shipped.";
+        return __('Order :reference has been printed and shipped.', ['reference' => $this->reference]);
     }
 
     public function url(): string
@@ -34,8 +34,8 @@ final class BookShipped extends AlertNotification
 
     public function toMail(object $notifiable): MailMessage
     {
-        $mail = (new MailMessage)->subject('Your book is on its way')->line("Order {$this->reference} has been printed and shipped.");
+        $mail = (new MailMessage)->subject($this->title())->line($this->body());
 
-        return $this->trackingUrl !== null ? $mail->action('Track your book', $this->trackingUrl) : $mail->action('See your orders', route('member.books'));
+        return $this->trackingUrl !== null ? $mail->action(__('Track your book'), $this->trackingUrl) : $mail->action(__('See your orders'), route('member.books'));
     }
 }

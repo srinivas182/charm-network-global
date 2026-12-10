@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { useIsMobile } from '@/hooks/use-mobile';
 import AppLayout from '@/layouts/app-layout';
 import { getJson } from '@/lib/http';
+import { __ } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { type MemberNode, type MemberStatus } from '@/types';
 import { Head, router } from '@inertiajs/react';
@@ -47,22 +48,22 @@ export default function Team({ me, levels, children, list }: Props) {
     const total = (lvl: string) => Object.values(levels[lvl] ?? {}).reduce((a, b) => a + (b ?? 0), 0);
 
     return (
-        <AppLayout breadcrumbs={[{ title: 'My team', href: '/team' }]}>
-            <Head title="My team" />
+        <AppLayout breadcrumbs={[{ title: __('My team'), href: '/team' }]}>
+            <Head title={__('My team')} />
             <div className="flex flex-1 flex-col gap-4 p-4 md:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
-                        <h1 className="text-2xl font-semibold tracking-tight">My team</h1>
-                        <Badge variant="secondary">Screen D5</Badge>
+                        <h1 className="text-2xl font-semibold tracking-tight">{__('My team')}</h1>
+                        <Badge variant="secondary">{__('Screen D5')}</Badge>
                     </div>
-                    <div className="inline-flex rounded-lg border p-1" role="group" aria-label="View">
+                    <div className="inline-flex rounded-lg border p-1" role="group" aria-label={__('View')}>
                         <Button
                             size="sm"
                             variant={view === 'tree' ? 'default' : 'ghost'}
                             onClick={() => setView('tree')}
                             aria-pressed={view === 'tree'}
                         >
-                            <ListTree className="size-4" /> Tree
+                            <ListTree className="size-4" /> {__('Tree')}
                         </Button>
                         <Button
                             size="sm"
@@ -70,7 +71,7 @@ export default function Team({ me, levels, children, list }: Props) {
                             onClick={() => setView('list')}
                             aria-pressed={view === 'list'}
                         >
-                            <Rows3 className="size-4" /> List
+                            <Rows3 className="size-4" /> {__('List')}
                         </Button>
                     </div>
                 </div>
@@ -89,10 +90,12 @@ export default function Team({ me, levels, children, list }: Props) {
                                 view === 'list' && list.level === lvl && 'border-primary ring-primary/20 ring-2',
                             )}
                         >
-                            <span className="text-muted-foreground block text-xs font-semibold tracking-wide uppercase">Level {lvl}</span>
+                            <span className="text-muted-foreground block text-xs font-semibold tracking-wide uppercase">
+                                {__('Level')} {lvl}
+                            </span>
                             <span className="block text-2xl font-bold tabular-nums">{total(String(lvl))}</span>
                             <span className="text-muted-foreground block text-xs">
-                                {levels[lvl]?.active ?? 0} active · {levels[lvl]?.dormant ?? 0} dormant
+                                {levels[lvl]?.active ?? 0} {__('active ·')} {levels[lvl]?.dormant ?? 0} {__('dormant')}
                             </span>
                         </button>
                     ))}
@@ -119,7 +122,7 @@ export default function Team({ me, levels, children, list }: Props) {
                             <>
                                 <CardHeader className="gap-3">
                                     <CardTitle className="text-base">
-                                        Level {list.level} · {list.total} {list.needsHelp ? 'dormant' : 'members'}
+                                        {__('Level')} {list.level} · {list.total} {list.needsHelp ? 'dormant' : 'members'}
                                     </CardTitle>
                                     <div className="flex flex-col gap-2 sm:flex-row">
                                         <form
@@ -131,8 +134,8 @@ export default function Team({ me, levels, children, list }: Props) {
                                         >
                                             <Search className="text-muted-foreground absolute top-2.5 left-3 size-4" aria-hidden="true" />
                                             <Input
-                                                aria-label="Search by name or ID"
-                                                placeholder="Search by name or ID"
+                                                aria-label={__('Search by name or ID')}
+                                                placeholder={__('Search by name or ID')}
                                                 className="pl-9"
                                                 value={query}
                                                 onChange={(e) => setQuery(e.target.value)}
@@ -143,13 +146,13 @@ export default function Team({ me, levels, children, list }: Props) {
                                             onClick={() => visit({ needs_help: list.needsHelp ? 0 : 1, page: 1 })}
                                             aria-pressed={list.needsHelp}
                                         >
-                                            <LifeBuoy className="size-4" /> Needs help
+                                            <LifeBuoy className="size-4" /> {__('Needs help')}
                                         </Button>
                                     </div>
                                 </CardHeader>
                                 <CardContent>
                                     {list.items.length === 0 ? (
-                                        <p className="text-muted-foreground py-6 text-center text-sm">No members here yet.</p>
+                                        <p className="text-muted-foreground py-6 text-center text-sm">{__('No members here yet.')}</p>
                                     ) : (
                                         <ul className="divide-y">
                                             {list.items.map((m) => (
@@ -168,7 +171,7 @@ export default function Team({ me, levels, children, list }: Props) {
                                                         <span className="min-w-0 flex-1">
                                                             <span className="block truncate font-medium">{m.name}</span>
                                                             <span className="text-muted-foreground block text-xs">
-                                                                ID {m.id} · joined {m.joinedAt}
+                                                                {__('ID')} {m.id} {__('· joined')} {m.joinedAt}
                                                             </span>
                                                             <StatusBadge status={m.status} className="mt-1 sm:hidden" />
                                                         </span>
@@ -186,10 +189,10 @@ export default function Team({ me, levels, children, list }: Props) {
                                                 disabled={list.page <= 1}
                                                 onClick={() => visit({ page: list.page - 1 })}
                                             >
-                                                Previous
+                                                {__('Previous')}
                                             </Button>
                                             <span>
-                                                Page {list.page} of {list.lastPage}
+                                                {__('Page')} {list.page} {__('of')} {list.lastPage}
                                             </span>
                                             <Button
                                                 variant="outline"
@@ -197,7 +200,7 @@ export default function Team({ me, levels, children, list }: Props) {
                                                 disabled={list.page >= list.lastPage}
                                                 onClick={() => visit({ page: list.page + 1 })}
                                             >
-                                                Next
+                                                {__('Next')}
                                             </Button>
                                         </div>
                                     )}
@@ -208,17 +211,17 @@ export default function Team({ me, levels, children, list }: Props) {
 
                     <Card className="h-fit">
                         <CardHeader>
-                            <CardTitle className="text-base">{selected ? selected.name : 'Select a member'}</CardTitle>
+                            <CardTitle className="text-base">{selected ? selected.name : __('Select a member')}</CardTitle>
                         </CardHeader>
                         <CardContent className="text-sm">
                             {selected ? (
                                 <dl className="divide-y">
                                     {[
-                                        ['Member ID', String(selected.id)],
-                                        ['Level', `Level ${selected.depth}`],
-                                        ['Status', statusLabel(selected.status)],
-                                        ['Joined', selected.joinedAt],
-                                        ['Their team', `${selected.teamSize ?? 0} members`],
+                                        [__('Member ID'), String(selected.id)],
+                                        [__('Level'), `Level ${selected.depth}`],
+                                        [__('Status'), statusLabel(selected.status)],
+                                        [__('Joined'), selected.joinedAt],
+                                        [__('Their team'), `${selected.teamSize ?? 0} members`],
                                     ].map(([k, v]) => (
                                         <div key={k} className="flex justify-between py-2">
                                             <dt className="text-muted-foreground">{k}</dt>
@@ -227,11 +230,11 @@ export default function Team({ me, levels, children, list }: Props) {
                                     ))}
                                 </dl>
                             ) : (
-                                <p className="text-muted-foreground">Tap anyone in your team to see their status and team size.</p>
+                                <p className="text-muted-foreground">{__('Tap anyone in your team to see their status and team size.')}</p>
                             )}
                             {selected?.status === 'dormant' && (
                                 <p className="mt-3 rounded-md bg-amber-50 p-3 text-amber-900">
-                                    Dormant: they keep their place if they buy a Books Package within their 30-day restart window.
+                                    {__('Dormant: they keep their place if they buy a Books Package within their 30-day restart window.')}
                                 </p>
                             )}
                         </CardContent>
@@ -245,9 +248,9 @@ export default function Team({ me, levels, children, list }: Props) {
 function EmptyTeam() {
     return (
         <div className="py-10 text-center">
-            <p className="font-semibold">Your team starts with your link</p>
+            <p className="font-semibold">{__('Your team starts with your link')}</p>
             <p className="text-muted-foreground mt-1 text-sm">
-                Share your personal link from the dashboard. Everyone who joins through it appears here.
+                {__('Share your personal link from the dashboard. Everyone who joins through it appears here.')}
             </p>
         </div>
     );

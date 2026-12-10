@@ -41,7 +41,7 @@ abstract class AlertNotification extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)->subject($this->title())->line($this->body())->action('Open', $this->url());
+        return (new MailMessage)->subject($this->title())->line($this->body())->action(__('Open'), $this->url());
     }
 
     /** Short text message (under 160 characters where possible). */

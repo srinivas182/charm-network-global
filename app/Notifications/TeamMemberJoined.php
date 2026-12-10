@@ -17,12 +17,12 @@ final class TeamMemberJoined extends AlertNotification
 
     public function title(): string
     {
-        return "{$this->name} joined your team";
+        return __(':name joined your team', ['name' => $this->name]);
     }
 
     public function body(): string
     {
-        return "{$this->name} (#{$this->memberId}) joined with your link. Say welcome and help them place their first Books order.";
+        return __(':name (#:id) joined with your link. Say welcome and help them place their first Books order.', ['name' => $this->name, 'id' => $this->memberId]);
     }
 
     public function url(): string

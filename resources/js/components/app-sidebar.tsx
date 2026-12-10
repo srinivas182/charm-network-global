@@ -2,6 +2,7 @@ import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
+import { __ } from '@/lib/i18n';
 import { adminNavFor, backOfficeFor, memberNav } from '@/lib/navigation';
 import { type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
@@ -16,9 +17,9 @@ export function AppSidebar() {
     const switchItems: NavItem[] = isAdmin
         ? area === 'admin'
             ? member
-                ? [{ title: 'Member back office', url: '/dashboard', icon: LayoutGrid }]
+                ? [{ title: __('Member back office'), url: '/dashboard', icon: LayoutGrid }]
                 : []
-            : [{ title: 'Super Admin', url: '/admin', icon: ShieldCheck }]
+            : [{ title: __('Super Admin'), url: '/admin', icon: ShieldCheck }]
         : [];
 
     return (
@@ -28,7 +29,7 @@ export function AppSidebar() {
                     <SidebarMenuItem>
                         <SidebarMenuButton size="lg" asChild>
                             <Link href={area === 'admin' || !member ? '/admin' : '/dashboard'} prefetch>
-                                <AppLogo subtitle={area === 'admin' ? 'Super Admin' : 'Distributor back office'} />
+                                <AppLogo subtitle={area === 'admin' ? __('Super Admin') : __('Distributor back office')} />
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -36,7 +37,10 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent>
-                <NavMain items={area === 'admin' ? adminNavFor(capabilities) : memberNav} label={area === 'admin' ? 'Super Admin' : 'Back office'} />
+                <NavMain
+                    items={area === 'admin' ? adminNavFor(capabilities) : memberNav}
+                    label={area === 'admin' ? __('Super Admin') : __('Back office')}
+                />
             </SidebarContent>
 
             <SidebarFooter>

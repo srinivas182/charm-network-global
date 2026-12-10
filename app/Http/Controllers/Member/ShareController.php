@@ -27,7 +27,7 @@ final class ShareController
         return Inertia::render('share', [
             'link' => $link,
             'shopLink' => rtrim((string) config('cng.shop_url'), '/').'/?ref='.$member->linkSlug(),
-            'messages' => array_map(fn (array $m): array => [...$m, 'text' => strtr($m['text'], ['{name}' => $first, '{link}' => $link])], $messages),
+            'messages' => array_map(fn (array $m): array => [...$m, 'label' => __($m['label']), 'text' => strtr(__($m['text']), ['{name}' => $first, '{link}' => $link])], $messages),
             'totals' => $visits->totals($member->id),
             'weekly' => $visits->weekly($member->id),
         ]);
