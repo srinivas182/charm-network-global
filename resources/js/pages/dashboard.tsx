@@ -93,7 +93,7 @@ export default function Dashboard({ me, checklist, followUps, celebrations, team
                                 </div>
                             </div>
                             <div className="flex shrink-0 gap-2">
-                                <Button asChild className="bg-[#0F7B6C] hover:bg-[#0c6a5d]">
+                                <Button asChild className="bg-[#990000] hover:bg-[#7a0000]">
                                     <Link href="/books">{__('Buy Books & restart')}</Link>
                                 </Button>
                             </div>
@@ -146,7 +146,7 @@ export default function Dashboard({ me, checklist, followUps, celebrations, team
                     </Card>
                 )}
 
-                <div className="grid gap-4 lg:grid-cols-2">
+                <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
                     <OnboardingChecklist steps={checklist} />
                     <CyclePlan me={me} />
                 </div>
@@ -241,7 +241,7 @@ export default function Dashboard({ me, checklist, followUps, celebrations, team
                     </Card>
                 </div>
 
-                <div className="grid gap-4 lg:grid-cols-2">
+                <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
                     <Card>
                         <CardHeader className="flex-row items-center justify-between">
                             <div>
@@ -298,7 +298,7 @@ export default function Dashboard({ me, checklist, followUps, celebrations, team
                             <Button variant="outline" onClick={copy}>
                                 <Copy className="size-4" /> {copied ? __('Copied') : __('Copy link')}
                             </Button>
-                            <Button asChild className="bg-[#0F7B6C] hover:bg-[#0c6a5d]">
+                            <Button asChild className="bg-[#990000] hover:bg-[#7a0000]">
                                 <Link href="/share">
                                     <Share2 className="size-4" /> {__('Share & QR code')}
                                 </Link>

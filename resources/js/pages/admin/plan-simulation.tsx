@@ -207,7 +207,7 @@ export default function PlanSimulation({ simulation, draft, winners, losers }: P
                                 aria-valuemax={100}
                                 aria-valuenow={simulation.progress}
                             >
-                                <div className="h-full rounded-full bg-[#0F7B6C] transition-all" style={{ width: `${simulation.progress}%` }} />
+                                <div className="h-full rounded-full bg-[#990000] transition-all" style={{ width: `${simulation.progress}%` }} />
                             </div>
                         </CardContent>
                     </Card>

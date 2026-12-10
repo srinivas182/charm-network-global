@@ -1,4 +1,4 @@
-import AppLogoIcon from '@/components/app-logo-icon';
+import { BrandWordmark } from '@/components/app-logo-icon';
 import { __ } from '@/lib/i18n';
 import { formatCents } from '@/lib/money';
 import { type Prices, type SharedData, type SponsorSummary } from '@/types';
@@ -26,12 +26,11 @@ export default function Welcome({ sponsor, shopUrl, prices }: Props) {
     return (
         <>
             <Head title={__('Charm Network Global')} />
-            <div className="min-h-screen bg-[#F4F5F7] text-[#15171C]">
-                <section className="bg-[#15171C] text-white">
+            <div className="min-h-screen bg-[#F4F5F7] text-[#231F20]">
+                <section className="bg-[#231F20] text-white">
                     <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-5 sm:px-6">
                         <Link href="/" className="flex items-center gap-2 font-semibold">
-                            <AppLogoIcon className="size-8 fill-current text-[#5FC7B2]" />
-                            <span>{__('Charm Network Global')}</span>
+                            <BrandWordmark tone="light" className="h-14 sm:h-20" />
                         </Link>
                         <nav className="flex items-center gap-2 text-sm sm:gap-5">
                             <a href="#books" className="hidden text-white/80 hover:text-white sm:inline">

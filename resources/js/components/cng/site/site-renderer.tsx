@@ -12,7 +12,7 @@ import { ACCENTS, type SiteProps, type SiteSection, siteWords, type SiteWords } 
 export default function SiteRenderer(props: SiteProps) {
     const { site, member } = props;
     const w = siteWords(site.language);
-    const accent = ACCENTS[site.theme.accent] ?? ACCENTS.emerald;
+    const accent = ACCENTS[site.theme.accent] ?? ACCENTS.crimson;
     const style = { '--accent': accent.hex, '--accent-soft': accent.soft } as CSSProperties;
     const heading = site.theme.font === 'serif' ? 'font-serif' : 'font-sans';
     const dark = site.template === 'bold';
@@ -23,10 +23,11 @@ export default function SiteRenderer(props: SiteProps) {
         <div
             style={style}
             lang={site.language}
-            className={cn('@container min-h-full font-sans text-[#15171C] antialiased', site.template === 'classic' ? 'bg-[#FBF8F3]' : 'bg-white')}
+            className={cn('@container min-h-full font-sans text-[#231F20] antialiased', site.template === 'classic' ? 'bg-[#FBF8F3]' : 'bg-white')}
         >
-            <header className={cn('sticky top-0 z-10 border-b backdrop-blur', dark ? 'border-white/10 bg-[#111214]/90 text-white' : 'bg-white/90')}>
+            <header className={cn('sticky top-0 z-10 border-b backdrop-blur', dark ? 'border-white/10 bg-[#1A1617]/90 text-white' : 'bg-white/90')}>
                 <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3">
+                    <img src="/brand/seal-96.png" alt="Charm Network Global" className="size-10 shrink-0 rounded-full" />
                     <div className="mr-auto min-w-0 leading-tight">
                         <p className={cn('truncate font-semibold', heading)}>{member.name}</p>
                         <p className={cn('truncate text-xs', dark ? 'text-white/60' : 'text-slate-500')}>
@@ -48,7 +49,7 @@ export default function SiteRenderer(props: SiteProps) {
                     <Section key={s.id} section={s} index={i} ctx={ctx} />
                 ))}
             </main>
-            <footer className={cn('border-t px-4 py-8 text-sm', dark ? 'border-white/10 bg-[#111214] text-white/70' : 'bg-slate-50 text-slate-600')}>
+            <footer className={cn('border-t px-4 py-8 text-sm', dark ? 'border-white/10 bg-[#1A1617] text-white/70' : 'bg-slate-50 text-slate-600')}>
                 <div className="mx-auto grid max-w-5xl gap-3">
                     <p>
                         <A ctx={ctx} href={props.links.disclosure} className="font-medium underline underline-offset-4">
@@ -99,7 +100,7 @@ function Section({ section, index, ctx }: { section: SiteSection; index: number;
     const alt = dark ? index % 2 === 0 : index % 2 === 1;
     const band = cn(
         'px-4 py-14 @2xl:py-20',
-        dark ? (alt ? 'bg-[#111214] text-white' : 'bg-white') : site.template === 'classic' ? (alt ? 'bg-white' : '') : alt ? 'bg-slate-50' : '',
+        dark ? (alt ? 'bg-[#1A1617] text-white' : 'bg-white') : site.template === 'classic' ? (alt ? 'bg-white' : '') : alt ? 'bg-slate-50' : '',
     );
     const title = (text: string) =>
         text && (
@@ -132,7 +133,7 @@ function Section({ section, index, ctx }: { section: SiteSection; index: number;
                 );
             }
             return (
-                <section className={cn('px-4 py-14 @2xl:py-24', dark ? 'bg-[#111214] text-white' : 'bg-[var(--accent-soft)]')}>
+                <section className={cn('px-4 py-14 @2xl:py-24', dark ? 'bg-[#1A1617] text-white' : 'bg-[var(--accent-soft)]')}>
                     <div className="mx-auto grid max-w-5xl items-center gap-10 @2xl:grid-cols-[1.2fr_1fr]">
                         <div>
                             <h1 className={cn('font-bold tracking-tight', heading, dark ? 'text-5xl @2xl:text-7xl' : 'text-4xl @2xl:text-6xl')}>
@@ -243,7 +244,7 @@ function Section({ section, index, ctx }: { section: SiteSection; index: number;
                 <section className={band}>
                     <div className="mx-auto max-w-3xl">
                         {title(d.title)}
-                        <div className="mt-8 divide-y rounded-2xl border bg-white text-[#15171C]">
+                        <div className="mt-8 divide-y rounded-2xl border bg-white text-[#231F20]">
                             {(d.items ?? []).map((key) =>
                                 ctx.faq[key] ? (
                                     <details key={key} className="group p-5">
@@ -306,7 +307,7 @@ function Section({ section, index, ctx }: { section: SiteSection; index: number;
                                 key={k}
                                 ctx={ctx}
                                 href={d[k]}
-                                className="inline-flex items-center gap-2 rounded-full border bg-white px-4 py-2 text-sm font-medium text-[#15171C]"
+                                className="inline-flex items-center gap-2 rounded-full border bg-white px-4 py-2 text-sm font-medium text-[#231F20]"
                             >
                                 <Icon className="size-4" aria-hidden /> {label}
                             </A>
@@ -315,7 +316,7 @@ function Section({ section, index, ctx }: { section: SiteSection; index: number;
                             <A
                                 ctx={ctx}
                                 href={`https://wa.me/${d.whatsapp}`}
-                                className="inline-flex items-center gap-2 rounded-full border bg-white px-4 py-2 text-sm font-medium text-[#15171C]"
+                                className="inline-flex items-center gap-2 rounded-full border bg-white px-4 py-2 text-sm font-medium text-[#231F20]"
                             >
                                 <MessageCircle className="size-4" aria-hidden /> WhatsApp
                             </A>
@@ -350,7 +351,7 @@ function Contact({ ctx, title, intro, className }: { ctx: Ctx; title: string; in
     const page = usePage<{ flash?: { asked?: boolean } }>().props;
     const form = useForm({ name: '', email: '', phone: '', message: '', consent_email: true, consent_sms: false, website: '' });
     const field =
-        'w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-[#15171C] outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/30';
+        'w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-[#231F20] outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/30';
     const live = ctx.mode === 'live';
 
     return (
@@ -366,7 +367,7 @@ function Contact({ ctx, title, intro, className }: { ctx: Ctx; title: string; in
                     </p>
                 ) : (
                     <form
-                        className="mt-8 grid gap-3 rounded-2xl border bg-white p-5 text-[#15171C] @xl:grid-cols-2"
+                        className="mt-8 grid gap-3 rounded-2xl border bg-white p-5 text-[#231F20] @xl:grid-cols-2"
                         onSubmit={(e) => {
                             e.preventDefault();
                             if (live) {

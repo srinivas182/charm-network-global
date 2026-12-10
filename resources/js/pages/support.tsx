@@ -141,7 +141,7 @@ export default function Support({ faqs, categories, orders, tickets }: Props) {
                                     />
                                     <InputError message={e.body} />
                                 </div>
-                                <Button type="submit" disabled={form.processing} className="justify-self-start bg-[#0F7B6C] hover:bg-[#0c6a5d]">
+                                <Button type="submit" disabled={form.processing} className="justify-self-start bg-[#990000] hover:bg-[#7a0000]">
                                     {__('Send ticket')}
                                 </Button>
                             </form>

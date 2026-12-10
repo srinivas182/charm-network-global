@@ -24,11 +24,11 @@ export default function IncomeDisclosurePage({ statement, isCurrent, earlier }: 
     return (
         <>
             <Head title={__('Income Disclosure Statement')} />
-            <div className="min-h-screen bg-[#F4F5F7] text-[#15171C]">
-                <header className="bg-[#15171C] text-white">
+            <div className="min-h-screen bg-[#F4F5F7] text-[#231F20]">
+                <header className="bg-[#231F20] text-white">
                     <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-4">
                         <Link href="/" className="flex items-center gap-2 font-semibold">
-                            <AppLogoIcon className="size-7 fill-current" /> Charm Network Global
+                            <AppLogoIcon className="size-7" alt="" /> Charm Network Global
                         </Link>
                     </div>
                 </header>

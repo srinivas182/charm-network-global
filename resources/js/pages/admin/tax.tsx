@@ -187,7 +187,7 @@ export default function Tax({ year, years, salesTax, forms, nec, canExport }: Pr
                                             <td className="text-right">
                                                 <Badge
                                                     variant="outline"
-                                                    className={cn(r.reportable ? 'border-[#0F7B6C] text-[#0F7B6C]' : 'text-muted-foreground')}
+                                                    className={cn(r.reportable ? 'border-[#990000] text-[#990000]' : 'text-muted-foreground')}
                                                 >
                                                     {r.reportable ? 'Required' : 'Not required'}
                                                 </Badge>

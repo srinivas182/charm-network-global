@@ -1,4 +1,4 @@
-import AppLogoIcon from '@/components/app-logo-icon';
+import { BrandWordmark } from '@/components/app-logo-icon';
 import LanguageSwitch from '@/components/cng/language-switch';
 import { __ } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -23,11 +23,10 @@ export default function JoinLayout({ step, title, description, sponsor, children
     return (
         <div className="bg-background min-h-screen">
             <Head title={`Join · ${title}`} />
-            <header className="bg-[#15171C] text-white">
+            <header className="bg-[#231F20] text-white">
                 <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
                     <Link href="/" className="flex items-center gap-2 font-semibold">
-                        <AppLogoIcon className="size-7 fill-current text-[#5FC7B2]" />
-                        {__('Charm Network Global')}
+                        <BrandWordmark tone="light" className="h-12 sm:h-16" />
                     </Link>
                     <LanguageSwitch className="ml-auto text-white [&_button]:text-white/80 [&_button[aria-pressed=true]]:bg-white/15 [&_button[aria-pressed=true]]:text-white [&_svg]:text-white/70" />
                     {sponsor && (

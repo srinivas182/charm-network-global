@@ -13,7 +13,7 @@ final class SiteLibrary
 {
     public const TEMPLATES = ['modern', 'classic', 'bold'];
 
-    public const ACCENTS = ['emerald', 'navy', 'plum', 'coral', 'gold', 'slate'];
+    public const ACCENTS = ['crimson', 'noir', 'emerald', 'navy', 'plum', 'coral', 'gold', 'slate'];
 
     public const FONTS = ['sans', 'serif'];
 
@@ -86,7 +86,7 @@ final class SiteLibrary
         return [
             'template' => $template,
             'theme' => ['accent' => match ($template) {
-                'classic' => 'navy', 'bold' => 'coral', default => 'emerald'
+                'classic' => 'noir', default => 'crimson'
             }, 'font' => $template === 'classic' ? 'serif' : 'sans'],
             'language' => $language,
             'description' => $es ? "Libros y ropa de Charm Network Global con {$firstName}." : "Books and clothing from Charm Network Global with {$firstName}.",

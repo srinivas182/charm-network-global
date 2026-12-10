@@ -25,6 +25,8 @@ export interface SiteProps {
 }
 
 export const ACCENTS: Record<string, { hex: string; soft: string; name: string }> = {
+    crimson: { hex: '#990000', soft: '#F7ECEC', name: 'Crimson' },
+    noir: { hex: '#231F20', soft: '#EFEDEE', name: 'Noir' },
     emerald: { hex: '#0E6B5C', soft: '#E7F3F0', name: 'Emerald' },
     navy: { hex: '#1E3A8A', soft: '#E8EDFA', name: 'Navy' },
     plum: { hex: '#6B2D5C', soft: '#F5EAF2', name: 'Plum' },

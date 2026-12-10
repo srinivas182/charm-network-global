@@ -88,7 +88,7 @@ export default function Shop({ me, brackets, ownOrders, retailOrders }: Props) {
                                         title={`CP${b.rank}: ${formatCents(b.minCents)}${b.maxCents ? ` – ${formatCents(b.maxCents)}` : '+'}`}
                                         className={cn(
                                             'flex h-7 flex-1 items-center justify-center rounded text-[10px] font-semibold',
-                                            cycle?.cpRank && b.rank <= cycle.cpRank ? 'bg-[#0F7B6C] text-white' : 'bg-muted text-muted-foreground',
+                                            cycle?.cpRank && b.rank <= cycle.cpRank ? 'bg-[#990000] text-white' : 'bg-muted text-muted-foreground',
                                         )}
                                     >
                                         {b.rank}
@@ -111,7 +111,7 @@ export default function Shop({ me, brackets, ownOrders, retailOrders }: Props) {
                                 <Button variant="outline" onClick={copy}>
                                     <Copy className="size-4" /> {copied ? __('Copied') : __('Copy shop link')}
                                 </Button>
-                                <Button asChild className="bg-[#0F7B6C] hover:bg-[#0c6a5d]">
+                                <Button asChild className="bg-[#990000] hover:bg-[#7a0000]">
                                     <a href={me.shopLink} target="_blank" rel="noreferrer">
                                         <ExternalLink className="size-4" /> {__('Shop billyisaac.shop')}
                                     </a>

@@ -6,14 +6,14 @@
 <style>
     @page { margin: 36px 40px 56px; }
     body { font-family: DejaVu Sans, sans-serif; font-size: 10px; color: #1f2328; }
-    h1 { font-size: 18px; margin: 0 0 2px; color: #0b3d36; }
-    h2 { font-size: 12px; margin: 18px 0 6px; color: #0b3d36; }
+    h1 { font-size: 18px; margin: 0 0 2px; color: #231F20; }
+    h2 { font-size: 12px; margin: 18px 0 6px; color: #231F20; }
     .muted { color: #57606a; }
-    .head { width: 100%; border-bottom: 2px solid #0E6B5C; padding-bottom: 8px; margin-bottom: 12px; }
+    .head { width: 100%; border-bottom: 2px solid #990000; padding-bottom: 8px; margin-bottom: 12px; }
     .head td { vertical-align: top; }
-    .logo { display: inline-block; width: 28px; height: 28px; line-height: 28px; text-align: center; background: #0E6B5C; color: #fff; font-weight: bold; border-radius: 6px; font-size: 16px; }
+    .logo { display: inline-block; width: 28px; height: 28px; line-height: 28px; text-align: center; background: #990000; color: #fff; font-weight: bold; border-radius: 6px; font-size: 16px; }
     table.grid { width: 100%; border-collapse: collapse; }
-    table.grid th { text-align: left; font-weight: bold; background: #eef5f3; padding: 5px 6px; border-bottom: 1px solid #c9d8d4; }
+    table.grid th { text-align: left; font-weight: bold; background: #f7eded; padding: 5px 6px; border-bottom: 1px solid #e3c7c7; }
     table.grid td { padding: 4px 6px; border-bottom: 1px solid #e6e9ec; }
     .r { text-align: right; }
     .nw { white-space: nowrap; }
@@ -30,7 +30,7 @@
 
 <table class="head">
     <tr>
-        <td><span class="logo">C</span> <strong style="font-size:13px">Charm Network Global</strong><br><span class="muted">{{ __('Distributor back office') }}</span></td>
+        <td><img src="data:image/png;base64,{{ base64_encode((string) file_get_contents(public_path('brand/seal-96.png'))) }}" alt="" style="width:30px;height:30px;vertical-align:middle"> <strong style="font-size:13px">Charm Network Global</strong><br><span class="muted">{{ __('Distributor back office') }}</span></td>
         <td class="r">
             <h1>{{ __('Commission statement') }}</h1>
             <div>{{ $s['label'] }} · {{ $s['from']->format('M j') }}–{{ $s['to']->format('M j, Y') }} ({{ __('New York time') }})</div>

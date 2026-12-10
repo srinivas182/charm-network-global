@@ -68,7 +68,7 @@ function Choice<T extends string>({
     return (
         <div className="grid gap-2">
             {options.map((o) => (
-                <label key={o} className="flex gap-2 rounded-lg border p-2.5 text-sm has-[:checked]:border-[#0F7B6C] has-[:checked]:bg-[#0F7B6C]/5">
+                <label key={o} className="flex gap-2 rounded-lg border p-2.5 text-sm has-[:checked]:border-[#990000] has-[:checked]:bg-[#990000]/5">
                     <input type="radio" name={name} className="mt-1" checked={value === o} disabled={disabled} onChange={() => onChange(o)} />
                     <span>
                         <span className="font-medium">{__(recipients[o as keyof typeof recipients].title)}</span>
@@ -166,7 +166,7 @@ export function PlanRulesCard({ rules, canChange }: { rules: PlanRules; canChang
                         {midCycle.map(([value, title, note]) => (
                             <label
                                 key={value}
-                                className="flex gap-2 rounded-lg border p-2.5 text-sm has-[:checked]:border-[#0F7B6C] has-[:checked]:bg-[#0F7B6C]/5"
+                                className="flex gap-2 rounded-lg border p-2.5 text-sm has-[:checked]:border-[#990000] has-[:checked]:bg-[#990000]/5"
                             >
                                 <input
                                     type="radio"
@@ -194,7 +194,7 @@ export function PlanRulesCard({ rules, canChange }: { rules: PlanRules; canChang
                         ).map(([value, title, note]) => (
                             <label
                                 key={String(value)}
-                                className="flex gap-2 rounded-lg border p-2.5 text-sm has-[:checked]:border-[#0F7B6C] has-[:checked]:bg-[#0F7B6C]/5"
+                                className="flex gap-2 rounded-lg border p-2.5 text-sm has-[:checked]:border-[#990000] has-[:checked]:bg-[#990000]/5"
                             >
                                 <input
                                     type="radio"

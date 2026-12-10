@@ -159,7 +159,7 @@ export default function AlertChoices({ data, error }: { data: AlertChoicesData; 
                                             <td key={c} className="py-2 text-center">
                                                 <input
                                                     type="checkbox"
-                                                    className="size-4 accent-[#0F7B6C]"
+                                                    className="size-4 accent-[#990000]"
                                                     checked={t[c]}
                                                     disabled={locked}
                                                     aria-label={`${label} for ${__(t.label)}`}

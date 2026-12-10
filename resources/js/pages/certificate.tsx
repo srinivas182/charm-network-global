@@ -1,4 +1,4 @@
-import AppLogoIcon from '@/components/app-logo-icon';
+import { BrandWordmark } from '@/components/app-logo-icon';
 import { __ } from '@/lib/i18n';
 import { formatDate } from '@/types/commerce';
 import { Head } from '@inertiajs/react';
@@ -9,10 +9,10 @@ export default function Certificate({ certificate }: { certificate: { name: stri
     return (
         <>
             <Head title={__('Certificate check')} />
-            <div className="flex min-h-screen items-center justify-center bg-[#F4F5F7] p-4 text-[#15171C]">
+            <div className="flex min-h-screen items-center justify-center bg-[#F4F5F7] p-4 text-[#231F20]">
                 <div className="w-full max-w-md rounded-2xl border bg-white p-8 text-center shadow-sm">
-                    <AppLogoIcon className="mx-auto size-10 fill-current text-[#0E6B5C]" />
-                    <p className="mt-2 text-sm font-semibold tracking-widest text-[#0E6B5C] uppercase">Charm Network Global Academy</p>
+                    <BrandWordmark className="mx-auto h-14" />
+                    <p className="mt-2 text-sm font-semibold tracking-widest text-[#990000] uppercase">Charm Network Global Academy</p>
                     {certificate ? (
                         <>
                             <BadgeCheck className="mx-auto mt-6 size-12 text-emerald-600" aria-hidden />

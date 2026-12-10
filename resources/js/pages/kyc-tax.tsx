@@ -144,7 +144,7 @@ function TaxFormCard({ current, name }: { current: Props['taxForm']; name: strin
                                     onClick={() => choose(f)}
                                     className={cn(
                                         'rounded-lg border p-3 text-left text-sm',
-                                        data.form === f && 'border-[#0F7B6C] ring-2 ring-[#0F7B6C]/30',
+                                        data.form === f && 'border-[#990000] ring-2 ring-[#990000]/30',
                                     )}
                                 >
                                     <span className="font-medium">{f === 'w9' ? 'W-9' : 'W-8BEN'}</span>
@@ -271,7 +271,7 @@ function TaxFormCard({ current, name }: { current: Props['taxForm']; name: strin
                             <Input value={data.signed_name} onChange={(ev) => setData('signed_name', ev.target.value)} />
                         </Field>
                         <div className="flex items-center gap-3">
-                            <Button type="submit" disabled={form.processing} className="bg-[#0F7B6C] hover:bg-[#0c6a5d]">
+                            <Button type="submit" disabled={form.processing} className="bg-[#990000] hover:bg-[#7a0000]">
                                 {__('Sign and submit')}
                             </Button>
                             <span className="text-muted-foreground flex items-center gap-1 text-xs">
@@ -350,7 +350,7 @@ function KycCard({ current }: { current: Props['kyc'] }) {
                         <Button
                             type="submit"
                             disabled={form.processing || !form.data.front}
-                            className="justify-self-start bg-[#0F7B6C] hover:bg-[#0c6a5d]"
+                            className="justify-self-start bg-[#990000] hover:bg-[#7a0000]"
                         >
                             {__('Upload securely')}
                         </Button>

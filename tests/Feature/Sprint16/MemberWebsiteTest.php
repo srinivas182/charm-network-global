@@ -69,7 +69,7 @@ it('cleans what the builder sends', function () {
     $video = collect($clean['sections'])->firstWhere('type', 'video');
     $social = collect($clean['sections'])->firstWhere('type', 'social');
 
-    expect($clean['template'])->toBe('modern')->and($clean['theme'])->toBe(['accent' => 'emerald', 'font' => 'sans'])
+    expect($clean['template'])->toBe('modern')->and($clean['theme'])->toBe(['accent' => 'crimson', 'font' => 'sans'])
         ->and(mb_strlen($clean['sections'][0]['data']['headline']))->toBe(80)
         ->and($types)->not->toContain('script')
         ->and($video['data']['url'])->toBe('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ')

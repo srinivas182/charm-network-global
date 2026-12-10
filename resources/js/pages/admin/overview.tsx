@@ -133,7 +133,7 @@ export default function Overview({ members, joins, sales, commissions, releases,
                                             <span>{formatDate(r.day)}</span>
                                             <span className="bg-muted h-2 rounded-full">
                                                 <span
-                                                    className="block h-2 rounded-full bg-[#0F7B6C]"
+                                                    className="block h-2 rounded-full bg-[#990000]"
                                                     style={{ width: `${Math.round((r.cents / maxRelease) * 100)}%` }}
                                                 />
                                             </span>

@@ -40,7 +40,7 @@ export default function OnboardingChecklist({ steps }: { steps: ChecklistStep[] 
                     aria-valuemax={steps.length}
                     aria-valuenow={done}
                 >
-                    <div className="h-full rounded-full bg-[#0F7B6C]" style={{ width: `${(done / steps.length) * 100}%` }} />
+                    <div className="h-full rounded-full bg-[#990000]" style={{ width: `${(done / steps.length) * 100}%` }} />
                 </div>
                 <CardDescription>{__('A few steps to get you set up and paid.')}</CardDescription>
             </CardHeader>
@@ -52,7 +52,7 @@ export default function OnboardingChecklist({ steps }: { steps: ChecklistStep[] 
                                 href={s.href}
                                 className={cn(
                                     'hover:bg-muted flex items-center gap-3 rounded-md px-2 py-2 text-sm',
-                                    s === next && 'bg-emerald-50 ring-1 ring-emerald-200 hover:bg-emerald-100',
+                                    s === next && 'bg-accent ring-primary/25 hover:bg-accent/70 ring-1',
                                 )}
                             >
                                 {s.done ? (

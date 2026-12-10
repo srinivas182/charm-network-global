@@ -318,7 +318,7 @@ function BuyBooks({
                     {!useSaved && <CardFields ref={cardRef} payment={payment} />}
                     {!(autoship && covered) && <OrderSummary quote={quote} loading={loading} />}
                     {errors.card && <p className="text-sm text-red-600">{errors.card}</p>}
-                    <Button type="submit" disabled={processing || (!quote && !(autoship && covered))} className="bg-[#0F7B6C] hover:bg-[#0c6a5d]">
+                    <Button type="submit" disabled={processing || (!quote && !(autoship && covered))} className="bg-[#990000] hover:bg-[#7a0000]">
                         {processing && <LoaderCircle className="size-4 animate-spin" />}
                         {autoship && covered ? __('Turn on auto-ship') : quote ? `Pay ${formatCents(quote.total_cents)}` : __('Pay')}
                     </Button>

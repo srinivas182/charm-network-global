@@ -119,17 +119,17 @@ export default function JoinBooks({ sponsor, prices, annualPlan, name, payment, 
                             aria-pressed={autoship === o.value}
                             className={cn(
                                 'rounded-xl border p-4 text-left transition',
-                                autoship === o.value ? 'border-[#0F7B6C] bg-[#0F7B6C]/5 ring-2 ring-[#0F7B6C]/30' : 'hover:border-foreground/30',
+                                autoship === o.value ? 'border-[#990000] bg-[#990000]/5 ring-2 ring-[#990000]/30' : 'hover:border-foreground/30',
                             )}
                         >
                             <div className="flex items-center gap-2 font-semibold">
                                 <o.icon className="size-4" /> {__(o.title)}
-                                {o.badge && <span className="ml-auto rounded-full bg-[#0F7B6C] px-2 py-0.5 text-[11px] text-white">{o.badge}</span>}
+                                {o.badge && <span className="ml-auto rounded-full bg-[#990000] px-2 py-0.5 text-[11px] text-white">{o.badge}</span>}
                             </div>
                             <ul className="text-muted-foreground mt-2 grid gap-1 text-sm">
                                 {o.points.map((p) => (
                                     <li key={p} className="flex gap-1.5">
-                                        <Check className="mt-0.5 size-3.5 shrink-0 text-[#0F7B6C]" /> {p}
+                                        <Check className="mt-0.5 size-3.5 shrink-0 text-[#990000]" /> {p}
                                     </li>
                                 ))}
                             </ul>
@@ -151,7 +151,7 @@ export default function JoinBooks({ sponsor, prices, annualPlan, name, payment, 
                     <CardFields ref={card} payment={payment} error={errors.card ?? errors.email ?? errors.phone} />
                 </section>
 
-                <Button type="submit" size="lg" disabled={processing || !quote || !paymentsReady} className="bg-[#0F7B6C] hover:bg-[#0c6a5d]">
+                <Button type="submit" size="lg" disabled={processing || !quote || !paymentsReady} className="bg-[#990000] hover:bg-[#7a0000]">
                     {processing && <LoaderCircle className="size-4 animate-spin" />}
                     {quote ? __('Pay :total_cents and join', { total_cents: formatCents(quote.total_cents) }) : __('Pay and join')}
                 </Button>
