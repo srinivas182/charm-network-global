@@ -1,0 +1,144 @@
+# Deploy to CNG's DigitalOcean droplet (single server behind Cloudflare).
+#
+# Run it from GitHub: Actions → Deploy → Run workflow.
+#   ref        the branch or tag to release (default main; only green, merged code)
+#   provision  tick for the first run, or to change server settings (Twilio, email, certificate)
+#
+# The release is built here (PHP dependencies and front end), copied to the server and switched on
+# with deploy/activate.sh, which backs up the database, migrates and checks /health (rolling back
+# if the check fails). The server never needs access to this private repository.
+#
+# Secrets (Settings → Secrets and variables → Actions):
+#   DEPLOY_SSH_KEY                  private key whose public half is in root's and deploy's authorized_keys
+#   OWNER_NAME, OWNER_EMAIL, OWNER_PHONE
+#   TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_VERIFY_SERVICE_SID
+#   MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD   (optional until email is chosen)
+#   SENTRY_DSN, ORIGIN_CERT, ORIGIN_KEY, DEPLOY_KNOWN_HOSTS (optional)
+# Variable (optional): DEPLOY_HOST, else 167.172.225.103.
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch or tag to release
+        default: main
+        required: true
+      provision:
+        description: Set up or update the server first
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  DEPLOY_HOST: ${{ vars.DEPLOY_HOST || '167.172.225.103' }}
+  DOMAIN: charmnetworkglobal.com
+
+jobs:
+  build:
+    name: Build release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd, exif, intl, bcmath, redis
+          tools: composer:v2
+      - name: PHP dependencies (production only)
+        run: composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader --classmap-authoritative
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Front end
+        run: npm ci --no-audit --no-fund && npm run build
+      - name: Package
+        run: |
+          rm -rf node_modules tests .git .github storage/logs/* .env
+          tar --exclude='./release.tar.gz' -czf /tmp/release.tar.gz .
+          mv /tmp/release.tar.gz release.tar.gz
+          ls -lh release.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: release.tar.gz
+          retention-days: 7
+
+  deploy:
+    name: Deploy to charmnetworkglobal.com
+    needs: build
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+      - name: SSH key
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          [ -n "$DEPLOY_SSH_KEY" ] || { echo "::error::Add the DEPLOY_SSH_KEY secret first."; exit 1; }
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          if [ -n "$KNOWN_HOSTS" ]; then printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts; else ssh-keyscan -T 15 "$DEPLOY_HOST" > ~/.ssh/known_hosts 2>/dev/null; fi
+          printf 'Host cng\n  HostName %s\n  IdentityFile ~/.ssh/id_deploy\n  IdentitiesOnly yes\n  ServerAliveInterval 30\n' "$DEPLOY_HOST" > ~/.ssh/config
+          echo "Server host key:"; ssh-keygen -lf ~/.ssh/known_hosts
+
+      - name: Set up the server
+        if: ${{ inputs.provision }}
+        env:
+          OWNER_NAME: ${{ secrets.OWNER_NAME }}
+          OWNER_EMAIL: ${{ secrets.OWNER_EMAIL }}
+          OWNER_PHONE: ${{ secrets.OWNER_PHONE }}
+          TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
+          TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
+          TWILIO_VERIFY_SERVICE_SID: ${{ secrets.TWILIO_VERIFY_SERVICE_SID }}
+          MAIL_HOST: ${{ secrets.MAIL_HOST }}
+          MAIL_PORT: ${{ secrets.MAIL_PORT }}
+          MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}
+          MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          ORIGIN_CERT: ${{ secrets.ORIGIN_CERT }}
+          ORIGIN_KEY: ${{ secrets.ORIGIN_KEY }}
+        run: |
+          for v in OWNER_EMAIL OWNER_PHONE TWILIO_ACCOUNT_SID TWILIO_AUTH_TOKEN TWILIO_VERIFY_SERVICE_SID; do
+            [ -n "${!v}" ] || { echo "::error::Add the $v secret first (needed for the Owner to sign in)."; exit 1; }
+          done
+          # shellcheck disable=SC2034  # read below through ${!v}
+          DEPLOY_PUBKEY="$(ssh-keygen -y -f ~/.ssh/id_deploy) github-actions-deploy"
+          umask 077
+          {
+            for v in DOMAIN DEPLOY_PUBKEY OWNER_NAME OWNER_EMAIL OWNER_PHONE TWILIO_ACCOUNT_SID TWILIO_AUTH_TOKEN TWILIO_VERIFY_SERVICE_SID \
+                     MAIL_HOST MAIL_PORT MAIL_USERNAME MAIL_PASSWORD SENTRY_DSN ORIGIN_CERT ORIGIN_KEY; do
+              printf '%s=%q\n' "$v" "${!v}"
+            done
+          } > provision.env
+          mkdir -p x && tar -xzf release.tar.gz -C x deploy/provision.sh
+          scp -q provision.env root@cng:/root/cng-provision.env
+          scp -q x/deploy/provision.sh root@cng:/root/cng-provision.sh
+          rm -f provision.env
+          ssh root@cng 'bash /root/cng-provision.sh && rm -f /root/cng-provision.sh'
+
+      - name: Release
+        env:
+          REF: ${{ inputs.ref }}
+        run: |
+          LABEL="$(printf '%s' "$REF" | tr -c 'a-zA-Z0-9-' '-' | cut -c1-12)-${GITHUB_RUN_NUMBER}"
+          scp -q release.tar.gz deploy@cng:/tmp/cng-release.tar.gz
+          # shellcheck disable=SC2029  # LABEL is meant to expand here, before it is sent
+          ssh deploy@cng "rm -rf /tmp/cng-activate && mkdir -p /tmp/cng-activate && tar -xzf /tmp/cng-release.tar.gz -C /tmp/cng-activate deploy/activate.sh deploy/backup.sh deploy/rollback.sh && bash /tmp/cng-activate/deploy/activate.sh /tmp/cng-release.tar.gz '$LABEL'"
+
+      - name: Check through Cloudflare
+        run: |
+          sleep 5
+          curl -fsS --retry 5 --retry-delay 5 "https://$DOMAIN/health" && echo

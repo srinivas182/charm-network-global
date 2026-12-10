@@ -8,6 +8,7 @@ use App\Domain\Academy\AcademyStarter;
 use App\Domain\Admin\PlatformInstaller;
 use App\Domain\Help\HelpStarter;
 use App\Domain\Security\PhoneNumber;
+use App\Models\User;
 use Database\Seeders\CompPlanSeeder;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Password;
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\Password;
  */
 final class InstallPlatform extends Command
 {
-    protected $signature = 'cng:install {--name=} {--email=} {--phone=}';
+    protected $signature = 'cng:install {--name=} {--email=} {--phone=} {--print-link : Also print the one-time link to set the Owner password (first deploy, before email is set up)}';
 
     protected $description = 'Create staff roles, comp plan v30 and the root member (3333) owned by the Owner';
 
@@ -44,9 +45,18 @@ final class InstallPlatform extends Command
 
         $this->info("Root member {$root->id} belongs to {$email} (Owner).");
 
-        if (! app()->environment('local', 'testing')) {
+        if (! app()->environment('local', 'testing') && config('mail.default') !== 'log') {
             Password::sendResetLink(['email' => strtolower($email)]);
             $this->info('A link to set the Owner password has been emailed.');
+        }
+
+        if ($this->option('print-link')) {
+            $user = User::query()->where('email', strtolower($email))->first();
+            if ($user !== null) {
+                $token = Password::broker()->createToken($user);
+                $this->warn('One-time link to set the Owner password (expires in '.config('auth.passwords.users.expire', 60).' minutes):');
+                $this->line(url(route('password.reset', ['token' => $token, 'email' => $user->email], false)));
+            }
         }
 
         return self::SUCCESS;
