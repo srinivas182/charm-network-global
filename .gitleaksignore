@@ -1,3 +1,3 @@
-# Reviewed: test-fixture passwords in an earlier Sprint 1 commit, not secrets (replaced since).
-7716ba1c5958d1e02a1ee1e7d11ec39c010f5587:tests/Feature/Sprint1/JoinFlowTest.php:generic-api-key:24
-7716ba1c5958d1e02a1ee1e7d11ec39c010f5587:tests/Feature/Sprint1/JoinFlowTest.php:generic-api-key:25
+# Dummy VAPID/browser keys from an early Sprint 11 test commit (never used outside tests; tests now generate keys at run time).
+19d4cce08ff2ff8781366755280a07498c1c34c4:tests/Feature/Sprint11/AppAndTeamActionsTest.php:generic-api-key:18
+19d4cce08ff2ff8781366755280a07498c1c34c4:tests/Feature/Sprint11/AppAndTeamActionsTest.php:generic-api-key:25

@@ -10,19 +10,21 @@ use App\Notifications\CycleEnding;
 use App\Notifications\TeamNote;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Minishlink\WebPush\VAPID;
 use NotificationChannels\WebPush\WebPushChannel;
 
 beforeEach(function () {
     installPlatform();
     Notification::fake();
-    config(['webpush.vapid.public_key' => 'BADvfhs1dd5bSyMwpwJh11x9V3bsoWmUsvWXF_c5CKovoJ2THgJ95bGbfzuHtSB3zNQQO_EHxIQNWulU6Xk2Su0', 'webpush.vapid.private_key' => 'd5mjO2ggMvO5PUxSIkNkq3fYfURMOomCPvqVHW9gv-s']);
+    $keys = VAPID::createVapidKeys(); // fresh test keys each run; real keys live only in server settings
+    config(['webpush.vapid.public_key' => $keys['publicKey'], 'webpush.vapid.private_key' => $keys['privateKey']]);
 });
 
 function subscribeDevice(Member $member, string $endpoint = 'https://fcm.googleapis.com/fcm/send/abc123')
 {
     return test()->actingAs($member->user)->postJson('/push/subscriptions', [
         'endpoint' => $endpoint,
-        'keys' => ['p256dh' => 'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM', 'auth' => 'tBHItJI5svbpez7KI4CCXg'],
+        'keys' => ['p256dh' => rtrim(strtr(base64_encode("\x04".random_bytes(64)), '+/', '-_'), '='), 'auth' => rtrim(strtr(base64_encode(random_bytes(16)), '+/', '-_'), '=')],
         'contentEncoding' => 'aes128gcm',
     ]);
 }
