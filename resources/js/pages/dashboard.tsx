@@ -1,6 +1,7 @@
 import CommissionLineRow from '@/components/cng/commission-line';
 import CyclePlan from '@/components/cng/cycle-plan';
 import DeflationMeterBar from '@/components/cng/deflation-meter';
+import InstallApp from '@/components/cng/install-app';
 import OnboardingChecklist, { type ChecklistStep } from '@/components/cng/onboarding-checklist';
 import StatusBadge from '@/components/cng/status-badge';
 import { Button } from '@/components/ui/button';
@@ -19,6 +20,7 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' 
 interface Props {
     me: MemberStatusInfo;
     checklist: ChecklistStep[];
+    followUps: number;
     team: Record<number, Partial<Record<MemberStatus, number>>>;
     money: {
         availableCents: number;
@@ -42,7 +44,7 @@ function Stat({ label, value, hint, tone }: { label: string; value: string; hint
 }
 
 /** D3 · Dashboard (active) and D4 · Dashboard (dormant). */
-export default function Dashboard({ me, checklist, team, money }: Props) {
+export default function Dashboard({ me, checklist, followUps, team, money }: Props) {
     const { auth } = usePage<SharedData>().props;
     const [copied, setCopied] = useState(false);
     const cycle = me.cycle;
@@ -87,6 +89,26 @@ export default function Dashboard({ me, checklist, team, money }: Props) {
                                     <Link href="/books">Buy Books &amp; restart</Link>
                                 </Button>
                             </div>
+                        </CardHeader>
+                    </Card>
+                )}
+
+                <InstallApp />
+
+                {followUps > 0 && (
+                    <Card className="border-amber-200">
+                        <CardHeader className="gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <div>
+                                <CardTitle className="text-base">
+                                    {followUps} {followUps === 1 ? 'person' : 'people'} in your team need a nudge
+                                </CardTitle>
+                                <CardDescription>
+                                    Declined auto-ship payments, cycles ending without Books, and dormant members who can still restart.
+                                </CardDescription>
+                            </div>
+                            <Button asChild variant="outline" className="min-h-11">
+                                <Link href="/team/follow-ups">See who</Link>
+                            </Button>
                         </CardHeader>
                     </Card>
                 )}

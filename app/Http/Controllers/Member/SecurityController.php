@@ -71,6 +71,7 @@ final class SecurityController
                 'phoneVerified' => $user->phone_verified_at !== null,
                 'textsWording' => AlertPreferences::TEXTS_WORDING,
                 'push' => WebPushReady::check(),
+                'vapidKey' => WebPushReady::check() ? (string) config('webpush.vapid.public_key') : null,
             ],
             'requests' => PrivacyRequest::query()->where('user_id', $user->id)->latest('id')->limit(10)->get()->map(fn (PrivacyRequest $r): array => [
                 'id' => $r->id,

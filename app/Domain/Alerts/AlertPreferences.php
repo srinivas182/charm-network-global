@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Notifications\Channels\SmsChannel;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
+use NotificationChannels\WebPush\WebPushChannel;
 
 /** Each person's alert choices, with sensible defaults, and the channels an alert goes out on. */
 final class AlertPreferences
@@ -109,7 +110,7 @@ final class AlertPreferences
             'database',
             $p['email'] ? 'mail' : null,
             $p['sms'] ? SmsChannel::class : null,
-            $p['push'] && WebPushReady::check() ? 'webpush' : null,
+            $p['push'] && WebPushReady::check() && $notifiable->pushSubscriptions()->exists() ? WebPushChannel::class : null,
         ]));
     }
 }

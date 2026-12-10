@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Operations;
 
 use App\Domain\Admin\StaffRole;
+use App\Domain\Alerts\WebPushReady;
 use App\Domain\CompPlan\CompPlanRepository;
 use App\Domain\Integrations\IntegrationVault;
 use App\Domain\Integrations\Mode;
@@ -46,6 +47,7 @@ final class GoLiveCheck
         $add('Server', 'Queue in Redis', config('queue.default') === 'redis', 'Queue "'.config('queue.default').'". Payments, tax, printing and email run on the queue.');
         $add('Server', 'Queue worker running', $this->recent('heartbeat.queue', 5), $this->ago('heartbeat.queue', 'Start Horizon (php artisan horizon) under Supervisor.'));
         $add('Server', 'Scheduler running', $this->recent('heartbeat.scheduler', 5), $this->ago('heartbeat.scheduler', 'Add the cron line: * * * * * php artisan schedule:run.'));
+        $add('Server', 'Phone notification keys', WebPushReady::check(), 'Run php artisan webpush:vapid once and keep VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY in the server settings. Never change them after launch.', false);
         $add('Server', 'Error reporting', (string) config('sentry.dsn') !== '', 'Set SENTRY_LARAVEL_DSN so errors reach the team.', false);
 
         // People

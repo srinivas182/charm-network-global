@@ -9,6 +9,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use NotificationChannels\WebPush\WebPushMessage;
 
 /**
  * A member alert: always in the bell (in-app), plus email, text and phone notification as
@@ -49,9 +50,16 @@ abstract class AlertNotification extends Notification implements ShouldQueue
         return 'CNG: '.$this->title().'. '.$this->url();
     }
 
-    /** @return array{title: string, body: string, url: string} */
-    public function toPushPayload(): array
+    /** Phone notification; the service worker opens `data.url` when it is tapped. */
+    public function toWebPush(object $notifiable, mixed $notification = null): WebPushMessage
     {
-        return ['title' => $this->title(), 'body' => $this->body(), 'url' => $this->url()];
+        return (new WebPushMessage)
+            ->title($this->title())
+            ->body($this->body())
+            ->icon('/icons/icon-192.png')
+            ->badge('/icons/badge-96.png')
+            ->tag($this->type())
+            ->data(['url' => $this->url()])
+            ->options(['TTL' => 86400, 'urgency' => 'normal']);
     }
 }

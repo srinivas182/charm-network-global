@@ -1,8 +1,10 @@
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { currentSubscription, disablePush, enablePush, pushSupported } from '@/lib/pwa';
 import { router } from '@inertiajs/react';
-import { Bell } from 'lucide-react';
+import { Bell, Smartphone } from 'lucide-react';
+import { useEffect, useState } from 'react';
 
 type Ch = 'email' | 'sms' | 'push';
 
@@ -12,6 +14,7 @@ export interface AlertChoicesData {
     phoneVerified: boolean;
     textsWording: string;
     push: boolean;
+    vapidKey: string | null;
 }
 
 /** D13 · how each alert reaches the member. Every alert also appears under the bell. */
@@ -21,6 +24,42 @@ export default function AlertChoices({ data, error }: { data: AlertChoicesData; 
         ['sms', 'Text'],
         ...(data.push ? ([['push', 'Phone notification']] as [Ch, string][]) : []),
     ];
+    const [device, setDevice] = useState<'unknown' | 'on' | 'off' | 'blocked' | 'unsupported'>('unknown');
+    const [busy, setBusy] = useState(false);
+    const [pushError, setPushError] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (!data.push) {
+            return;
+        }
+        if (!pushSupported()) {
+            setDevice('unsupported');
+            return;
+        }
+        if (Notification.permission === 'denied') {
+            setDevice('blocked');
+            return;
+        }
+        currentSubscription().then((s) => setDevice(s ? 'on' : 'off'));
+    }, [data.push]);
+
+    const toggleDevice = async () => {
+        setBusy(true);
+        setPushError(null);
+        try {
+            if (device === 'on') {
+                await disablePush();
+                setDevice('off');
+            } else if (data.vapidKey) {
+                setDevice((await enablePush(data.vapidKey)) ? 'on' : Notification.permission === 'denied' ? 'blocked' : 'off');
+            }
+        } catch {
+            setPushError('Could not change notifications on this device. Please try again.');
+        } finally {
+            setBusy(false);
+        }
+    };
+
     const set = (type: string, channel: Ch, on: boolean) => router.post('/alerts/preference', { type, channel, on }, { preserveScroll: true });
 
     return (
@@ -30,7 +69,7 @@ export default function AlertChoices({ data, error }: { data: AlertChoicesData; 
                     <Bell className="size-4" aria-hidden /> Alerts
                 </CardTitle>
                 <CardDescription>
-                    Every alert shows under the bell at the top of the page. Choose which ones also reach you by email or text.
+                    Every alert shows under the bell at the top of the page. Choose which ones also reach you by email, text or phone notification.
                 </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4">
@@ -49,6 +88,37 @@ export default function AlertChoices({ data, error }: { data: AlertChoicesData; 
                         {data.texts ? 'Turn texts off' : 'Turn texts on'}
                     </Button>
                 </div>
+                {data.push && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
+                        <div className="grid max-w-2xl gap-1">
+                            <p className="flex items-center gap-2 font-medium">
+                                <Smartphone className="size-4" aria-hidden />
+                                Phone notifications on this device {device === 'on' ? 'are on' : 'are off'}
+                            </p>
+                            <p className="text-muted-foreground text-xs">
+                                {device === 'unsupported'
+                                    ? 'This browser cannot show notifications. On iPhone, add CNG to your Home Screen first, then open it from there.'
+                                    : device === 'blocked'
+                                      ? 'Notifications are blocked for this site. Allow them in your browser or phone settings, then come back.'
+                                      : 'Turn on for each phone or computer you use. Choose below which alerts send a notification.'}
+                            </p>
+                            {pushError && (
+                                <p className="text-xs text-red-700" role="alert">
+                                    {pushError}
+                                </p>
+                            )}
+                        </div>
+                        <Button
+                            size="sm"
+                            className="min-h-11"
+                            variant={device === 'on' ? 'outline' : 'default'}
+                            disabled={busy || device === 'unsupported' || device === 'blocked' || device === 'unknown'}
+                            onClick={toggleDevice}
+                        >
+                            {device === 'on' ? 'Turn off on this device' : 'Turn on'}
+                        </Button>
+                    </div>
+                )}
                 <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                         <caption className="sr-only">How each alert reaches you</caption>

@@ -12,6 +12,7 @@ import {
     IdCard,
     KeyRound,
     LayoutGrid,
+    MessageSquareText,
     Network,
     Receipt,
     RotateCcw,
@@ -34,6 +35,7 @@ import {
 export const memberNav: NavItem[] = [
     { title: 'Dashboard', url: '/dashboard', icon: LayoutGrid, code: 'D3' },
     { title: 'My team', url: '/team', icon: Network, code: 'D5' },
+    { title: 'Team follow-ups', url: '/team/follow-ups', icon: MessageSquareText, code: 'D16' },
     { title: 'Share your link', url: '/share', icon: Share2, code: 'D15' },
     { title: 'Books & auto-ship', url: '/books', icon: BookOpen, code: 'D6' },
     { title: 'Shop clothing', url: '/shop', icon: Shirt, code: 'D7' },
