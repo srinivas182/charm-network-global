@@ -34,12 +34,13 @@ interface Props {
     requests: Req[];
     kept: string[];
     counts: { open: number; overdue: number };
+    retention: { policy: { label: string; days: number | null; always: boolean }[]; lastRun: { at: string; counts: Record<string, number> } | null };
 }
 
 const law = { ccpa: 'CCPA · 45 days', uk_gdpr: 'UK GDPR · 1 month' } as const;
 
 /** A13 · Privacy requests. */
-export default function Privacy({ filter, requests, kept, counts }: Props) {
+export default function Privacy({ filter, requests, kept, counts, retention }: Props) {
     const { flash, errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const [memberId, setMemberId] = useState('');
     const [type, setType] = useState<'export' | 'delete'>('export');
@@ -100,6 +101,29 @@ export default function Privacy({ filter, requests, kept, counts }: Props) {
                     </div>
                 </div>
                 <InputError message={errors.member_id ?? errors.type} />
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="text-base">How long personal data is kept</CardTitle>
+                        <CardDescription>
+                            Cleaned every night at 03:15 New York time. Legal record periods stay off until CNG's counsel confirms them (set in
+                            config/cng-retention.php).
+                            {retention.lastRun && ` Last run ${formatDateTime(retention.lastRun.at)}.`}
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+                            {retention.policy.map((p) => (
+                                <p key={p.label} className="flex justify-between gap-2 border-t py-1">
+                                    <span>{p.label}</span>
+                                    <span className={cn(p.days === null && !p.always ? 'text-muted-foreground' : 'font-medium')}>
+                                        {p.always ? 'until the download expires' : p.days === null ? 'kept (to be confirmed)' : `${p.days} days`}
+                                    </span>
+                                </p>
+                            ))}
+                        </div>
+                    </CardContent>
+                </Card>
 
                 {requests.length === 0 && <p className="text-muted-foreground text-sm">No requests here.</p>}
                 {requests.map((r) => (

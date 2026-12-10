@@ -6,12 +6,14 @@ namespace App\Http\Controllers\Admin;
 
 use App\Domain\Members\Member;
 use App\Domain\Privacy\Anonymizer;
+use App\Domain\Privacy\DataRetention;
 use App\Domain\Privacy\PrivacyRequest;
 use App\Domain\Privacy\PrivacyRequests;
 use App\Models\User;
 use App\Support\Clock\PlatformClock;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -51,6 +53,14 @@ final class PrivacyController
                 'blockers' => $r->type === PrivacyRequest::DELETE && $r->status === PrivacyRequest::RECEIVED && $r->user !== null ? $anonymizer->blockers($r->user) : [],
             ])->all(),
             'kept' => Anonymizer::KEPT,
+            'retention' => [
+                'policy' => collect(app(DataRetention::class)->policy())->map(fn (?int $days, string $key): array => [
+                    'label' => DataRetention::LABELS[$key],
+                    'days' => $days,
+                    'always' => $key === 'privacy_exports',
+                ])->values()->all(),
+                'lastRun' => Cache::get('retention.last_run'),
+            ],
             'counts' => [
                 'open' => PrivacyRequest::query()->where('status', PrivacyRequest::RECEIVED)->count(),
                 'overdue' => app(PrivacyRequests::class)->overdue(),
