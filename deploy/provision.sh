@@ -260,7 +260,8 @@ EOF
 ln -sfn /etc/nginx/sites-available/cng /etc/nginx/sites-enabled/cng
 rm -f /etc/nginx/sites-enabled/default
 nginx -t
-systemctl reload nginx
+systemctl enable nginx >/dev/null 2>&1
+systemctl restart nginx
 
 echo "==> Queue workers (Horizon) and scheduler"
 cat > /etc/supervisor/conf.d/cng-horizon.conf <<EOF
@@ -274,6 +275,7 @@ stopwaitsecs=3600
 redirect_stderr=true
 stdout_logfile=$BASE/shared/storage/logs/horizon.log
 EOF
+systemctl enable --now supervisor >/dev/null 2>&1 || true
 supervisorctl reread >/dev/null && supervisorctl update >/dev/null || true
 cat > /etc/cron.d/cng <<EOF
 * * * * * deploy [ -f $BASE/current/artisan ] && /usr/bin/php $BASE/current/artisan schedule:run >> /dev/null 2>&1

@@ -53,6 +53,7 @@ jobs:
           SKIP_FIREWALL=1
           ENV
           sudo mv /tmp/cng-provision.env /root/cng-provision.env
+          sudo systemctl disable --now apache2 2>/dev/null || true   # the runner has Apache on port 80; a droplet does not
           sudo bash /tmp/provision.sh
       - name: First release
         run: |
