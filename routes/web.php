@@ -6,8 +6,10 @@ use App\Http\Controllers\Admin\BooksOrdersController;
 use App\Http\Controllers\Admin\ComplianceController;
 use App\Http\Controllers\Admin\CompPlanController;
 use App\Http\Controllers\Admin\GenealogyController;
+use App\Http\Controllers\Admin\IncomeDisclosureController;
 use App\Http\Controllers\Admin\IntegrationsController;
 use App\Http\Controllers\Admin\LedgerController;
+use App\Http\Controllers\Admin\Member360Controller;
 use App\Http\Controllers\Admin\MembersController;
 use App\Http\Controllers\Admin\OverridesController;
 use App\Http\Controllers\Admin\OverviewController;
@@ -20,6 +22,7 @@ use App\Http\Controllers\Admin\ShopifyOrdersController;
 use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Admin\TaxController;
 use App\Http\Controllers\HealthController;
+use App\Http\Controllers\IncomeDisclosurePageController;
 use App\Http\Controllers\Join\JoinController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LocaleController;
@@ -56,6 +59,11 @@ Route::get('/', [LandingController::class, 'home'])->name('home');
 
 // Load balancer and uptime monitoring.
 Route::get('health', HealthController::class)->name('health');
+
+// Income Disclosure Statement (public): the current one, earlier versions, and a PDF.
+Route::get('income-disclosure', [IncomeDisclosurePageController::class, 'show'])->name('income-disclosure');
+Route::get('income-disclosure/{version}', [IncomeDisclosurePageController::class, 'show'])->where('version', 'IDS-[A-Za-z0-9-]+')->name('income-disclosure.version');
+Route::get('income-disclosure/{version}/pdf', [IncomeDisclosurePageController::class, 'pdf'])->where('version', 'IDS-[A-Za-z0-9-]+')->middleware('throttle:30,1')->name('income-disclosure.pdf');
 
 // Provider webhooks: signature-checked, processed exactly once, no session or CSRF.
 Route::post('webhooks/shopify', ShopifyWebhookController::class)->middleware('throttle:600,1')->name('webhooks.shopify');
@@ -147,6 +155,9 @@ Route::middleware(['auth', 'member'])->group(function () {
 Route::middleware(['auth', 'can:access-admin', 'admin.idle'])->prefix('admin')->name('admin.')->group(function () {
     Route::middleware('can:members.view')->group(function () {
         Route::get('members', [MembersController::class, 'index'])->name('members');
+        Route::get('members/{member}', [Member360Controller::class, 'show'])->whereNumber('member')->name('members.show');
+        Route::post('members/{member}/notes', [Member360Controller::class, 'storeNote'])->whereNumber('member')->middleware('throttle:30,1')->name('members.notes');
+        Route::put('members/{member}/notes/{note}', [Member360Controller::class, 'pinNote'])->whereNumber('member')->middleware('throttle:30,1')->name('members.notes.pin');
         Route::get('genealogy', [GenealogyController::class, 'show'])->name('genealogy');
         Route::get('genealogy/{member}/children', [GenealogyController::class, 'children'])->whereNumber('member')->name('genealogy.children');
     });
@@ -249,6 +260,17 @@ Route::middleware(['auth', 'can:access-admin', 'admin.idle'])->prefix('admin')->
         Route::post('{privacyRequest}/deny', [PrivacyController::class, 'deny'])->name('.deny');
         Route::post('{privacyRequest}/extend', [PrivacyController::class, 'extend'])->name('.extend');
     });
+    // A18 · Income Disclosure Statement (Sprint 15).
+    Route::middleware('can:income_disclosure.manage')->prefix('income-disclosure')->name('income-disclosure')->group(function () {
+        Route::get('/', [IncomeDisclosureController::class, 'index']);
+        Route::post('/', [IncomeDisclosureController::class, 'store'])->middleware('throttle:10,1')->name('.store');
+        Route::get('{disclosure}', [IncomeDisclosureController::class, 'show'])->name('.show');
+        Route::put('{disclosure}', [IncomeDisclosureController::class, 'update'])->name('.update');
+        Route::post('{disclosure}/rebuild', [IncomeDisclosureController::class, 'rebuild'])->middleware('throttle:10,1')->name('.rebuild');
+        Route::post('{disclosure}/publish', [IncomeDisclosureController::class, 'publish'])->middleware('throttle:10,1')->name('.publish');
+        Route::delete('{disclosure}', [IncomeDisclosureController::class, 'destroy'])->name('.destroy');
+    });
+
     // A17 · Risk review (Sprint 14).
     Route::middleware('can:risk.review')->prefix('risk')->name('risk')->group(function () {
         Route::get('/', [RiskController::class, 'index']);

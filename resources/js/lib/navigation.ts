@@ -1,6 +1,7 @@
 import { type NavItem } from '@/types';
 import {
     BadgeDollarSign,
+    BarChart3,
     BookOpen,
     CircleHelp,
     ClipboardList,
@@ -67,6 +68,7 @@ export const adminNav: NavItem[] = [
     { title: 'Integrations health', url: '/admin/integrations', capability: 'integrations.view', icon: HeartPulse, code: 'A15' },
     { title: 'Audit log', url: '/admin/audit-log', capability: 'audit_log.view', icon: FileSearch, code: 'A16' },
     { title: 'Risk review', url: '/admin/risk', capability: 'risk.review', icon: ShieldAlert, code: 'A17' },
+    { title: 'Income disclosure', url: '/admin/income-disclosure', capability: 'income_disclosure.manage', icon: BarChart3, code: 'A18' },
 ];
 
 export type BackOffice = 'member' | 'admin';

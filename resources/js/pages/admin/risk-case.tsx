@@ -216,7 +216,7 @@ export default function RiskCaseScreen({ case: c, members, otherCases, history }
                                 {members.map((m) => (
                                     <tr key={m.id} className="border-b align-top last:border-0">
                                         <td className="px-4 py-3">
-                                            <Link href={`/admin/members?search=${m.id}`} className="font-medium underline-offset-4 hover:underline">
+                                            <Link href={`/admin/members/${m.id}`} className="font-medium underline-offset-4 hover:underline">
                                                 {m.name} #{m.id}
                                             </Link>
                                             <span className="text-muted-foreground block text-xs">{m.email}</span>
