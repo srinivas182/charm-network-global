@@ -210,9 +210,8 @@ server {
 }
 
 server {
-    listen 443 ssl default_server;
-    listen [::]:443 ssl default_server;
-    http2 on;
+    listen 443 ssl http2 default_server;
+    listen [::]:443 ssl http2 default_server;
     server_name www.$DOMAIN;
     ssl_certificate /etc/ssl/cng/origin.pem;
     ssl_certificate_key /etc/ssl/cng/origin.key;
@@ -220,9 +219,8 @@ server {
 }
 
 server {
-    listen 443 ssl;
-    listen [::]:443 ssl;
-    http2 on;
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
     server_name $DOMAIN;
     ssl_certificate /etc/ssl/cng/origin.pem;
     ssl_certificate_key /etc/ssl/cng/origin.key;
@@ -261,7 +259,8 @@ server {
 EOF
 ln -sfn /etc/nginx/sites-available/cng /etc/nginx/sites-enabled/cng
 rm -f /etc/nginx/sites-enabled/default
-nginx -t && systemctl reload nginx
+nginx -t
+systemctl reload nginx
 
 echo "==> Queue workers (Horizon) and scheduler"
 cat > /etc/supervisor/conf.d/cng-horizon.conf <<EOF

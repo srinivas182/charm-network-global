@@ -53,7 +53,7 @@ final class InstallPlatform extends Command
         if ($this->option('print-link')) {
             $user = User::query()->where('email', strtolower($email))->first();
             if ($user !== null) {
-                $token = Password::broker()->createToken($user);
+                $token = Password::createToken($user);
                 $this->warn('One-time link to set the Owner password (expires in '.config('auth.passwords.users.expire', 60).' minutes):');
                 $this->line(url(route('password.reset', ['token' => $token, 'email' => $user->email], false)));
             }

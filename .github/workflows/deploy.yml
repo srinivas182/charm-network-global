@@ -123,7 +123,7 @@ jobs:
               printf '%s=%q\n' "$v" "${!v}"
             done
           } > provision.env
-          mkdir -p x && tar -xzf release.tar.gz -C x deploy/provision.sh
+          mkdir -p x && tar -xzf release.tar.gz -C x ./deploy/provision.sh
           scp -q provision.env root@cng:/root/cng-provision.env
           scp -q x/deploy/provision.sh root@cng:/root/cng-provision.sh
           rm -f provision.env
@@ -136,7 +136,7 @@ jobs:
           LABEL="$(printf '%s' "$REF" | tr -c 'a-zA-Z0-9-' '-' | cut -c1-12)-${GITHUB_RUN_NUMBER}"
           scp -q release.tar.gz deploy@cng:/tmp/cng-release.tar.gz
           # shellcheck disable=SC2029  # LABEL is meant to expand here, before it is sent
-          ssh deploy@cng "rm -rf /tmp/cng-activate && mkdir -p /tmp/cng-activate && tar -xzf /tmp/cng-release.tar.gz -C /tmp/cng-activate deploy/activate.sh deploy/backup.sh deploy/rollback.sh && bash /tmp/cng-activate/deploy/activate.sh /tmp/cng-release.tar.gz '$LABEL'"
+          ssh deploy@cng "rm -rf /tmp/cng-activate && mkdir -p /tmp/cng-activate && tar -xzf /tmp/cng-release.tar.gz -C /tmp/cng-activate ./deploy/activate.sh ./deploy/backup.sh ./deploy/rollback.sh && bash /tmp/cng-activate/deploy/activate.sh /tmp/cng-release.tar.gz '$LABEL'"
 
       - name: Check through Cloudflare
         run: |

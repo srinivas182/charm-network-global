@@ -57,7 +57,7 @@ jobs:
       - name: First release
         run: |
           sudo install -o deploy -g deploy -m 600 /tmp/release.tar.gz /tmp/cng-release.tar.gz
-          sudo -u deploy bash -c 'mkdir -p /tmp/a && tar -xzf /tmp/cng-release.tar.gz -C /tmp/a deploy/activate.sh deploy/backup.sh deploy/rollback.sh && bash /tmp/a/deploy/activate.sh /tmp/cng-release.tar.gz first' | tee /tmp/first.log
+          sudo -u deploy bash -c 'mkdir -p /tmp/a && tar -xzf /tmp/cng-release.tar.gz -C /tmp/a ./deploy/activate.sh ./deploy/backup.sh ./deploy/rollback.sh && bash /tmp/a/deploy/activate.sh /tmp/cng-release.tar.gz first' | tee /tmp/first.log
           grep -q "One-time link to set the Owner password" /tmp/first.log
           grep -q "is live and healthy" /tmp/first.log
       - name: Second release (upgrade path with backup)
