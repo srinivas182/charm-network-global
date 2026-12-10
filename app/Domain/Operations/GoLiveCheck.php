@@ -40,6 +40,7 @@ final class GoLiveCheck
         // Server
         $add('Server', 'Production mode', app()->isProduction(), 'APP_ENV is "'.app()->environment().'". Set APP_ENV=production.');
         $add('Server', 'Debug pages off', ! config('app.debug'), 'APP_DEBUG must be false so errors never show code or settings.');
+        $add('Server', 'Session cookies secure and encrypted', (bool) config('session.secure') && (bool) config('session.encrypt') && (bool) config('session.http_only'), 'Set SESSION_SECURE_COOKIE=true and SESSION_ENCRYPT=true so sign-in cookies only travel over https and cannot be read.');
         $add('Server', 'Secure address (https)', str_starts_with((string) config('app.url'), 'https://'), 'APP_URL is '.config('app.url').'.');
         $add('Server', 'Sessions and cache in Redis', config('session.driver') === 'redis' && config('cache.default') === 'redis', 'Session "'.config('session.driver').'", cache "'.config('cache.default').'". Redis lets several servers share them.');
         $add('Server', 'Queue in Redis', config('queue.default') === 'redis', 'Queue "'.config('queue.default').'". Payments, tax, printing and email run on the queue.');

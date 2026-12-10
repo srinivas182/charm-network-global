@@ -38,6 +38,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 use RuntimeException;
 
 class AppServiceProvider extends ServiceProvider
@@ -111,6 +112,12 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Passwords: at least 10 characters with letters and numbers; in production also refused if
+        // they appear in known data breaches (checked anonymously by hash prefix with Have I Been Pwned).
+        Password::defaults(fn () => app()->isProduction()
+            ? Password::min(10)->letters()->numbers()->uncompromised()
+            : Password::min(10)->letters()->numbers());
+
         // Email uses the provider saved on A15 when there is one.
         $this->app->resolving('mail.manager', fn ($manager, $app) => $app->make(EmailSettings::class)->apply());
 

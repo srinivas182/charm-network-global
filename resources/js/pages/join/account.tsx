@@ -76,6 +76,7 @@ export default function JoinAccount({ sponsor }: { sponsor: SponsorSummary }) {
                             value={data.password}
                             onChange={(e) => setData('password', e.target.value)}
                         />
+                        <p className="text-muted-foreground text-xs">At least 10 characters, with letters and numbers.</p>
                         <InputError message={errors.password} />
                     </div>
                     <div className="grid gap-2">

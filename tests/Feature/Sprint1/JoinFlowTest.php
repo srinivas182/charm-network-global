@@ -22,8 +22,8 @@ function account(array $overrides = []): array
     return array_merge([
         'name' => 'New Member',
         'email' => 'new@example.com',
-        'password' => 'correct horse battery staple',
-        'password_confirmation' => 'correct horse battery staple',
+        'password' => 'correct horse battery staple 1',
+        'password_confirmation' => 'correct horse battery staple 1',
         'username' => 'new-member',
     ], $overrides);
 }
