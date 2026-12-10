@@ -14,6 +14,7 @@ use App\Domain\Payouts\PayoutProviders;
 use App\Domain\Payouts\PayoutService;
 use App\Domain\Payouts\PayoutStatusSync;
 use App\Domain\Payouts\PayQuickerProvider;
+use App\Notifications\PayoutUpdate;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
@@ -109,6 +110,7 @@ it('sends an approved payout as one PayQuicker payment for the exact amount, the
     expect(app(PayoutStatusSync::class)->run())->toBe(1)
         ->and($payout->fresh()->status)->toBe(Payout::PAID)
         ->and(app(Wallet::class)->paidOut($member)->cents)->toBe(13333);
+    Notification::assertSentTo($member->user, PayoutUpdate::class, fn (PayoutUpdate $n) => $n->status === 'paid' && $n->cents === 13333);
 });
 
 it('returns the money to the wallet when PayQuicker refuses a first attempt', function () {
@@ -124,6 +126,7 @@ it('returns the money to the wallet when PayQuicker refuses a first attempt', fu
     expect($payout->status)->toBe(Payout::FAILED)
         ->and($payout->failure)->toContain('Destination not found')
         ->and(app(Wallet::class)->balances($member)['available']->cents)->toBe(13333);
+    Notification::assertSentTo($member->user, PayoutUpdate::class, fn (PayoutUpdate $n) => $n->status === 'failed');
 });
 
 it('never returns money on a guess when a retry is refused: leaves it for finance to check', function () {

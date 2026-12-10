@@ -4,22 +4,32 @@ declare(strict_types=1);
 
 namespace App\Notifications;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
+use App\Domain\Alerts\AlertType;
 use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Notification;
 
 /** A few days before a Books auto-ship renewal (D6). */
-final class AutoshipUpcoming extends Notification implements ShouldQueue
+final class AutoshipUpcoming extends AlertNotification
 {
-    use Queueable;
-
     public function __construct(public readonly string $date, public readonly string $card) {}
 
-    /** @return list<string> */
-    public function via(object $notifiable): array
+    public function type(): string
     {
-        return ['mail'];
+        return AlertType::AUTOSHIP_UPCOMING;
+    }
+
+    public function title(): string
+    {
+        return 'Auto-ship renews on '.$this->date;
+    }
+
+    public function body(): string
+    {
+        return "Your Books Package will be charged to {$this->card} on {$this->date}.";
+    }
+
+    public function url(): string
+    {
+        return route('member.books');
     }
 
     public function toMail(object $notifiable): MailMessage

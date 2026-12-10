@@ -10,6 +10,7 @@ use App\Domain\Members\MemberRegistrar;
 use App\Domain\Members\SponsorResolver;
 use App\Domain\Members\UsernamePolicy;
 use App\Models\User;
+use App\Notifications\TeamMemberJoined;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -125,6 +126,8 @@ final class EnrollmentService
 
         $this->agreements->recordJoin($user, $locked->sms_consent, $context + ['accepted_at' => $locked->agreements_accepted_at]);
         app(Consents::class)->recordAtJoin($user, $locked->marketing_sms, $locked->marketing_email, $context);
+
+        $sponsor->user->notify((new TeamMemberJoined($user->name, $member->id))->afterCommit());
 
         $locked->forceFill(['step' => EnrollmentDraft::STEP_DONE, 'member_id' => $member->id])->save();
 

@@ -1,0 +1,44 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain\Alerts;
+
+/**
+ * The alerts a member can receive. Every alert appears in the bell (in-app); email, text and
+ * phone notifications follow each person's choices. "Required" alerts always email, because
+ * members must be told before money is taken or when it fails.
+ */
+final class AlertType
+{
+    public const COMMISSION_EARNED = 'commission_earned';
+
+    public const TEAM_JOINED = 'team_joined';
+
+    public const PAYOUT = 'payout';
+
+    public const CYCLE_ENDING = 'cycle_ending';
+
+    public const AUTOSHIP_UPCOMING = 'autoship_upcoming';
+
+    public const PAYMENT_DECLINED = 'payment_declined';
+
+    public const BOOK_SHIPPED = 'book_shipped';
+
+    public const RESTART_REMINDER = 'restart_reminder';
+
+    public const TEAM_NOTE = 'team_note';
+
+    /** @var array<string, array{label: string, hint: string, email: bool, sms: bool, push: bool, required: bool}> */
+    public const ALL = [
+        self::COMMISSION_EARNED => ['label' => 'Commission earned', 'hint' => 'Each time a purchase in your team pays you.', 'email' => false, 'sms' => false, 'push' => true, 'required' => false],
+        self::TEAM_JOINED => ['label' => 'Someone joined your team', 'hint' => 'When a person joins with your link.', 'email' => true, 'sms' => false, 'push' => true, 'required' => false],
+        self::PAYOUT => ['label' => 'Payouts', 'hint' => 'When a payout is sent, paid or comes back.', 'email' => true, 'sms' => false, 'push' => true, 'required' => false],
+        self::CYCLE_ENDING => ['label' => 'Cycle ending without Books', 'hint' => 'Three days before your cycle resets, if you have no Books purchase yet.', 'email' => true, 'sms' => true, 'push' => true, 'required' => false],
+        self::TEAM_NOTE => ['label' => 'Notes from your sponsor', 'hint' => 'Short messages from your upline sent through the platform.', 'email' => true, 'sms' => false, 'push' => true, 'required' => false],
+        self::AUTOSHIP_UPCOMING => ['label' => 'Auto-ship reminder', 'hint' => 'A few days before your card is charged.', 'email' => true, 'sms' => false, 'push' => false, 'required' => true],
+        self::PAYMENT_DECLINED => ['label' => 'Payment declined', 'hint' => 'When a card payment fails.', 'email' => true, 'sms' => true, 'push' => true, 'required' => true],
+        self::BOOK_SHIPPED => ['label' => 'Book shipped', 'hint' => 'With the tracking link.', 'email' => true, 'sms' => false, 'push' => true, 'required' => false],
+        self::RESTART_REMINDER => ['label' => 'Keep your place (dormant)', 'hint' => 'Reminders before your restart deadline.', 'email' => true, 'sms' => true, 'push' => true, 'required' => true],
+    ];
+}

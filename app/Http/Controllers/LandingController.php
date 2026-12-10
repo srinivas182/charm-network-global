@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Domain\CompPlan\CompPlanRepository;
+use App\Domain\Growth\LinkVisits;
 use App\Domain\Members\Member;
 use App\Domain\Members\SponsorResolver;
 use Illuminate\Http\RedirectResponse;
@@ -38,6 +39,10 @@ final class LandingController
         }
 
         $remembered = $this->sponsorFromCookie($request);
+
+        if ($remembered === null || $remembered->id !== $sponsor->id) {
+            app(LinkVisits::class)->record($sponsor->id); // a new visitor for this link
+        }
 
         if ($remembered === null) {
             Cookie::queue(Cookie::make(self::COOKIE, (string) $sponsor->id, 60 * 24 * (int) config('cng.sponsor_cookie_days'), httpOnly: true, sameSite: 'lax'));

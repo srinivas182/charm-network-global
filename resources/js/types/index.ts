@@ -64,6 +64,8 @@ export interface SharedData {
     name: string;
     auth: Auth;
     flash: { status: string | null };
+    /** Unread in-app alerts (members only; 0 for staff). */
+    unreadAlerts: number;
     [key: string]: unknown;
 }
 

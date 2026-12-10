@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Listeners;
 
+use App\Domain\Alerts\EarningsAlerts;
 use App\Domain\Commerce\Events\BooksOrderPaid;
 use App\Domain\Commissions\CommissionEngine;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -24,6 +25,7 @@ final class PostBooksCommissions implements ShouldQueue, ShouldQueueAfterCommit
 
     public function handle(BooksOrderPaid $event): void
     {
-        $this->engine->postBooks($event->order->fresh() ?? $event->order, $event->restart);
+        $entries = $this->engine->postBooks($event->order->fresh() ?? $event->order, $event->restart);
+        app(EarningsAlerts::class)->send($entries, 'Books order');
     }
 }

@@ -4,22 +4,32 @@ declare(strict_types=1);
 
 namespace App\Notifications;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
+use App\Domain\Alerts\AlertType;
 use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Notification;
 
 /** Lulu reported the book as shipped. */
-final class BookShipped extends Notification implements ShouldQueue
+final class BookShipped extends AlertNotification
 {
-    use Queueable;
-
     public function __construct(public readonly string $reference, public readonly ?string $trackingUrl) {}
 
-    /** @return list<string> */
-    public function via(object $notifiable): array
+    public function type(): string
     {
-        return ['mail'];
+        return AlertType::BOOK_SHIPPED;
+    }
+
+    public function title(): string
+    {
+        return 'Your book is on its way';
+    }
+
+    public function body(): string
+    {
+        return "Order {$this->reference} has been printed and shipped.";
+    }
+
+    public function url(): string
+    {
+        return $this->trackingUrl ?? route('member.books');
     }
 
     public function toMail(object $notifiable): MailMessage

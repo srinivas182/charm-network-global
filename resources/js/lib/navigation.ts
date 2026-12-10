@@ -17,6 +17,7 @@ import {
     RotateCcw,
     Scale,
     Settings2,
+    Share2,
     ShieldCheck,
     Shirt,
     ShoppingBag,
@@ -33,6 +34,7 @@ import {
 export const memberNav: NavItem[] = [
     { title: 'Dashboard', url: '/dashboard', icon: LayoutGrid, code: 'D3' },
     { title: 'My team', url: '/team', icon: Network, code: 'D5' },
+    { title: 'Share your link', url: '/share', icon: Share2 },
     { title: 'Books & auto-ship', url: '/books', icon: BookOpen, code: 'D6' },
     { title: 'Shop clothing', url: '/shop', icon: Shirt, code: 'D7' },
     { title: 'Wallet & payouts', url: '/wallet', icon: Wallet, code: 'D8' },

@@ -83,6 +83,7 @@ final class IntegrationCatalog
             Provider::Twilio => [
                 new Field('account_sid', 'Account SID', 'console.twilio.com → Account Dashboard → Account Info → "Account SID" (starts with AC).', placeholder: 'AC…'),
                 new Field('auth_token', 'Auth token', 'Same box → "Auth Token" → Show, then copy.', secret: true),
+                new Field('messaging_service_sid', 'Messaging service SID (alerts)', 'Optional, for account texts (alerts). console.twilio.com → Messaging → Services → your service → "Messaging Service SID" (starts with MG). US numbers need A2P 10DLC registration first.', required: false, placeholder: 'MG…'),
                 new Field('verify_service_sid', 'Verify service SID', 'console.twilio.com → Verify → Services → your service (e.g. "Charm Network Global") → "Service SID" (starts with VA).', placeholder: 'VA…'),
             ],
         };
@@ -235,6 +236,7 @@ final class IntegrationCatalog
                 'steps' => [
                     ['title' => 'Copy the account keys', 'body' => ['Sign in at console.twilio.com. On the Account Dashboard, under Account Info, copy the Account SID and the Auth Token (select Show).']],
                     ['title' => 'Create a Verify service', 'body' => ['Open Verify → Services → Create new. Name it "Charm Network Global" (members see this name in the text).', 'Copy the Service SID, which starts with VA.']],
+                    ['title' => 'Optional: account texts (alerts)', 'body' => ['To text members alerts (payments, payouts, their team), create Messaging → Services → "CNG alerts", add a number to it, and complete A2P 10DLC brand and campaign registration (US).', 'Copy the Messaging Service SID (MG…) into the box on the left. Members only get texts if they agreed to account texts and have not replied STOP.']],
                     ['title' => 'Upgrade from trial before launch', 'body' => ['A trial account only texts numbers you have verified in Twilio. Add a payment method to text every member.']],
                     ['title' => 'Save, test and go live', 'body' => ['Select Save, then Test connection. Then select Go live and confirm with the code that arrives through the new settings.']],
                 ],

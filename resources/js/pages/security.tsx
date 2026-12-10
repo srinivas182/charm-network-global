@@ -1,3 +1,4 @@
+import AlertChoices, { type AlertChoicesData } from '@/components/cng/alert-choices';
 import SmsConfirm from '@/components/cng/sms-confirm';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -20,6 +21,7 @@ interface Props {
     consents: Record<Channel, { granted: boolean; at: string | null; source: string | null }>;
     wording: Record<Channel, string>;
     hasPhone: boolean;
+    alerts: AlertChoicesData | null;
     requests: {
         id: number;
         reference: string;
@@ -41,7 +43,7 @@ const statusTone = {
 } as const;
 
 /** D13 · Security & privacy. */
-export default function Security({ sessions, events, consents, wording, hasPhone, requests, stepUpEndpoint, isMember }: Props) {
+export default function Security({ sessions, events, consents, wording, hasPhone, alerts, requests, stepUpEndpoint, isMember }: Props) {
     const { flash, errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const others = sessions.filter((s) => !s.current).length;
 
@@ -125,6 +127,8 @@ export default function Security({ sessions, events, consents, wording, hasPhone
                         </CardContent>
                     </Card>
                 </div>
+
+                {alerts && <AlertChoices data={alerts} error={errors.alerts} />}
 
                 <Card>
                     <CardHeader>

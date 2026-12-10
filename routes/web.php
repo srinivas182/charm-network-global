@@ -20,6 +20,7 @@ use App\Http\Controllers\Admin\TaxController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\Join\JoinController;
 use App\Http\Controllers\LandingController;
+use App\Http\Controllers\Member\AlertsController;
 use App\Http\Controllers\Member\AnnualFeeController;
 use App\Http\Controllers\Member\BooksController;
 use App\Http\Controllers\Member\CommissionsController;
@@ -28,6 +29,7 @@ use App\Http\Controllers\Member\DashboardController;
 use App\Http\Controllers\Member\PayoutAccountController;
 use App\Http\Controllers\Member\RetailLogController;
 use App\Http\Controllers\Member\SecurityController;
+use App\Http\Controllers\Member\ShareController;
 use App\Http\Controllers\Member\ShopController;
 use App\Http\Controllers\Member\SupportController;
 use App\Http\Controllers\Member\TeamController;
@@ -116,6 +118,10 @@ Route::middleware(['auth', 'member'])->group(function () {
     Route::post('support', [SupportController::class, 'store'])->middleware('throttle:10,1')->name('member.support.store');
     Route::post('account/confirm-code', StepUpController::class)->middleware('throttle:confirm-code')->name('member.step-up');
 
+    Route::get('share', ShareController::class)->name('member.share');
+    Route::get('notifications', [AlertsController::class, 'index'])->name('member.notifications');
+    Route::post('alerts/preference', [AlertsController::class, 'preference'])->middleware('throttle:60,1')->name('member.alerts.preference');
+    Route::post('alerts/texts', [AlertsController::class, 'texts'])->middleware('throttle:10,1')->name('member.alerts.texts');
     Route::get('team', [TeamController::class, 'index'])->name('member.team');
     Route::get('team/search', [TeamController::class, 'search'])->name('member.team.search');
     Route::get('team/{member}/children', [TeamController::class, 'children'])->whereNumber('member')->name('member.team.children');

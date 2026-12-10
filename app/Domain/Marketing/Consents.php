@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Marketing;
 
+use App\Domain\Alerts\AlertPreferences;
 use App\Models\User;
 use App\Support\Audit\AuditLogger;
 use InvalidArgumentException;
@@ -133,6 +134,8 @@ final class Consents
 
         foreach (User::query()->where('phone_e164', $fromE164)->get() as $user) {
             $changed = $this->set($user, Consent::SMS, false, 'sms_reply') || $changed;
+            app(AlertPreferences::class)->stopTexts($user); // STOP ends account texts too
+            $changed = true;
         }
 
         return $changed;
