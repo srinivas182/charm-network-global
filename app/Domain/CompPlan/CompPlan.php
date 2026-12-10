@@ -25,6 +25,8 @@ final class CompPlan
         'clothing_unqualified_upline' => 'roll_up',
         'clothing_mid_cycle_method' => 'difference',
         'restart_purchase_pays' => false,
+        'payout_minimum_cents' => 100,
+        'kyc_required_for_payout' => true,
         'autoship_retry_days' => [2, 5],
         'autoship_reminder_days' => 3,
         'restart_reminder_days' => [14, 7, 3, 1],

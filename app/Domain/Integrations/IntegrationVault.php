@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace App\Domain\Integrations;
 
+use App\Domain\Mail\EmailSettings;
 use App\Domain\Payments\Nmi\NmiGateway;
+use App\Domain\Payments\Stripe\StripeGateway;
+use App\Domain\Payouts\PaymentureProvider;
+use App\Domain\Payouts\PayQuickerProvider;
 use App\Domain\Printing\LuluClient;
 use App\Domain\Security\TwilioConnectionTester;
 use App\Domain\Shopify\ShopifyClient;
@@ -210,6 +214,10 @@ final class IntegrationVault
             Provider::Lulu => LuluClient::class,
             Provider::Shopify => ShopifyClient::class,
             Provider::Twilio => TwilioConnectionTester::class,
+            Provider::Stripe => StripeGateway::class,
+            Provider::Paymenture => PaymentureProvider::class,
+            Provider::PayQuicker => PayQuickerProvider::class,
+            Provider::Email => EmailSettings::class,
         };
 
         /** @var ConnectionTester */

@@ -13,7 +13,7 @@ use App\Domain\Commerce\Pricing;
 use App\Domain\Commerce\Subscription;
 use App\Domain\CompPlan\CompPlanRepository;
 use App\Domain\Integrations\IntegrationNotConfigured;
-use App\Domain\Payments\PaymentGateway;
+use App\Domain\Payments\PaymentGateways;
 use App\Domain\Tax\TaxUnavailable;
 use App\Http\Auth\StepUpCode;
 use App\Http\Presenters\MemberStatusPresenter;
@@ -48,7 +48,7 @@ final class BooksController
             'prices' => $plans->current()->publicPrices(),
             'card' => $member->defaultPaymentMethod()?->label(),
             'address' => is_string($lastAddress) ? json_decode($lastAddress, true) : $lastAddress,
-            'tokenizationKey' => $this->tokenizationKey(),
+            'payment' => app(PaymentGateways::class)->clientConfig(),
             'checkoutKey' => (string) Str::uuid(),
             'dateWindow' => $subscription !== null && $subscription->status === Subscription::ACTIVE ? array_map(fn (CarbonImmutable $d): string => $d->toDateString(), $this->autoship->dateWindow($subscription)) : null,
             'openChange' => $request->query('change') === 'card',
@@ -189,14 +189,5 @@ final class BooksController
         }
 
         return $subscription;
-    }
-
-    private function tokenizationKey(): ?string
-    {
-        try {
-            return app(PaymentGateway::class)->tokenizationKey();
-        } catch (IntegrationNotConfigured) {
-            return null;
-        }
     }
 }

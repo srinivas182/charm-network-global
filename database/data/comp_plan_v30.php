@@ -84,6 +84,10 @@ return [
         // Whether a dormant member's restart Books purchase pays their uplines. QA-23 says "$0.00 to
         // and from a dormant member", so the default is no; TO BE CONFIRMED by William.
         'restart_purchase_pays' => false,
+        // Smallest released balance sent in a payout batch, in cents.
+        'payout_minimum_cents' => 100,
+        // Whether an approved KYC check is needed before payouts ("KYC verified where required").
+        'kyc_required_for_payout' => true,
         // Auto-ship: days after the first declined charge on which it is retried (3 attempts over 5 days).
         'autoship_retry_days' => [2, 5],
         // Auto-ship: days before the charge date that the member is reminded.

@@ -50,6 +50,18 @@ final class Wallet
         ];
     }
 
+    /** Withdrawals are frozen while released money is negative (after a clawback), until recovered. */
+    public function isFrozen(Member $member): bool
+    {
+        return $this->balances($member)['available']->isNegative();
+    }
+
+    public function paidOut(Member $member): Money
+    {
+        return Money::cents(-(int) CommissionEntry::query()->where('member_id', $member->id)
+            ->whereIn('kind', [CommissionEntry::PAYOUT, CommissionEntry::PAYOUT_RETURN])->sum('net_cents'));
+    }
+
     /**
      * The Levels 2–5 deflation meter for the member's current cycle.
      *

@@ -6,6 +6,7 @@ namespace App\Domain\Cycles;
 
 use App\Domain\Commerce\Order;
 use App\Domain\Commerce\Subscription;
+use App\Domain\Compliance\Overrides;
 use App\Domain\CompPlan\CompPlanRepository;
 use App\Domain\Members\Member;
 use App\Domain\Shopify\ShopifyOrder;
@@ -152,6 +153,10 @@ final class CycleEngine
         Member::query()->where('status', Member::STATUS_DORMANT)->whereNotNull('restart_deadline')
             ->where('restart_deadline', '<', $today->toDateString())
             ->each(function (Member $member) use (&$count): void {
+                if (Overrides::keepsPosition($member->id)) {
+                    return; // A9 override: position kept until it expires
+                }
+
                 DB::transaction(function () use ($member): void {
                     $rule = (string) $this->plans->current()->rule('forfeited_downline');
                     $member->forceFill(['status' => Member::STATUS_FORFEITED, 'forfeited_at' => now()])->save();

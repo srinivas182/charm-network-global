@@ -49,6 +49,8 @@ final class CompPlanController
             'clothing_unqualified_upline' => ['required', Rule::in(['roll_up', 'company'])],
             'clothing_mid_cycle_method' => ['required', Rule::in(CompPlan::MID_CYCLE_METHODS)],
             'restart_purchase_pays' => ['required', 'boolean'],
+            'payout_minimum_cents' => ['required', 'integer', 'min:1', 'max:100000'],
+            'kyc_required_for_payout' => ['required', 'boolean'],
             'autoship_retry_days' => ['required', 'array', 'min:1', 'max:4'],
             'autoship_retry_days.*' => ['integer', 'min:1', 'max:20'],
             'autoship_reminder_days' => ['required', 'integer', 'min:1', 'max:14'],
@@ -71,6 +73,8 @@ final class CompPlanController
         $rules['autoship_reminder_days'] = (int) $rules['autoship_reminder_days'];
         $rules['shopify_manual_assign_days'] = (int) $rules['shopify_manual_assign_days'];
         $rules['restart_purchase_pays'] = (bool) $rules['restart_purchase_pays'];
+        $rules['kyc_required_for_payout'] = (bool) $rules['kyc_required_for_payout'];
+        $rules['payout_minimum_cents'] = (int) $rules['payout_minimum_cents'];
 
         try {
             $version = $amender->amend($rules, $effective, (string) $data['reason'], $user);

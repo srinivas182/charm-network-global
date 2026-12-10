@@ -32,7 +32,7 @@ final class BooksCheckout
             $result = $this->payments->chargeNewCard($order, $newCard->token, new Billing($member->user->email, $shipTo));
 
             if ($result->approved() && $result->vaultId !== null) {
-                $method = $newCard->saveFor($member->id, $result->vaultId);
+                $method = $newCard->saveFor($member->id, $result->vaultId, (string) $order->fresh()?->gateway);
                 $order->forceFill(['payment_method_id' => $method->id])->save();
                 $member->subscription()->where('status', '!=', Subscription::CANCELLED)->update(['payment_method_id' => $method->id]);
             }

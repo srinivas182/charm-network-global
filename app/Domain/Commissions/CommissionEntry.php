@@ -52,6 +52,15 @@ final class CommissionEntry extends Model
     /** Annual fee instalment taken from available commissions. */
     public const FEE = 'fee';
 
+    /** $50.00 chargeback fee charged to the buyer. */
+    public const CHARGEBACK_FEE = 'chargeback_fee';
+
+    /** Money sent to the member's payout account (Paymenture / PayQuicker). */
+    public const PAYOUT = 'payout';
+
+    /** A payout that failed or came back: the money returns to the wallet. */
+    public const PAYOUT_RETURN = 'payout_return';
+
     public const BUCKET_L1 = 'L1';
 
     public const BUCKET_L2_5 = 'L2_5';

@@ -17,6 +17,16 @@ use Illuminate\Support\Str;
  */
 final class FakeGateway implements PaymentGateway
 {
+    public function name(): string
+    {
+        return 'test';
+    }
+
+    public function refund(string $transactionId, Money $amount, string $orderReference): ChargeResult
+    {
+        return new ChargeResult(ChargeResult::APPROVED, 'Refund approved', 'fake-refund-'.Str::random(8));
+    }
+
     public function tokenizationKey(): ?string
     {
         return null;

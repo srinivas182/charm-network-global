@@ -6,6 +6,10 @@ namespace App\Http\Controllers\Member;
 
 use App\Domain\Commissions\CommissionEntry;
 use App\Domain\Commissions\Wallet;
+use App\Domain\Payouts\Payout;
+use App\Domain\Payouts\PayoutBatch;
+use App\Domain\Payouts\PayoutProviders;
+use App\Domain\Payouts\PayoutService;
 use App\Http\Presenters\CommissionEntryPresenter;
 use App\Support\Clock\PlatformClock;
 use Carbon\CarbonImmutable;
@@ -15,13 +19,13 @@ use Inertia\Response;
 
 /**
  * D8 · Wallet & payouts: available, in hold with each release date, deflation meter.
- * Withdrawals to Paymenture arrive in Week 4.
+ * Payouts go to the member's account at the chosen provider (Paymenture or PayQuicker).
  */
 final class WalletController
 {
     use CurrentMember;
 
-    public function __invoke(Request $request, Wallet $wallet, PlatformClock $clock): Response
+    public function __invoke(Request $request, Wallet $wallet, PlatformClock $clock, PayoutService $payouts, PayoutProviders $providers): Response
     {
         $member = $this->member($request);
         $now = CarbonImmutable::now();
@@ -41,6 +45,17 @@ final class WalletController
             'nextRelease' => $balances['nextRelease'] === null ? null : ['at' => $balances['nextRelease']['at']->toIso8601String(), 'cents' => $balances['nextRelease']['amount']->cents],
             'releases' => $releases,
             'deflation' => $wallet->deflationMeter($member),
+            'paidOut' => $wallet->paidOut($member)->cents,
+            'frozen' => $wallet->isFrozen($member),
+            'payout' => [
+                'provider' => $providers->chosen(),
+                'account' => $payouts->account($member)?->masked(),
+                'blockers' => $payouts->blockers($member),
+                'portalUrl' => $providers->portalUrl(),
+                'history' => Payout::query()->where('member_id', $member->id)
+                    ->whereIn('payout_batch_id', PayoutBatch::query()->select('id')->where('status', '!=', PayoutBatch::DRAFT))->latest('id')->limit(10)->get()
+                    ->map(fn (Payout $p): array => ['id' => $p->id, 'cents' => $p->amount_cents, 'status' => $p->status, 'at' => $p->created_at?->toIso8601String(), 'failure' => $p->failure])->all(),
+            ],
             'recent' => CommissionEntry::query()->with('buyer.user:id,name')->where('member_id', $member->id)->where('net_cents', '!=', 0)
                 ->latest('id')->limit(10)->get()->map(fn (CommissionEntry $e): array => CommissionEntryPresenter::present($e, $now))->all(),
         ]);

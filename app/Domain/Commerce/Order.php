@@ -37,6 +37,9 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property int|null $payment_method_id
  * @property int|null $subscription_id
  * @property CarbonImmutable|null $paid_at
+ * @property CarbonImmutable|null $refunded_at
+ * @property string|null $gateway
+ * @property string|null $provider_transaction_id
  * @property CarbonImmutable|null $created_at
  * @property-read Member|null $member
  * @property-read Collection<int, OrderItem> $items
@@ -51,6 +54,10 @@ final class Order extends Model
     public const STATUS_FAILED = 'failed';
 
     public const STATUS_VOIDED = 'voided';
+
+    public const STATUS_REFUNDED = 'refunded';
+
+    public const STATUS_CHARGED_BACK = 'charged_back';
 
     public const SOURCE_JOIN = 'join';
 
@@ -77,6 +84,7 @@ final class Order extends Model
         return [
             'ship_to' => 'array',
             'paid_at' => 'immutable_datetime',
+            'refunded_at' => 'immutable_datetime',
             'books_quantity' => 'integer',
             'subtotal_cents' => 'integer',
             'shipping_cents' => 'integer',

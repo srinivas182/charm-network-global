@@ -17,6 +17,8 @@ final readonly class Field
         public bool $required = true,
         public string $placeholder = '',
         public ?string $default = null,
+        /** @var array<string, string> value => label, for a choice instead of a text box */
+        public array $options = [],
     ) {}
 
     /** @return array<string, mixed> */
@@ -30,6 +32,7 @@ final readonly class Field
             'required' => $this->required,
             'placeholder' => $this->placeholder,
             'default' => $this->default,
+            'options' => $this->options === [] ? null : $this->options,
         ];
     }
 }

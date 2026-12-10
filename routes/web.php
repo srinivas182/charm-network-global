@@ -2,12 +2,16 @@
 
 use App\Domain\Members\UsernamePolicy;
 use App\Http\Controllers\Admin\BooksOrdersController;
+use App\Http\Controllers\Admin\ComplianceController;
 use App\Http\Controllers\Admin\CompPlanController;
 use App\Http\Controllers\Admin\GenealogyController;
 use App\Http\Controllers\Admin\IntegrationsController;
 use App\Http\Controllers\Admin\LedgerController;
 use App\Http\Controllers\Admin\MembersController;
+use App\Http\Controllers\Admin\OverridesController;
 use App\Http\Controllers\Admin\OverviewController;
+use App\Http\Controllers\Admin\PayoutsController;
+use App\Http\Controllers\Admin\RefundsController;
 use App\Http\Controllers\Admin\ShopifyOrdersController;
 use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\HealthController;
@@ -16,7 +20,10 @@ use App\Http\Controllers\LandingController;
 use App\Http\Controllers\Member\AnnualFeeController;
 use App\Http\Controllers\Member\BooksController;
 use App\Http\Controllers\Member\CommissionsController;
+use App\Http\Controllers\Member\ComplianceController as MemberComplianceController;
 use App\Http\Controllers\Member\DashboardController;
+use App\Http\Controllers\Member\PayoutAccountController;
+use App\Http\Controllers\Member\RetailLogController;
 use App\Http\Controllers\Member\ShopController;
 use App\Http\Controllers\Member\TeamController;
 use App\Http\Controllers\Member\WalletController;
@@ -24,7 +31,10 @@ use App\Http\Controllers\PrintFileController;
 use App\Http\Controllers\ScreenController;
 use App\Http\Controllers\StepUpController;
 use App\Http\Controllers\Webhooks\LuluWebhookController;
+use App\Http\Controllers\Webhooks\NmiWebhookController;
+use App\Http\Controllers\Webhooks\PayoutWebhookController;
 use App\Http\Controllers\Webhooks\ShopifyWebhookController;
+use App\Http\Controllers\Webhooks\StripeWebhookController;
 use Illuminate\Support\Facades\Route;
 
 // D0 · Public landing page (sponsor from a remembered link, otherwise root 3333).
@@ -36,6 +46,9 @@ Route::get('health', HealthController::class)->name('health');
 // Provider webhooks: signature-checked, processed exactly once, no session or CSRF.
 Route::post('webhooks/shopify', ShopifyWebhookController::class)->middleware('throttle:600,1')->name('webhooks.shopify');
 Route::post('webhooks/lulu', LuluWebhookController::class)->middleware('throttle:600,1')->name('webhooks.lulu');
+Route::post('webhooks/stripe', StripeWebhookController::class)->middleware('throttle:600,1')->name('webhooks.stripe');
+Route::post('webhooks/nmi', NmiWebhookController::class)->middleware('throttle:600,1')->name('webhooks.nmi');
+Route::post('webhooks/payouts/{provider}', PayoutWebhookController::class)->whereIn('provider', ['paymenture', 'payquicker'])->middleware('throttle:600,1')->name('webhooks.payouts');
 
 // The book's PDFs for Lulu, through expiring signed links only.
 Route::get('print-files/{product}/{kind}', PrintFileController::class)->middleware('signed')->whereIn('kind', ['interior', 'cover'])->name('print-files');
@@ -73,6 +86,14 @@ Route::middleware(['auth', 'member'])->group(function () {
     Route::get('shop', ShopController::class)->name('member.shop');
     Route::get('wallet', WalletController::class)->name('member.wallet');
     Route::get('commissions', CommissionsController::class)->name('member.commissions');
+    Route::post('wallet/payout-account', PayoutAccountController::class)->name('member.payout-account');
+    Route::get('kyc-tax', [MemberComplianceController::class, 'show'])->name('kyc-tax');
+    Route::post('kyc-tax/tax-form', [MemberComplianceController::class, 'storeTaxForm'])->name('kyc-tax.tax-form');
+    Route::post('kyc-tax/kyc', [MemberComplianceController::class, 'storeKyc'])->middleware('throttle:10,1')->name('kyc-tax.kyc');
+    Route::get('retail-log', [RetailLogController::class, 'show'])->name('retail-log');
+    Route::post('retail-log', [RetailLogController::class, 'store'])->name('retail-log.store');
+    Route::delete('retail-log/{sale}', [RetailLogController::class, 'destroy'])->name('retail-log.destroy');
+    Route::post('retail-log/attest', [RetailLogController::class, 'attest'])->name('retail-log.attest');
     Route::get('annual-fee', AnnualFeeController::class)->name('member.annual-fee');
     Route::post('account/confirm-code', StepUpController::class)->middleware('throttle:confirm-code')->name('member.step-up');
 
@@ -123,6 +144,26 @@ Route::middleware(['auth', 'can:access-admin'])->prefix('admin')->name('admin.')
         Route::put('books-orders/{order}/address', [BooksOrdersController::class, 'fixAddress'])->name('books-orders.address');
         Route::post('shopify-orders/{order}/assign', [ShopifyOrdersController::class, 'assign'])->name('shopify-orders.assign');
     });
+    Route::middleware('can:orders.refund')->prefix('refunds')->name('refunds')->group(function () {
+        Route::get('/', [RefundsController::class, 'index']);
+        Route::post('{order}/refund', [RefundsController::class, 'refund'])->name('.refund');
+        Route::post('{order}/chargeback', [RefundsController::class, 'chargeback'])->name('.chargeback');
+    });
+    Route::middleware('can:payouts.manage')->prefix('payouts')->name('payouts')->group(function () {
+        Route::get('/', [PayoutsController::class, 'index']);
+        Route::post('prepare', [PayoutsController::class, 'prepare'])->name('.prepare');
+        Route::post('{batch}/approve', [PayoutsController::class, 'approve'])->name('.approve');
+    });
+    Route::middleware('can:overrides.set')->prefix('overrides')->name('overrides')->group(function () {
+        Route::get('/', [OverridesController::class, 'index']);
+        Route::post('{member}', [OverridesController::class, 'store'])->name('.store');
+        Route::post('revoke/{override}', [OverridesController::class, 'revoke'])->name('.revoke');
+    });
+    Route::middleware('can:kyc.review')->prefix('kyc')->name('kyc')->group(function () {
+        Route::get('/', [ComplianceController::class, 'index']);
+        Route::post('{kind}/{id}/review', [ComplianceController::class, 'review'])->whereIn('kind', ['tax', 'kyc'])->whereNumber('id')->name('.review');
+        Route::get('image/{check}/{side}', [ComplianceController::class, 'image'])->name('.image');
+    });
     Route::middleware('can:integrations.manage')->post('books-product', [BooksOrdersController::class, 'updateProduct'])->name('books-product');
 
     Route::middleware('can:integrations.view')->get('integrations', [IntegrationsController::class, 'index'])->name('integrations');
@@ -132,6 +173,7 @@ Route::middleware(['auth', 'can:access-admin'])->prefix('admin')->name('admin.')
         Route::post('{provider}/mode', [IntegrationsController::class, 'switchMode'])->name('.mode');
         Route::post('{provider}/webhooks', [IntegrationsController::class, 'registerWebhooks'])->name('.webhooks');
         Route::post('retry', [IntegrationsController::class, 'retry'])->name('.retry');
+        Route::post('choose', [IntegrationsController::class, 'choose'])->name('.choose');
     });
 
     Route::middleware('can:staff.manage')->prefix('staff')->name('staff')->group(function () {

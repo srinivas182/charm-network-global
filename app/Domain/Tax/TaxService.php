@@ -17,4 +17,7 @@ interface TaxService
 
     /** Records a paid order for tax returns. Runs on the queue, never during checkout. */
     public function commit(Order $order): string;
+
+    /** Voids a committed order (full refund or chargeback). Runs on the queue. */
+    public function void(Order $order): void;
 }

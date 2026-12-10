@@ -21,4 +21,6 @@ final class ZeroTax implements TaxService
     {
         return 'not-sent-'.$order->reference;
     }
+
+    public function void(Order $order): void {}
 }

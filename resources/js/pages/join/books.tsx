@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { formatCents } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { type Prices, type SponsorSummary } from '@/types';
-import { emptyAddress } from '@/types/commerce';
+import { emptyAddress, type PaymentConfig } from '@/types/commerce';
 import { router } from '@inertiajs/react';
 import { Check, LoaderCircle, Repeat, ShoppingBag } from 'lucide-react';
 import { type FormEventHandler, useRef, useState } from 'react';
@@ -17,13 +17,13 @@ interface Props {
     prices: Prices;
     annualPlan: 'lump_sum' | 'instalments';
     name: string;
-    tokenizationKey: string | null;
+    payment: PaymentConfig;
     paymentsReady: boolean;
     checkoutKey: string;
 }
 
 /** D1 · Step 4 — first Books Package, shipping address, card and order summary. */
-export default function JoinBooks({ sponsor, prices, annualPlan, name, tokenizationKey, paymentsReady, checkoutKey }: Props) {
+export default function JoinBooks({ sponsor, prices, annualPlan, name, payment, paymentsReady, checkoutKey }: Props) {
     const [autoship, setAutoship] = useState(true);
     const [address, setAddress] = useState(emptyAddress(name));
     const [processing, setProcessing] = useState(false);
@@ -140,7 +140,7 @@ export default function JoinBooks({ sponsor, prices, annualPlan, name, tokenizat
 
                 <section className="grid gap-3">
                     <h2 className="text-sm font-semibold">Card</h2>
-                    <CardFields ref={card} tokenizationKey={tokenizationKey} error={errors.card ?? errors.email ?? errors.phone} />
+                    <CardFields ref={card} payment={payment} error={errors.card ?? errors.email ?? errors.phone} />
                 </section>
 
                 <Button type="submit" size="lg" disabled={processing || !quote || !paymentsReady} className="bg-[#0F7B6C] hover:bg-[#0c6a5d]">

@@ -159,7 +159,7 @@ final class Autoship
             return $saved;
         }
 
-        $method = $card->saveFor($member->id, $saved->vaultId);
+        $method = $card->saveFor($member->id, $saved->vaultId, $this->gateway->name());
         $subscription = $member->subscription;
         $this->audit->record('payment_method.changed', $member, null, ['last4' => $card->last4], $member->user);
 

@@ -13,6 +13,9 @@ use App\Support\Money\Money;
  */
 interface PaymentGateway
 {
+    /** nmi, stripe or test: stored on saved cards and orders, so renewals and refunds go back to the same gateway. */
+    public function name(): string;
+
     /** Public key for the secure card fields, or null when the test card form is in use. */
     public function tokenizationKey(): ?string;
 
@@ -27,4 +30,7 @@ interface PaymentGateway
 
     /** Cancels an approved charge before it settles. */
     public function void(string $transactionId): ChargeResult;
+
+    /** Returns money for a settled charge (full or partial). */
+    public function refund(string $transactionId, Money $amount, string $orderReference): ChargeResult;
 }

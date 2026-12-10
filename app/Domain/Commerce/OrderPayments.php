@@ -8,6 +8,7 @@ use App\Domain\Members\Member;
 use App\Domain\Payments\Billing;
 use App\Domain\Payments\ChargeResult;
 use App\Domain\Payments\PaymentGateway;
+use App\Domain\Payments\PaymentGateways;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
@@ -19,7 +20,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class OrderPayments
 {
-    public function __construct(private readonly PaymentGateway $gateway) {}
+    public function __construct(private readonly PaymentGateways $gateways) {}
 
     public function open(Quote $quote, string $idempotencyKey, string $source, ?Member $member, string $email, ?Address $shipTo = null, ?int $subscriptionId = null): Order
     {
@@ -59,14 +60,18 @@ final class OrderPayments
 
     public function chargeNewCard(Order $order, string $paymentToken, Billing $billing): ChargeResult
     {
-        return $this->settle($order, fn (): ChargeResult => $this->gateway->chargeNewCard($paymentToken, $order->total(), $order->reference, $billing));
+        $gateway = $this->gateways->active();
+
+        return $this->settle($order, $gateway, fn (): ChargeResult => $gateway->chargeNewCard($paymentToken, $order->total(), $order->reference, $billing));
     }
 
     public function chargeVault(Order $order, PaymentMethod $method): ChargeResult
     {
         $order->forceFill(['payment_method_id' => $method->id])->save();
 
-        return $this->settle($order, fn (): ChargeResult => $this->gateway->chargeVault($method->vault_id, $order->total(), $order->reference));
+        $gateway = $this->gateways->named($method->gateway);
+
+        return $this->settle($order, $gateway, fn (): ChargeResult => $gateway->chargeVault($method->vault_id, $order->total(), $order->reference));
     }
 
     /** Cancels an approved charge that could not be completed (e.g. the email was taken meanwhile). */
@@ -75,7 +80,7 @@ final class OrderPayments
         $sale = $order->transactions()->where(['type' => 'sale', 'result' => ChargeResult::APPROVED])->latest('id')->first();
 
         if ($sale?->provider_transaction_id !== null) {
-            $result = $this->gateway->void((string) $sale->provider_transaction_id);
+            $result = $this->gateways->named((string) ($order->gateway ?? 'test'))->void((string) $sale->provider_transaction_id);
             $this->record($order, 'void', $result);
         }
 
@@ -83,7 +88,7 @@ final class OrderPayments
     }
 
     /** @param \Closure(): ChargeResult $charge */
-    private function settle(Order $order, \Closure $charge): ChargeResult
+    private function settle(Order $order, PaymentGateway $gateway, \Closure $charge): ChargeResult
     {
         if ($order->isPaid()) {
             return new ChargeResult(ChargeResult::APPROVED, 'Already paid');
@@ -97,14 +102,14 @@ final class OrderPayments
         $result = $charge();
         $this->record($order, 'sale', $result);
 
-        $order->forceFill($result->approved()
-            ? ['status' => Order::STATUS_PAID, 'paid_at' => now()]
-            : ['status' => Order::STATUS_FAILED])->save();
+        $order->forceFill(['gateway' => $gateway->name()] + ($result->approved()
+            ? ['status' => Order::STATUS_PAID, 'paid_at' => now(), 'provider_transaction_id' => $result->transactionId]
+            : ['status' => Order::STATUS_FAILED]))->save();
 
         return $result;
     }
 
-    private function record(Order $order, string $type, ChargeResult $result): void
+    public function record(Order $order, string $type, ChargeResult $result, ?int $amountCents = null): void
     {
         $order->transactions()->create([
             'type' => $type,
@@ -112,7 +117,7 @@ final class OrderPayments
             'provider_transaction_id' => $result->transactionId,
             'response_code' => $result->responseCode,
             'message' => mb_substr($result->message, 0, 255),
-            'amount_cents' => $order->total_cents,
+            'amount_cents' => $amountCents ?? $order->total_cents,
         ]);
     }
 }

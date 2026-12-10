@@ -12,7 +12,7 @@ use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 
 /**
  * Posts clothing commissions when a Shopify order is paid, and reverses them in full when
- * it is cancelled. Partial refunds are handled with refunds and clawbacks (Week 4).
+ * it is cancelled or refunded (in full or in part, per spec 3.6).
  */
 final class PostClothingCommissions implements ShouldQueue, ShouldQueueAfterCommit
 {
@@ -29,6 +29,13 @@ final class PostClothingCommissions implements ShouldQueue, ShouldQueueAfterComm
 
         if ($order->status === ShopifyOrder::CANCELLED) {
             $this->engine->reverse('shopify_order', $order->id, "Shopify order {$order->name} cancelled");
+
+            return;
+        }
+
+        // Any refund, full or partial, reverses 100% of the order's commissions (spec 3.6).
+        if ($order->volume_cents < $event->previousVolumeCents) {
+            $this->engine->reverse('shopify_order', $order->id, "Shopify order {$order->name} refunded");
 
             return;
         }

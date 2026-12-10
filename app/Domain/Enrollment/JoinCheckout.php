@@ -72,7 +72,7 @@ final class JoinCheckout
                     throw new \RuntimeException('The card was approved but not saved in the vault.');
                 }
 
-                $method = $card->saveFor($member->id, $result->vaultId);
+                $method = $card->saveFor($member->id, $result->vaultId, (string) $order->fresh()?->gateway);
                 $order->forceFill(['payment_method_id' => $method->id])->save();
 
                 $this->fees->scheduleAtJoin($member, $order);

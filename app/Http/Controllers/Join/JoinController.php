@@ -14,7 +14,7 @@ use App\Domain\Integrations\IntegrationNotConfigured;
 use App\Domain\Members\Member;
 use App\Domain\Members\SponsorResolver;
 use App\Domain\Members\UsernamePolicy;
-use App\Domain\Payments\PaymentGateway;
+use App\Domain\Payments\PaymentGateways;
 use App\Domain\Security\LogSmsVerifier;
 use App\Domain\Security\PhoneNumber;
 use App\Domain\Security\SmsDeliveryFailed;
@@ -208,21 +208,15 @@ final class JoinController
             return $draft;
         }
 
-        $tokenizationKey = null;
-
-        try {
-            $tokenizationKey = app(PaymentGateway::class)->tokenizationKey();
-        } catch (IntegrationNotConfigured) {
-            // Card payments are not set up yet; the page explains and disables Pay.
-        }
+        $payment = app(PaymentGateways::class)->clientConfig();
 
         return Inertia::render('join/books', [
             'sponsor' => $this->sponsorProps($draft->sponsor),
             'prices' => $this->plans->current()->publicPrices(),
             'annualPlan' => $draft->annual_plan,
             'name' => $draft->name,
-            'tokenizationKey' => $tokenizationKey,
-            'paymentsReady' => $tokenizationKey !== null || ! app()->isProduction(),
+            'payment' => $payment,
+            'paymentsReady' => $payment['ready'],
             'checkoutKey' => (string) Str::uuid(),
         ]);
     }
