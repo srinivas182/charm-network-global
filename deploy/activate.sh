@@ -35,10 +35,8 @@ if ! php artisan migrate:status >/dev/null 2>&1; then FIRST=1; fi
 if [ "$FIRST" = 0 ]; then "$RELEASE/deploy/backup.sh" "before-$(basename "$RELEASE")"; fi
 php artisan migrate --force
 
-if [ "$FIRST" = 1 ] || ! php artisan tinker --execute='echo \App\Domain\Members\Member::query()->whereKey((int) config("cng.root_member_id"))->exists() ? "yes" : "no";' 2>/dev/null | grep -q yes; then
-  echo "First install: creating the Owner, root member 3333 and comp plan v30."
-  php artisan cng:install --print-link
-fi
+# First install only: the Owner, root member 3333 and comp plan v30 (prints the one-time password link).
+php artisan cng:install --if-missing --print-link
 
 php artisan storage:link >/dev/null 2>&1 || true
 php artisan optimize

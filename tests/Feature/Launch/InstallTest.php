@@ -11,7 +11,10 @@ it('prints a one-time Owner password link on first install, for servers without 
         ->assertSuccessful();
     expect(User::query()->where('email', 'william@example.com')->exists())->toBeTrue();
 
-    // Safe to run again (the deploy script runs it whenever the root member is missing).
-    $this->artisan('cng:install', ['--email' => 'william@example.com'])->assertSuccessful();
+    // Every deploy runs it with --if-missing: nothing happens and no new link is printed.
+    $this->artisan('cng:install', ['--if-missing' => true, '--print-link' => true])
+        ->expectsOutput('Already installed.')
+        ->doesntExpectOutputToContain('One-time link')
+        ->assertSuccessful();
     expect(User::query()->where('email', 'william@example.com')->count())->toBe(1);
 });

@@ -7,6 +7,7 @@ namespace App\Console\Commands;
 use App\Domain\Academy\AcademyStarter;
 use App\Domain\Admin\PlatformInstaller;
 use App\Domain\Help\HelpStarter;
+use App\Domain\Members\Member;
 use App\Domain\Security\PhoneNumber;
 use App\Models\User;
 use Database\Seeders\CompPlanSeeder;
@@ -21,12 +22,18 @@ use Illuminate\Support\Facades\Password;
  */
 final class InstallPlatform extends Command
 {
-    protected $signature = 'cng:install {--name=} {--email=} {--phone=} {--print-link : Also print the one-time link to set the Owner password (first deploy, before email is set up)}';
+    protected $signature = 'cng:install {--name=} {--email=} {--phone=} {--print-link : Also print the one-time link to set the Owner password (first deploy, before email is set up)} {--if-missing : Do nothing when the platform is already installed (used by every deploy)}';
 
     protected $description = 'Create staff roles, comp plan v30 and the root member (3333) owned by the Owner';
 
     public function handle(PlatformInstaller $installer): int
     {
+        if ($this->option('if-missing') && Member::query()->whereKey((int) config('cng.root_member_id'))->exists()) {
+            $this->line('Already installed.');
+
+            return self::SUCCESS;
+        }
+
         $name = (string) ($this->option('name') ?: config('cng.owner.name'));
         $email = (string) ($this->option('email') ?: config('cng.owner.email'));
         $phoneInput = $this->option('phone') ?: config('cng.owner.phone');
