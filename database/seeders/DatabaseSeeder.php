@@ -9,6 +9,7 @@ use App\Domain\Commerce\Address;
 use App\Domain\Commerce\Autoship;
 use App\Domain\Commerce\BooksCheckout;
 use App\Domain\Commerce\CardDetails;
+use App\Domain\Help\HelpStarter;
 use App\Domain\Members\Member;
 use App\Domain\Members\MemberRegistrar;
 use App\Domain\Members\SponsorResolver;
@@ -31,6 +32,7 @@ class DatabaseSeeder extends Seeder
         );
 
         app(AcademyStarter::class)->install(); // starter courses (wording TO BE CONFIRMED by CNG)
+        app(HelpStarter::class)->install(); // starter help articles (wording TO BE CONFIRMED by CNG)
 
         if (! app()->environment('local')) {
             return;

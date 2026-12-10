@@ -18,6 +18,7 @@ import {
     LayoutGrid,
     Mail,
     Megaphone,
+    MessageCircleQuestion,
     MessageSquareText,
     Network,
     PartyPopper,
@@ -59,6 +60,7 @@ export const memberNav: NavItem[] = [
     { title: 'KYC & tax forms', url: '/kyc-tax', icon: IdCard, code: 'D11' },
     { title: 'Annual fee', url: '/annual-fee', icon: Receipt, code: 'D12' },
     { title: 'Security & privacy', url: '/security', icon: ShieldCheck, code: 'D13' },
+    { title: 'Help center', url: '/help', icon: MessageCircleQuestion, code: 'D23' },
     { title: 'Support', url: '/support', icon: CircleHelp, code: 'D14' },
 ];
 
@@ -85,6 +87,7 @@ export const adminNav: NavItem[] = [
     { title: 'Academy', url: '/admin/academy', capability: 'academy.manage', icon: GraduationCap, code: 'A20' },
     { title: 'Recognition', url: '/admin/recognition', capability: 'recognition.manage', icon: PartyPopper, code: 'A21' },
     { title: 'Communications', url: '/admin/comms', capability: 'comms.manage', icon: Megaphone, code: 'A22' },
+    { title: 'Help center', url: '/admin/help', capability: 'help.manage', icon: MessageCircleQuestion, code: 'A23' },
 ];
 
 export type BackOffice = 'member' | 'admin';

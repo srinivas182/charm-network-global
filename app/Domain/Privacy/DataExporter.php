@@ -46,6 +46,8 @@ final class DataExporter
             'id_checks' => $byMember('kyc_checks', ['document_type', 'status', 'review_note', 'created_at']),
             'retail_sales' => $byMember('retail_sales', ['sold_on', 'customer_name', 'items', 'amount_cents', 'payment_method', 'confirmation']),
             'retail_attestations' => $byMember('compliance_attestations', ['month', 'statement', 'attested_at']),
+            'help_assistant' => $memberId === null ? [] : DB::table('help_messages')->join('help_conversations', 'help_conversations.id', '=', 'help_messages.help_conversation_id')
+                ->where('help_conversations.member_id', $memberId)->orderBy('help_messages.id')->get(['help_messages.role', 'help_messages.body', 'help_messages.created_at'])->all(),
             'support_tickets' => DB::table('support_tickets')->where('user_id', $user->id)->get(['category', 'subject', 'body', 'order_reference', 'status', 'created_at'])->all(),
             'privacy_requests' => DB::table('privacy_requests')->where('user_id', $user->id)->get(['reference', 'type', 'status', 'due_on', 'completed_at', 'created_at'])->all(),
         ];

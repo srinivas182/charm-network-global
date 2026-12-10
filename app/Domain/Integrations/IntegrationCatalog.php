@@ -58,6 +58,11 @@ final class IntegrationCatalog
                 new Field('audience_id', 'Audience ID', 'Audience → All contacts → Settings → Audience name and defaults → "Audience ID" (letters and numbers, e.g. a1b2c3d4e5).', placeholder: 'a1b2c3d4e5'),
                 new Field('webhook_secret', 'Webhook secret', 'Any long random phrase you choose. It becomes part of the webhook address below, so only Mailchimp knows it.', secret: true),
             ],
+            Provider::Ai => [
+                new Field('api_key', 'API key', 'Claude Console (console.anthropic.com) → Settings → API keys → Create key. Copy it now; it is shown once.', secret: true, placeholder: 'sk-ant-…'),
+                new Field('model', 'Model', 'Leave as is unless MCS advises otherwise. A fast, low-cost model is right for short help answers.', default: 'claude-haiku-5-5'),
+                new Field('monthly_limit', 'Most questions a month', 'The assistant stops using AI after this many questions in a calendar month and falls back to the help articles, so the bill can never surprise you.', default: '5000'),
+            ],
             Provider::Avalara => [
                 new Field('account_id', 'Account ID', 'AvaTax portal → Settings → License and API keys. The Account ID is the 10-digit number at the top.', placeholder: '1100012345'),
                 new Field('license_key', 'License key', 'Same page → Generate license key. Warning: generating a new key stops the old one working, so copy it straight into this box.', secret: true, placeholder: '16 letters and numbers'),
@@ -188,6 +193,17 @@ final class IntegrationCatalog
                 'links' => [['label' => 'Mailchimp API keys', 'url' => 'https://mailchimp.com/help/about-api-keys/'], ['label' => 'Mailchimp webhooks', 'url' => 'https://mailchimp.com/help/set-up-webhooks/']],
                 'sandbox' => 'A separate test audience.',
                 'live' => 'The audience you send campaigns to.',
+            ],
+            Provider::Ai => [
+                'intro' => 'Optional. Without it, the help assistant still answers questions about the member\'s own account and finds help articles. With it, the assistant can also word answers to other questions, using only your approved help articles and the member\'s own records. It never predicts earnings, and every answer is checked for income and health claims before it is shown.',
+                'steps' => [
+                    ['title' => 'Create an Anthropic account for CNG', 'body' => ['Sign up at console.anthropic.com with a CNG email address and add a payment method under Billing.', 'Under Settings → Limits you can also set a monthly spend limit.']],
+                    ['title' => 'Create an API key', 'body' => ['Settings → API keys → Create key. Name it "CNG help assistant" and copy it.']],
+                    ['title' => 'Save and test', 'body' => ['Paste the key, keep the suggested model, choose a monthly question limit, then Save and Test connection.']],
+                ],
+                'links' => [['label' => 'Anthropic API keys', 'url' => 'https://console.anthropic.com/settings/keys'], ['label' => 'Anthropic privacy and data use', 'url' => 'https://www.anthropic.com/legal/commercial-terms']],
+                'sandbox' => 'A key for testing, with a low spend limit.',
+                'live' => 'The key used for members.',
             ],
             Provider::Avalara => [
                 'intro' => 'Avalara AvaTax works out the sales tax on each Books order from the shipping address, and records the sale for your tax returns. Membership fees are not sent to Avalara.',

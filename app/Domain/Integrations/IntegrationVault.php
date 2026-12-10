@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Integrations;
 
+use App\Domain\Help\AiClient;
 use App\Domain\Mail\EmailSettings;
 use App\Domain\Marketing\MailchimpClient;
 use App\Domain\Payments\Nmi\NmiGateway;
@@ -226,6 +227,7 @@ final class IntegrationVault
             Provider::Email => EmailSettings::class,
             Provider::Zendesk => ZendeskClient::class,
             Provider::Mailchimp => MailchimpClient::class,
+            Provider::Ai => AiClient::class,
         };
 
         /** @var ConnectionTester */
