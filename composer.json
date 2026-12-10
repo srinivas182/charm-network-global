@@ -19,7 +19,6 @@
         "laravel/horizon": "^5.52",
         "laravel/pennant": "^1.28",
         "laravel/tinker": "^2.10.1",
-        "predis/predis": "^3.8",
         "sentry/sentry-laravel": "^4.31",
         "tightenco/ziggy": "^2.4"
     },

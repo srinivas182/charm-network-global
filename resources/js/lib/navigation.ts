@@ -3,6 +3,7 @@ import {
     BadgeDollarSign,
     BarChart3,
     BookOpen,
+    CalendarDays,
     CircleHelp,
     ClipboardList,
     FileCheck2,
@@ -15,6 +16,8 @@ import {
     IdCard,
     KeyRound,
     LayoutGrid,
+    Mail,
+    Megaphone,
     MessageSquareText,
     Network,
     PartyPopper,
@@ -43,6 +46,8 @@ export const memberNav: NavItem[] = [
     { title: 'Team follow-ups', url: '/team/follow-ups', icon: MessageSquareText, code: 'D16' },
     { title: 'Team health', url: '/team/health', icon: HeartPulse, code: 'D20' },
     { title: 'Celebrations', url: '/celebrations', icon: PartyPopper, code: 'D19' },
+    { title: 'Messages', url: '/messages', icon: Mail, code: 'D21' },
+    { title: 'Events', url: '/events', icon: CalendarDays, code: 'D22' },
     { title: 'Share your link', url: '/share', icon: Share2, code: 'D15' },
     { title: 'My website', url: '/website', icon: Globe, code: 'D17' },
     { title: 'Academy', url: '/academy', icon: GraduationCap, code: 'D18' },
@@ -79,6 +84,7 @@ export const adminNav: NavItem[] = [
     { title: 'Member websites', url: '/admin/sites', capability: 'sites.review', icon: Globe, code: 'A19' },
     { title: 'Academy', url: '/admin/academy', capability: 'academy.manage', icon: GraduationCap, code: 'A20' },
     { title: 'Recognition', url: '/admin/recognition', capability: 'recognition.manage', icon: PartyPopper, code: 'A21' },
+    { title: 'Communications', url: '/admin/comms', capability: 'comms.manage', icon: Megaphone, code: 'A22' },
 ];
 
 export type BackOffice = 'member' | 'admin';

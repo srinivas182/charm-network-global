@@ -4,6 +4,7 @@ use App\Domain\Members\UsernamePolicy;
 use App\Http\Controllers\Admin\AcademyController as AdminAcademyController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\BooksOrdersController;
+use App\Http\Controllers\Admin\CommsController;
 use App\Http\Controllers\Admin\ComplianceController;
 use App\Http\Controllers\Admin\CompPlanController;
 use App\Http\Controllers\Admin\GenealogyController;
@@ -38,6 +39,8 @@ use App\Http\Controllers\Member\CelebrationsController;
 use App\Http\Controllers\Member\CommissionsController;
 use App\Http\Controllers\Member\ComplianceController as MemberComplianceController;
 use App\Http\Controllers\Member\DashboardController;
+use App\Http\Controllers\Member\EventsController;
+use App\Http\Controllers\Member\MessagesController;
 use App\Http\Controllers\Member\PayoutAccountController;
 use App\Http\Controllers\Member\PushSubscriptionController;
 use App\Http\Controllers\Member\RetailLogController;
@@ -175,6 +178,17 @@ Route::middleware(['auth', 'member'])->group(function () {
     Route::post('alerts/preference', [AlertsController::class, 'preference'])->middleware('throttle:60,1')->name('member.alerts.preference');
     Route::post('alerts/texts', [AlertsController::class, 'texts'])->middleware('throttle:10,1')->name('member.alerts.texts');
     Route::get('team/health', [CelebrationsController::class, 'health'])->name('member.team-health');
+    Route::get('messages', [MessagesController::class, 'index'])->name('member.messages');
+    Route::post('messages', [MessagesController::class, 'store'])->middleware('throttle:10,1')->name('member.messages.store');
+    Route::put('messages/mute/{leader}', [MessagesController::class, 'mute'])->whereNumber('leader')->name('member.messages.mute');
+    Route::get('events', [EventsController::class, 'index'])->name('member.events');
+    Route::post('events', [EventsController::class, 'store'])->middleware('throttle:10,1')->name('member.events.store');
+    Route::get('events/{event}', [EventsController::class, 'show'])->whereNumber('event')->name('member.events.show');
+    Route::post('events/{event}/rsvp', [EventsController::class, 'rsvp'])->whereNumber('event')->middleware('throttle:30,1')->name('member.events.rsvp');
+    Route::post('events/{event}/check-in', [EventsController::class, 'checkIn'])->whereNumber('event')->middleware('throttle:10,1')->name('member.events.checkin');
+    Route::get('events/{event}/calendar.ics', [EventsController::class, 'calendar'])->whereNumber('event')->name('member.events.calendar');
+    Route::put('events/{event}/replay', [EventsController::class, 'replay'])->whereNumber('event')->name('member.events.replay');
+    Route::post('events/{event}/cancel', [EventsController::class, 'cancel'])->whereNumber('event')->name('member.events.cancel');
     Route::get('celebrations', [CelebrationsController::class, 'index'])->name('member.celebrations');
     Route::put('celebrations/wall', [CelebrationsController::class, 'wallChoice'])->name('member.celebrations.wall');
     Route::post('celebrations/{member}/congrats', [CelebrationsController::class, 'congrats'])->whereNumber('member')->middleware('throttle:30,1')->name('member.celebrations.congrats');
@@ -298,6 +312,16 @@ Route::middleware(['auth', 'can:access-admin', 'admin.idle'])->prefix('admin')->
         Route::post('{privacyRequest}/deny', [PrivacyController::class, 'deny'])->name('.deny');
         Route::post('{privacyRequest}/extend', [PrivacyController::class, 'extend'])->name('.extend');
     });
+    // A22 · Communications (Sprint 19).
+    Route::middleware('can:comms.manage')->prefix('comms')->name('comms')->group(function () {
+        Route::get('/', [CommsController::class, 'index']);
+        Route::post('announcements', [CommsController::class, 'announce'])->middleware('throttle:10,1')->name('.announce');
+        Route::post('events', [CommsController::class, 'createEvent'])->middleware('throttle:10,1')->name('.events.store');
+        Route::post('broadcasts/{broadcast}/decide', [CommsController::class, 'decideBroadcast'])->name('.broadcasts.decide');
+        Route::post('events/{event}/decide', [CommsController::class, 'decideEvent'])->name('.events.decide');
+        Route::put('settings', [CommsController::class, 'settings'])->name('.settings');
+    });
+
     // A21 · Recognition (Sprint 18).
     Route::middleware('can:recognition.manage')->group(function () {
         Route::get('recognition', [RecognitionController::class, 'index'])->name('recognition');

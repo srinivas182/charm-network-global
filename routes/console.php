@@ -11,6 +11,9 @@ Schedule::command('cng:daily')->hourly()->withoutOverlapping()->onOneServer();
 // Payout statuses from PayQuicker (paid, or failed and returned to the wallet).
 Schedule::command('cng:payouts-sync')->hourly()->withoutOverlapping()->onOneServer();
 
+// Scheduled announcements and event reminders (a day and an hour before).
+Schedule::command('cng:comms-tick')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
+
 // Support ticket statuses from Zendesk.
 Schedule::command('cng:support-sync')->hourly()->withoutOverlapping()->onOneServer();
 

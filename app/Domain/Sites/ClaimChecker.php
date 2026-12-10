@@ -17,10 +17,10 @@ final class ClaimChecker
             '\$\s?\d[\d,.]*\s?k?\s*(?:\/|per|a|an|every)\s*(?:month|mo|week|wk|year|yr|day|hour)',
             '\b\d[\d,.]*\s?k\s*(?:\/|per|a)\s*(?:month|week|year)',
             '\bsix[- ]figures?\b', '\bseven[- ]figures?\b', '\bfinancial(?:ly)? (?:freedom|free|independen\w*)\b', '\bpassive income\b',
-            '\bresidual income\b', '\bquit (?:my|your) (?:job|9[- ]to[- ]5)\b', '\breplace (?:my|your) (?:income|salary|paycheck)\b',
+            '\bresidual income\b', '\bquit(?:ting)? (?:my|your|their|his|her) (?:job|9[- ]to[- ]5)\b', '\breplac(?:e|ed|ing) (?:my|your|their|his|her) (?:\w+ )?(?:income|salary|paycheck)\b',
             '\bget rich\b', '\bmake (?:real |serious |extra |easy )?money\b', '\bearn (?:up to )?\$', '\bunlimited (?:income|earnings|earning potential)\b',
             '\bfull[- ]time income\b', '\bretire (?:early|young)\b', '\bdebt[- ]free\b', '\bwork from (?:the )?beach\b',
-            '\bingresos? (?:pasivos?|residual(?:es)?|ilimitados?)\b', '\blibertad financiera\b', '\bgana(?:r)? dinero\b', '\bdeja(?:r)? tu trabajo\b',
+            '\bingresos? (?:pasivos?|residual(?:es)?|ilimitados?)\b', '\blibertad financiera\b', '\bgana(?:r)? dinero\b', '\bdeja(?:r)? tu trabajo\b', '\b(?:dej[eé]|renunci[eé] a) mi trabajo\b', '\breemplac[eé] mis ingresos\b',
         ],
         'lifestyle' => [
             '\bdream (?:car|house|home|life|vacation)\b', '\bluxury (?:car|cars|lifestyle|vacations?|trips?)\b', '\bfree car\b', '\bbonus car\b',

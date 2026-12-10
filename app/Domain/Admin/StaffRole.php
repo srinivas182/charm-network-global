@@ -73,11 +73,11 @@ final class StaffRole extends Model
             self::OWNER => ['name' => 'Owner', 'capabilities' => Capability::cases()],
             'support' => ['name' => 'Support', 'capabilities' => [
                 Capability::ViewDashboard, Capability::ViewMembers, Capability::EditMemberContact,
-                Capability::ViewOrders, Capability::RefundOrders, Capability::ViewLedger, Capability::ViewIntegrations, Capability::ReviewSites,
+                Capability::ViewOrders, Capability::RefundOrders, Capability::ViewLedger, Capability::ViewIntegrations, Capability::ReviewSites, Capability::ManageComms,
             ]],
             'compliance' => ['name' => 'Compliance', 'capabilities' => [
                 Capability::ViewDashboard, Capability::ViewMembers, Capability::ReviewKyc,
-                Capability::ManagePrivacy, Capability::ViewAuditLog, Capability::ReviewRisk, Capability::ManageDisclosure, Capability::ReviewSites, Capability::ManageAcademy, Capability::ManageRecognition,
+                Capability::ManagePrivacy, Capability::ViewAuditLog, Capability::ReviewRisk, Capability::ManageDisclosure, Capability::ReviewSites, Capability::ManageAcademy, Capability::ManageRecognition, Capability::ManageComms,
             ]],
             'finance' => ['name' => 'Finance', 'capabilities' => [
                 Capability::ViewDashboard, Capability::ViewMembers, Capability::ViewOrders, Capability::RefundOrders,
