@@ -26,6 +26,7 @@ interface Props {
         taxFailed: number;
         unlinkedClothing: number;
         failedJobs: number;
+        riskCases: number;
         restartDeadlinesThisWeek: number;
     };
     activity: { id: number; action: string; reason: string | null; at: string }[];
@@ -54,6 +55,7 @@ export default function Overview({ members, joins, sales, commissions, releases,
         { n: attention.taxFailed, text: 'orders not yet recorded with Avalara', href: '/admin/integrations' },
         { n: attention.unlinkedClothing, text: 'clothing orders without a member', href: '/admin/shopify-orders?filter=unlinked' },
         { n: attention.failedJobs, text: 'failed background jobs', href: '/admin/integrations' },
+        { n: attention.riskCases, text: 'fraud and abuse cases to review', href: '/admin/risk' },
         {
             n: attention.restartDeadlinesThisWeek,
             text: 'dormant members whose restart deadline is within 7 days',

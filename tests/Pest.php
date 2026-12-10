@@ -95,7 +95,8 @@ function activeMember(?Member $sponsor = null, bool $autoship = true, string $to
     $member->loadMissing('user');
     $member->user->forceFill(['phone_e164' => '+1555060'.str_pad((string) $member->id, 4, '0', STR_PAD_LEFT), 'phone_verified_at' => now()])->save();
     $address = Address::fromArray(shipToUs());
-    $card = new CardDetails($token, 'visa', '1111', '12/30');
+    // A different test card per member: one card shared across a sponsor line is a fraud signal (Sprint 14).
+    $card = new CardDetails($token, 'visa', str_pad((string) ($member->id % 10000), 4, '0', STR_PAD_LEFT), '12/30');
 
     [, $result] = app(BooksCheckout::class)->buy($member, $address, $card, (string) Str::uuid());
     expect($result->approved())->toBeTrue();

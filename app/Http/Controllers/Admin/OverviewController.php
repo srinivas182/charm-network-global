@@ -9,6 +9,7 @@ use App\Domain\Commerce\Order;
 use App\Domain\Commerce\Subscription;
 use App\Domain\Commissions\CommissionEntry;
 use App\Domain\Members\Member;
+use App\Domain\Risk\RiskCase;
 use App\Domain\Shopify\ShopifyOrder;
 use App\Support\Audit\AuditLog;
 use App\Support\Clock\PlatformClock;
@@ -73,6 +74,7 @@ final class OverviewController
                 'taxFailed' => Order::query()->where('tax_status', 'failed')->count(),
                 'unlinkedClothing' => ShopifyOrder::query()->whereNull('credited_member_id')->where('status', ShopifyOrder::PAID)->count(),
                 'failedJobs' => DB::table('failed_jobs')->count(),
+                'riskCases' => RiskCase::query()->where('status', RiskCase::OPEN)->count(),
                 'restartDeadlinesThisWeek' => Member::query()->where('status', Member::STATUS_DORMANT)->where('restart_deadline', '<=', $clock->today()->addDays(7)->toDateString())->count(),
             ],
             'activity' => AuditLog::query()->latest('id')->limit(8)->get(['id', 'action', 'reason', 'created_at'])

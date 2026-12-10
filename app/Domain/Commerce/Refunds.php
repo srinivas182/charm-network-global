@@ -11,6 +11,7 @@ use App\Domain\Members\Member;
 use App\Domain\Payments\ChargeResult;
 use App\Domain\Payments\PaymentGateways;
 use App\Jobs\CancelPrintJob;
+use App\Jobs\ScanMemberRisk;
 use App\Jobs\VoidOrderTax;
 use App\Models\User;
 use App\Support\Audit\AuditLogger;
@@ -111,6 +112,10 @@ final class Refunds
             ]);
 
             $order->forceFill(['status' => Order::STATUS_CHARGED_BACK, 'refunded_at' => $order->refunded_at ?? now()])->save();
+
+            if ($order->member_id !== null) {
+                ScanMemberRisk::dispatch($order->member_id)->afterCommit(); // repeated chargebacks hold payouts
+            }
 
             if ($wasPaid) {
                 $this->reverseEverything($order, 'Chargeback on '.$order->reference);

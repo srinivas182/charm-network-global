@@ -29,6 +29,7 @@ enum Capability: string
     case ViewIntegrations = 'integrations.view';
     case ManageIntegrations = 'integrations.manage';
     case ViewAuditLog = 'audit_log.view';
+    case ReviewRisk = 'risk.review';
 
     public function label(): string
     {
@@ -52,6 +53,7 @@ enum Capability: string
             self::ViewIntegrations => 'View integrations health',
             self::ManageIntegrations => 'Enter integration keys and go live',
             self::ViewAuditLog => 'View the audit log',
+            self::ReviewRisk => 'Review fraud and abuse cases and payout holds',
         };
     }
 

@@ -38,7 +38,6 @@ final class SeedDemoActivity extends Command
 
         $random = new Randomizer(new Mt19937((int) $this->option('seed')));
         $team = [Member::query()->findOrFail((int) $this->option('under'))];
-        $address = Address::fromArray(['name' => 'Demo Member', 'line1' => '1 Main St', 'line2' => '', 'city' => 'Miami', 'region' => 'FL', 'postal_code' => '33101', 'country' => 'US', 'phone' => '+15550000000']);
         $first = ['Ana', 'Marcus', 'Priya', 'Tom', 'Lena', 'Diego', 'Grace', 'Omar', 'Chloe', 'Ivan', 'Maya', 'Noah', 'Zara', 'Leo', 'Ruth', 'Sam'];
         $last = ['Lopez', 'Lee', 'Shah', 'Becker', 'Moreau', 'Silva', 'Okafor', 'Haddad', 'Nguyen', 'Petrov', 'Cohen', 'Brown'];
         $bar = $this->output->createProgressBar((int) $this->option('members'));
@@ -50,7 +49,10 @@ final class SeedDemoActivity extends Command
             $user->forceFill(['phone_e164' => '+1555'.str_pad((string) $random->getInt(1000000, 9999999), 7, '0'), 'phone_verified_at' => now()])->save();
             $member = $registrar->register($user, $sponsor);
 
-            [, $result] = $checkout->buy($member, $address, new CardDetails('fake-ok', 'visa', '4242', '12/30'), (string) Str::uuid());
+            // Each demo member has their own card and address, so the fraud checks (Sprint 14) see a realistic team.
+            $address = Address::fromArray(['name' => $name, 'line1' => (100 + $i).' Main St', 'line2' => '', 'city' => 'Miami', 'region' => 'FL', 'postal_code' => '33101', 'country' => 'US', 'phone' => '+15550000000']);
+            $last4 = str_pad((string) (($member->id * 37) % 10000), 4, '0', STR_PAD_LEFT);
+            [, $result] = $checkout->buy($member, $address, new CardDetails('fake-ok', 'visa', $last4, '12/30'), (string) Str::uuid());
 
             if ($result->approved()) {
                 $member->refresh();

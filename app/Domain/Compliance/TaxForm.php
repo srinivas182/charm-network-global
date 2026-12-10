@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $tin_type
  * @property string|null $tin
  * @property string|null $tin_last4
+ * @property string|null $tin_hash keyed hash of the TIN, to find accounts sharing one (Sprint 14)
  * @property string $country
  * @property array<string, string> $address
  * @property CarbonImmutable|null $date_of_birth
@@ -46,7 +47,17 @@ final class TaxForm extends Model
 
     protected $guarded = ['id'];
 
-    protected $hidden = ['tin'];
+    protected $hidden = ['tin', 'tin_hash'];
+
+    protected static function booted(): void
+    {
+        // Keep the hash in step with the TIN, whichever path saves the form.
+        self::saving(function (self $form): void {
+            if ($form->isDirty('tin')) {
+                $form->tin_hash = self::fingerprint($form->tin);
+            }
+        });
+    }
 
     protected function casts(): array
     {
@@ -64,5 +75,13 @@ final class TaxForm extends Model
     public function member(): BelongsTo
     {
         return $this->belongsTo(Member::class);
+    }
+
+    /** Keyed fingerprint of a tax number, to find the same number on two accounts without decrypting. */
+    public static function fingerprint(?string $tin): ?string
+    {
+        $clean = strtoupper(preg_replace('/[^0-9A-Za-z]/', '', (string) $tin) ?? '');
+
+        return $clean === '' ? null : hash_hmac('sha256', $clean, (string) config('app.key'));
     }
 }
