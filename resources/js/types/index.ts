@@ -4,7 +4,23 @@ export interface Auth {
     user: User;
     isAdmin: boolean;
     capabilities: string[];
-    member: { id: number; status: MemberStatus; link: string } | null;
+    member: { id: number; status: MemberStatus; link: string; country: string | null; fx: Fx | null } | null;
+}
+
+/** An exchange rate for showing approximate local amounts (display only): units per USD × 1,000,000. */
+export interface Fx {
+    currency: string;
+    decimals: number;
+    microPerUsd: number;
+    asOf: string;
+}
+
+/** A country open for new addresses, with its address rules. */
+export interface MarketOption {
+    code: string;
+    name: string;
+    postalRequired: boolean;
+    regionRequired: boolean;
 }
 
 export type MemberStatus = 'pending' | 'active' | 'dormant' | 'forfeited' | 'cancelled';
@@ -70,6 +86,7 @@ export interface SharedData {
     locale: 'en' | 'es';
     locales: Record<string, string>;
     translations: Record<string, string>;
+    markets: MarketOption[];
     [key: string]: unknown;
 }
 

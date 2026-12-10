@@ -17,6 +17,7 @@ use App\Domain\Payments\PaymentGateways;
 use App\Domain\Tax\TaxUnavailable;
 use App\Http\Auth\StepUpCode;
 use App\Http\Presenters\MemberStatusPresenter;
+use App\Http\Rules\ShipTo;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -68,7 +69,7 @@ final class BooksController
     public function quote(Request $request, Pricing $pricing): JsonResponse
     {
         $member = $this->member($request);
-        $data = $request->validate(Address::rules());
+        $data = $request->validate(ShipTo::rules($request->input('ship_to.country'), $member));
 
         try {
             return response()->json(['quote' => $pricing->booksOnly(Address::fromArray($data['ship_to']), (string) $member->id)->toArray()]);
@@ -80,7 +81,7 @@ final class BooksController
     public function buy(Request $request, BooksCheckout $checkout): RedirectResponse
     {
         $member = $this->member($request);
-        $data = $request->validate(Address::rules() + [
+        $data = $request->validate(ShipTo::rules($request->input('ship_to.country'), $member) + [
             'checkout_key' => ['required', 'uuid'],
             'use_saved_card' => ['required', 'boolean'],
             'autoship' => ['required', 'boolean'],
@@ -128,7 +129,7 @@ final class BooksController
     public function changeCard(Request $request): RedirectResponse
     {
         $member = $this->member($request);
-        $data = $request->validate(CardDetails::rules() + Address::rules());
+        $data = $request->validate(CardDetails::rules() + ShipTo::rules($request->input('ship_to.country'), $member));
         $result = $this->autoship->changeCard($member, CardDetails::fromArray($data['card']), Address::fromArray($data['ship_to']), (string) Str::uuid());
 
         if (! $result->approved()) {
@@ -141,7 +142,7 @@ final class BooksController
     public function changeAddress(Request $request): RedirectResponse
     {
         $subscription = $this->subscription($request);
-        $data = $request->validate(Address::rules());
+        $data = $request->validate(ShipTo::rules($request->input('ship_to.country'), $this->member($request)));
         $this->autoship->changeAddress($subscription, Address::fromArray($data['ship_to']));
 
         return back()->with('status', 'Address saved. The next book goes there.');

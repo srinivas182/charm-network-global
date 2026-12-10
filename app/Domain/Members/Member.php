@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property int|null $sponsor_id
  * @property string|null $username
  * @property string $status
+ * @property string|null $country
  * @property string|null $annual_plan
  * @property CarbonImmutable $joined_at
  * @property CarbonImmutable|null $activated_at

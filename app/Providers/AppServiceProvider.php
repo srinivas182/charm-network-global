@@ -143,6 +143,13 @@ class AppServiceProvider extends ServiceProvider
         // Payment attempts have their own limit, separate from page views in the same flow.
         RateLimiter::for('confirm-code', fn (Request $request): Limit => Limit::perMinute(6)->by('confirm-code|'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
         RateLimiter::for('integrations', fn (Request $request): Limit => Limit::perMinute(30)->by('integrations|'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
+        // Each named limiter counts on its own, so one busy screen never uses up another's allowance.
+        $by = fn (string $name, Request $request): string => $name.'|'.($request->user()?->getAuthIdentifier() ?? $request->ip());
+        RateLimiter::for('waitlist', fn (Request $request): Limit => Limit::perMinute(5)->by($by('waitlist', $request)));
+        RateLimiter::for('help-ask', fn (Request $request): Limit => Limit::perMinute(20)->by($by('help-ask', $request)));
+        RateLimiter::for('help-search', fn (Request $request): Limit => Limit::perMinute(60)->by($by('help-search', $request)));
+        RateLimiter::for('help-handoff', fn (Request $request): Limit => Limit::perMinute(5)->by($by('help-handoff', $request)));
+        RateLimiter::for('admin-api', fn (Request $request): Limit => Limit::perMinute(10)->by($by('admin-api', $request)));
         RateLimiter::for('checkout', fn (Request $request): Limit => Limit::perMinute(10)->by('checkout|'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
 
         foreach (Capability::cases() as $capability) {

@@ -7,6 +7,7 @@ namespace App\Domain\Integrations;
 use App\Domain\Help\AiClient;
 use App\Domain\Mail\EmailSettings;
 use App\Domain\Marketing\MailchimpClient;
+use App\Domain\Markets\FxClient;
 use App\Domain\Payments\Nmi\NmiGateway;
 use App\Domain\Payments\Stripe\StripeGateway;
 use App\Domain\Payouts\PaymentureProvider;
@@ -228,6 +229,7 @@ final class IntegrationVault
             Provider::Zendesk => ZendeskClient::class,
             Provider::Mailchimp => MailchimpClient::class,
             Provider::Ai => AiClient::class,
+            Provider::Fx => FxClient::class,
         };
 
         /** @var ConnectionTester */

@@ -1,5 +1,6 @@
 import CommissionLineRow from '@/components/cng/commission-line';
 import DeflationMeterBar from '@/components/cng/deflation-meter';
+import LocalAmount from '@/components/cng/local-amount';
 import SmsConfirm from '@/components/cng/sms-confirm';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -70,6 +71,7 @@ export default function WalletPage({ available, held, earned, nextRelease, relea
                             <CardTitle className={cn('text-2xl', available < 0 ? 'text-red-700' : 'text-emerald-700')}>
                                 {formatCents(available)}
                             </CardTitle>
+                            <LocalAmount cents={available} />
                         </CardHeader>
                         <CardContent className="grid gap-2">
                             <p className="text-muted-foreground text-xs">
@@ -86,6 +88,7 @@ export default function WalletPage({ available, held, earned, nextRelease, relea
                         <CardHeader>
                             <CardDescription className="text-xs font-semibold tracking-wide uppercase">{__('In the 13-day hold')}</CardDescription>
                             <CardTitle className="text-2xl">{formatCents(held)}</CardTitle>
+                            <LocalAmount cents={held} />
                         </CardHeader>
                         <CardContent className="text-muted-foreground text-sm">
                             {nextRelease ? `${formatCents(nextRelease.cents)} releases ${formatDateTime(nextRelease.at)}` : __('Nothing on hold.')}
@@ -95,6 +98,7 @@ export default function WalletPage({ available, held, earned, nextRelease, relea
                         <CardHeader>
                             <CardDescription className="text-xs font-semibold tracking-wide uppercase">{__('Earned in total')}</CardDescription>
                             <CardTitle className="text-2xl">{formatCents(earned)}</CardTitle>
+                            <LocalAmount cents={earned} />
                         </CardHeader>
                         <CardContent className="text-muted-foreground text-sm">{__('After rank matching, deflation and any reversals.')}</CardContent>
                     </Card>

@@ -3,6 +3,9 @@
 namespace App\Http\Middleware;
 
 use App\Domain\Admin\Capability;
+use App\Domain\Markets\CountryCatalog;
+use App\Domain\Markets\ExchangeRates;
+use App\Domain\Markets\Markets;
 use App\Models\User;
 use App\Support\Locale\Locales;
 use Illuminate\Http\Request;
@@ -57,12 +60,34 @@ class HandleInertiaRequests extends Middleware
                     'id' => $member->id,
                     'status' => $member->status,
                     'link' => url('/'.$member->linkSlug()),
+                    'country' => $member->country,
+                    // Approximate local amounts next to US dollars (display only).
+                    'fx' => fn (): ?array => app(ExchangeRates::class)->forCountry($member->country),
                 ],
             ],
+            // Countries open for new addresses, with their address rules (Sprint 22).
+            'markets' => fn (): array => self::markets($member?->country),
             'unreadAlerts' => $member === null ? 0 : fn (): int => $user->unreadNotifications()->count(),
             'flash' => [
                 'status' => $request->session()->get('status'),
             ],
         ];
+    }
+
+    /** @return list<array{code: string, name: string, postalRequired: bool, regionRequired: bool}> */
+    private static function markets(?string $ownCountry): array
+    {
+        $codes = app(Markets::class)->openCodes();
+        if ($ownCountry !== null && ! in_array($ownCountry, $codes, true)) {
+            $codes[] = $ownCountry;
+        }
+        $out = [];
+        foreach ($codes as $code) {
+            $info = CountryCatalog::get($code);
+            $out[] = ['code' => $code, 'name' => CountryCatalog::name($code, app()->getLocale()), 'postalRequired' => $info['postalRequired'] ?? true, 'regionRequired' => $info['regionRequired'] ?? true];
+        }
+        usort($out, fn (array $a, array $b): int => $a['code'] === 'US' ? -1 : ($b['code'] === 'US' ? 1 : strcmp($a['name'], $b['name'])));
+
+        return $out;
     }
 }

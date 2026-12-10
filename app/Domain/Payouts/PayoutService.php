@@ -10,6 +10,7 @@ use App\Domain\Commissions\Wallet;
 use App\Domain\Compliance\KycCheck;
 use App\Domain\Compliance\TaxForm;
 use App\Domain\CompPlan\CompPlanRepository;
+use App\Domain\Markets\Markets;
 use App\Domain\Members\Member;
 use App\Domain\Risk\RiskHolds;
 use App\Domain\Webhooks\WebhookEvent;
@@ -42,6 +43,7 @@ final class PayoutService
         private readonly CompPlanRepository $plans,
         private readonly AuditLogger $audit,
         private readonly Webhooks $webhooks,
+        private readonly Markets $markets,
     ) {}
 
     /**
@@ -73,6 +75,7 @@ final class PayoutService
             $forms = array_flip(TaxForm::query()->whereIn('member_id', $chunk)->where('status', TaxForm::APPROVED)->pluck('member_id')->all());
             $kyc = $kycRequired ? array_flip(KycCheck::query()->whereIn('member_id', $chunk)->where('status', 'approved')->pluck('member_id')->all()) : [];
             $holds = app(RiskHolds::class)->for($chunk);
+            $countries = Member::query()->whereIn('id', $chunk)->pluck('country', 'id')->all();
             $negative = array_flip(DB::table('commission_entries')->whereIn('member_id', $chunk)->where('release_at', '<=', $now)
                 ->groupBy('member_id')->havingRaw('SUM(net_cents) < 0')->pluck('member_id')->all());
 
@@ -93,6 +96,10 @@ final class PayoutService
 
                 if (isset($negative[$id])) {
                     $reasons[] = 'Negative balance: withdrawals frozen until recovered';
+                }
+
+                if (! $this->markets->payoutsAvailable(isset($countries[$id]) ? (string) $countries[$id] : null, $provider)) {
+                    $reasons[] = 'Payouts are not available in your country yet';
                 }
 
                 if (isset($holds[$id])) {

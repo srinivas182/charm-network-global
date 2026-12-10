@@ -139,7 +139,7 @@ describe('alerts', function () {
         foreach (glob(app_path('Notifications/*.php')) as $file) {
             $class = 'App\\Notifications\\'.basename($file, '.php');
             // ResumeJoinLink and SiteLeadAutoReply go to visitors, not members.
-            if (in_array(basename($file, '.php'), ['AlertNotification', 'NewDeviceSignIn', 'ResumeJoinLink', 'SiteLeadAutoReply'], true)) {
+            if (in_array(basename($file, '.php'), ['AlertNotification', 'NewDeviceSignIn', 'ResumeJoinLink', 'SiteLeadAutoReply', 'MarketOpened'], true)) {
                 continue;
             }
             expect(is_subclass_of($class, AlertNotification::class))->toBeTrue($class);
