@@ -80,7 +80,7 @@ CNG confirms the following:
 
 ## 6. To be confirmed
 
-- **Existing distributors:** does CNG have members in another system to move across, with their sponsors? If yes, we need a CSV export (member number, sponsor number, name, email, mobile, join date, status). We will then add an import that checks every sponsor link before anything is written.
+- **Existing distributors:** does CNG have members in another system to move across, with their sponsors? If yes, export them in the layout of `docs/runbooks/member-import-template.csv`. Run `php artisan cng:import-members file.csv` (a check only), fix every reported line, then run it with `--commit --invite` on go-live day before the pilot (see Sprint 7). How old statuses carry over is to be confirmed.
 - **Payout provider API** (Paymenture and/or PayQuicker): documents and sandbox keys.
 - **The go-live date,** and who at CNG answers support on day one.
 
