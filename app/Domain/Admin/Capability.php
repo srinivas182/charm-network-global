@@ -34,6 +34,7 @@ enum Capability: string
     case ReviewSites = 'sites.review';
     case ManageAcademy = 'academy.manage';
     case ManageRecognition = 'recognition.manage';
+    case ManageComms = 'comms.manage';
 
     public function label(): string
     {
@@ -62,6 +63,7 @@ enum Capability: string
             self::ReviewSites => 'Review and unpublish member websites',
             self::ManageAcademy => 'Write and publish Academy courses',
             self::ManageRecognition => 'Recognition settings and the company wall',
+            self::ManageComms => 'Announcements, broadcast and event review',
         };
     }
 

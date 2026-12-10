@@ -17,7 +17,7 @@ final class UsernamePolicy
         'kyc-tax', 'annual-fee', 'login', 'logout', 'official', 'owner', 'password', 'privacy', 'register',
         'reset-password', 'retail-log', 'root', 'security', 'settings', 'shop', 'staff', 'support', 'system',
         'team', 'terms', 'two-factor', 'up', 'verify-email', 'wallet', 'william', 'billyisaac', 'paymenture',
-        'website', 'site', 'site-photo', 'academy', 'certificates', 'celebrations', 'share', 'income-disclosure', 'notifications', 'storage',
+        'website', 'site', 'site-photo', 'academy', 'certificates', 'celebrations', 'messages', 'events', 'share', 'income-disclosure', 'notifications', 'storage',
     ];
 
     public const PATTERN = '/^[a-z](?:[a-z0-9]|-(?=[a-z0-9])){2,29}$/';

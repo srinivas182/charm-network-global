@@ -37,6 +37,10 @@ final class AlertType
 
     public const RECOGNITION = 'recognition';
 
+    public const BROADCAST = 'broadcast';
+
+    public const EVENTS = 'events';
+
     /** @var array<string, array{label: string, hint: string, email: bool, sms: bool, push: bool, required: bool}> */
     public const ALL = [
         self::COMMISSION_EARNED => ['label' => 'Commission earned', 'hint' => 'Each time a purchase in your team pays you.', 'email' => false, 'sms' => false, 'push' => true, 'required' => false],
@@ -47,6 +51,8 @@ final class AlertType
         self::SITE_REVIEW => ['label' => 'Website review', 'hint' => 'When staff approve your website or ask for changes.', 'email' => true, 'sms' => false, 'push' => true, 'required' => false],
         self::ACADEMY => ['label' => 'Academy', 'hint' => 'Certificates and new courses.', 'email' => true, 'sms' => false, 'push' => true, 'required' => false],
         self::RECOGNITION => ['label' => 'Badges', 'hint' => 'When you earn a new badge.', 'email' => false, 'sms' => false, 'push' => true, 'required' => false],
+        self::BROADCAST => ['label' => 'Team messages and announcements', 'hint' => 'Messages from your upline leaders and from CNG.', 'email' => true, 'sms' => false, 'push' => true, 'required' => false],
+        self::EVENTS => ['label' => 'Events', 'hint' => 'Reminders for events you signed up for, and changes to them.', 'email' => true, 'sms' => false, 'push' => true, 'required' => false],
         self::TEAM_NOTE => ['label' => 'Notes from your sponsor', 'hint' => 'Short messages from your upline sent through the platform.', 'email' => true, 'sms' => false, 'push' => true, 'required' => false],
         self::AUTOSHIP_UPCOMING => ['label' => 'Auto-ship reminder', 'hint' => 'A few days before your card is charged.', 'email' => true, 'sms' => false, 'push' => false, 'required' => true],
         self::PAYMENT_DECLINED => ['label' => 'Payment declined', 'hint' => 'When a card payment fails.', 'email' => true, 'sms' => true, 'push' => true, 'required' => true],
