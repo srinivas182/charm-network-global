@@ -21,10 +21,15 @@ type PlanForm = {
     marketing_email: boolean;
 };
 
-const agreements: { key: keyof PlanForm; label: string; required: boolean }[] = [
+const agreements: { key: keyof PlanForm; label: string; required: boolean; link?: { href: string; text: string } }[] = [
     { key: 'distributor_agreement', label: 'I accept the Policies & Procedures and the Independent Distributor Agreement.', required: true },
     { key: 'cancellation_right', label: 'I understand I can cancel within 3 business days for a full refund.', required: true },
-    { key: 'income_disclosure', label: 'I have read the Income Disclosure Statement.', required: true },
+    {
+        key: 'income_disclosure',
+        label: 'I have read the Income Disclosure Statement.',
+        required: true,
+        link: { href: '/income-disclosure', text: 'Read what members actually earn' },
+    },
     { key: 'age_18', label: 'I confirm I am 18 or older.', required: true },
     { key: 'sms_consent', label: 'Send me account texts by SMS. Reply STOP to opt out. (Optional)', required: false },
     {
@@ -131,6 +136,16 @@ export default function JoinPlan({ sponsor, prices }: { sponsor: SponsorSummary;
                                 />
                                 <span>{__(a.label)}</span>
                             </label>
+                            {a.link && (
+                                <a
+                                    href={a.link.href}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="text-primary mt-1 ml-7 inline-block text-sm underline underline-offset-4"
+                                >
+                                    {__(a.link.text)}
+                                </a>
+                            )}
                             <InputError message={errors[a.key]} className="mt-1 ml-7" />
                         </div>
                     ))}

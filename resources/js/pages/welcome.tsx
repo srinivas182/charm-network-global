@@ -153,7 +153,13 @@ export default function Welcome({ sponsor, shopUrl, prices }: Props) {
 
                 <footer className="border-t bg-white">
                     <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-sm text-slate-600 sm:flex-row sm:justify-between sm:px-6">
-                        <p>{__('© Charm Network Global · [Income Disclosure Statement] · [Policies & Procedures] · [Privacy] · [Terms]')}</p>
+                        <p>
+                            {__('© Charm Network Global')} ·{' '}
+                            <a href="/income-disclosure" className="underline underline-offset-4">
+                                {__('Income Disclosure Statement')}
+                            </a>{' '}
+                            · {__('[Policies & Procedures] · [Privacy] · [Terms]')}
+                        </p>
                         <p>{__('Questions? 855-332-4276')}</p>
                     </div>
                 </footer>

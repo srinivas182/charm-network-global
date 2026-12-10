@@ -46,6 +46,12 @@ export default function Share({ link, shopLink, messages, totals, weekly }: Prop
                 <div>
                     <h1 className="text-2xl font-semibold tracking-tight">{__('Share your link')}</h1>
                     <p className="text-muted-foreground text-sm">{__('Everyone who joins or shops through your link is placed in your team.')}</p>
+                    <p className="text-sm">
+                        {__('Talking about earnings? Always share what members actually earn:')}{' '}
+                        <a href="/income-disclosure" target="_blank" rel="noreferrer" className="text-primary underline underline-offset-4">
+                            {__('Income Disclosure Statement')}
+                        </a>
+                    </p>
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-3">

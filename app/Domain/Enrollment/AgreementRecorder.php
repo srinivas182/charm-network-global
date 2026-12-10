@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Enrollment;
 
+use App\Domain\Disclosure\IncomeDisclosures;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
@@ -32,7 +33,7 @@ final class AgreementRecorder
         DB::table('agreement_acceptances')->insert(array_map(fn (string $document): array => [
             'user_id' => $user->id,
             'document' => $document,
-            'version' => (string) config("cng.agreements.{$document}", 'unversioned'),
+            'version' => $document === 'income_disclosure' ? IncomeDisclosures::versionForJoin() : (string) config("cng.agreements.{$document}", 'unversioned'),
             'accepted_at' => $now,
             'ip' => $context['ip'] ?? null,
             'user_agent' => isset($context['user_agent']) ? substr($context['user_agent'], 0, 255) : null,

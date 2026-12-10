@@ -194,11 +194,16 @@ export default function Members({ filters, statuses, members, selected }: Props)
                                         </div>
                                     ))}
                                 </div>
-                                <Button asChild variant="outline">
-                                    <Link href={`/admin/genealogy?member=${selected.id}`}>
-                                        <Network className="size-4" /> Open in genealogy
-                                    </Link>
-                                </Button>
+                                <div className="flex flex-wrap gap-2">
+                                    <Button asChild>
+                                        <Link href={`/admin/members/${selected.id}`}>Open Member 360</Link>
+                                    </Button>
+                                    <Button asChild variant="outline">
+                                        <Link href={`/admin/genealogy?member=${selected.id}`}>
+                                            <Network className="size-4" /> Open in genealogy
+                                        </Link>
+                                    </Button>
+                                </div>
                             </CardContent>
                         </Card>
                     )}
