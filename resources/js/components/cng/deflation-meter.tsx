@@ -25,7 +25,7 @@ export default function DeflationMeterBar({ meter }: { meter: DeflationMeter }) 
                 aria-valuemin={0}
                 aria-valuemax={100}
             >
-                <div className="h-full rounded-full bg-[#0F7B6C]" style={{ width: `${percent}%` }} />
+                <div className="h-full rounded-full bg-[#990000]" style={{ width: `${percent}%` }} />
             </div>
             <p className="text-muted-foreground text-xs">
                 {__('Levels 2–5 this cycle. The first')} {formatCents(meter.bracketCents)} {__('pays 100%; each further')}{' '}

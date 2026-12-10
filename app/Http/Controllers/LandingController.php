@@ -79,7 +79,7 @@ final class LandingController
                 ->withViewData(['meta' => [
                     'title' => $sponsor->user->name.' · Charm Network Global',
                     'description' => (string) ($site->live['description'] ?? ''),
-                    'image' => $photo,
+                    'image' => $photo ?? asset('brand/og-default.jpg'),
                     'url' => url('/'.$sponsor->linkSlug()),
                     'lang' => (string) ($site->live['language'] ?? 'en'),
                 ]]);

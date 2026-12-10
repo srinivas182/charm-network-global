@@ -99,9 +99,9 @@ const TEMPLATES: Record<string, { name: string; text: string }> = {
 
 /** Choosing a design also applies its colour and heading style; both can be changed afterwards. */
 const TEMPLATE_THEME: Record<string, SiteContent['theme']> = {
-    modern: { accent: 'emerald', font: 'sans' },
-    classic: { accent: 'navy', font: 'serif' },
-    bold: { accent: 'coral', font: 'sans' },
+    modern: { accent: 'crimson', font: 'sans' },
+    classic: { accent: 'noir', font: 'serif' },
+    bold: { accent: 'crimson', font: 'sans' },
 };
 
 const STATUS: Record<SiteState['status'], { label: string; className: string }> = {
@@ -212,9 +212,9 @@ function TemplateThumb({ template }: { template: string }) {
                         <span className="h-3 w-4/5 rounded bg-white" />
                         <span className="h-3 w-3/5 rounded bg-white" />
                         <span className="mt-1 h-1.5 w-full rounded bg-white/40" />
-                        <span className="mt-2 h-4 w-16 rounded-full bg-[#C2410C]" />
+                        <span className="mt-2 h-4 w-16 rounded-full bg-[#990000]" />
                     </span>
-                    <span className="size-16 rounded-lg ring-2 ring-[#C2410C]" style={{ background: '#2a2c31' }} />
+                    <span className="size-16 rounded-lg ring-2 ring-[#990000]" style={{ background: '#2a2c31' }} />
                 </span>
             </span>
         );
@@ -222,22 +222,22 @@ function TemplateThumb({ template }: { template: string }) {
     if (template === 'classic') {
         return (
             <span className="block bg-[#FBF8F3] p-4 text-center">
-                <span className="mx-auto block size-10 rounded-full bg-[#E8EDFA] ring-2 ring-white" />
-                <span className="mx-auto mt-2 block h-2.5 w-3/4 rounded bg-[#1E3A8A]/80" />
+                <span className="mx-auto block size-10 rounded-full bg-[#EFEDEE] ring-2 ring-white" />
+                <span className="mx-auto mt-2 block h-2.5 w-3/4 rounded bg-[#231F20]/80" />
                 <span className="mx-auto mt-1.5 block h-1.5 w-1/2 rounded bg-slate-300" />
-                <span className="mx-auto mt-2 block h-4 w-16 rounded-full bg-[#1E3A8A]" />
+                <span className="mx-auto mt-2 block h-4 w-16 rounded-full bg-[#231F20]" />
             </span>
         );
     }
 
     return (
-        <span className="block bg-[#E7F3F0] p-4">
+        <span className="block bg-[#F7ECEC] p-4">
             <span className="flex items-center gap-3">
                 <span className="grid flex-1 gap-1.5">
                     <span className="h-2.5 w-4/5 rounded bg-slate-800" />
                     <span className="h-1.5 w-full rounded bg-slate-400" />
                     <span className="h-1.5 w-3/4 rounded bg-slate-400" />
-                    <span className="mt-1 h-4 w-16 rounded-full bg-[#0E6B5C]" />
+                    <span className="mt-1 h-4 w-16 rounded-full bg-[#990000]" />
                 </span>
                 <span className="size-16 rounded-2xl bg-white shadow" />
             </span>

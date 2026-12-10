@@ -109,7 +109,7 @@ function NoteForm({
             </p>
             <InputError message={(form.errors as Record<string, string>).note ?? form.errors.extra} />
             <div className="flex gap-2">
-                <Button type="submit" className="min-h-11 bg-[#0F7B6C] hover:bg-[#0c6a5d]" disabled={form.processing}>
+                <Button type="submit" className="min-h-11 bg-[#990000] hover:bg-[#7a0000]" disabled={form.processing}>
                     {__('Send note')}
                 </Button>
                 <Button type="button" variant="ghost" className="min-h-11" onClick={onDone}>

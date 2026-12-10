@@ -29,7 +29,7 @@ export default function Share({ link, shopLink, messages, totals, weekly }: Prop
     const most = Math.max(1, ...weekly.map((w) => w.visits));
 
     useEffect(() => {
-        QRCode.toDataURL(url, { width: 480, margin: 2, color: { dark: '#0b3d36', light: '#ffffff' } }).then(setQr);
+        QRCode.toDataURL(url, { width: 480, margin: 2, color: { dark: '#231F20', light: '#ffffff' } }).then(setQr);
     }, [url]);
 
     const copy = async (text: string, what: string) => {
@@ -92,7 +92,7 @@ export default function Share({ link, shopLink, messages, totals, weekly }: Prop
                                         role="radio"
                                         aria-checked={which === k}
                                         variant={which === k ? 'default' : 'outline'}
-                                        className={cn(which === k && 'bg-[#0F7B6C] hover:bg-[#0c6a5d]')}
+                                        className={cn(which === k && 'bg-[#990000] hover:bg-[#7a0000]')}
                                         onClick={() => setWhich(k)}
                                     >
                                         {label}
@@ -206,7 +206,7 @@ export default function Share({ link, shopLink, messages, totals, weekly }: Prop
                                         <td className="w-full py-1.5">
                                             <div className="flex items-center gap-2">
                                                 <div
-                                                    className="h-2 rounded-full bg-[#0F7B6C]/70"
+                                                    className="h-2 rounded-full bg-[#990000]/70"
                                                     style={{ width: `${(w.visits / most) * 80}%` }}
                                                     aria-hidden
                                                 />

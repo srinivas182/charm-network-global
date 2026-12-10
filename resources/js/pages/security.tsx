@@ -146,7 +146,7 @@ export default function Security({ sessions, events, consents, wording, hasPhone
                             const disabled = ch === 'sms_marketing' && !hasPhone && !on;
 
                             return (
-                                <div key={ch} className={cn('grid gap-2 rounded-lg border p-3', on && 'border-[#0F7B6C]')}>
+                                <div key={ch} className={cn('grid gap-2 rounded-lg border p-3', on && 'border-[#990000]')}>
                                     <div className="flex items-center justify-between gap-2">
                                         <p className="flex items-center gap-2 font-medium">
                                             {ch === 'sms_marketing' ? <MessageSquare className="size-4" /> : <Mail className="size-4" />}

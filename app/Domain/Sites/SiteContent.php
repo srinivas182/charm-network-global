@@ -65,7 +65,7 @@ final class SiteContent
 
         return [
             'template' => $template,
-            'theme' => ['accent' => self::pick($theme['accent'] ?? null, SiteLibrary::ACCENTS, 'emerald'), 'font' => self::pick($theme['font'] ?? null, SiteLibrary::FONTS, 'sans')],
+            'theme' => ['accent' => self::pick($theme['accent'] ?? null, SiteLibrary::ACCENTS, 'crimson'), 'font' => self::pick($theme['font'] ?? null, SiteLibrary::FONTS, 'sans')],
             'language' => self::pick($input['language'] ?? null, SiteLibrary::LANGUAGES, 'en'),
             'description' => self::text($input['description'] ?? '', 160),
             'sections' => $sections,

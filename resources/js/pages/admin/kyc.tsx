@@ -189,7 +189,7 @@ function ReviewButtons({ url }: { url: string }) {
             {!rejecting && (
                 <Button
                     size="sm"
-                    className="bg-[#0F7B6C] hover:bg-[#0c6a5d]"
+                    className="bg-[#990000] hover:bg-[#7a0000]"
                     onClick={() => router.post(url, { approve: true }, { preserveScroll: true })}
                 >
                     <Check className="size-4" /> Approve

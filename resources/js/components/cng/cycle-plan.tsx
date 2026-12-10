@@ -18,7 +18,7 @@ function Bar({ value, max, label }: { value: number; max: number; label: string 
             aria-valuemax={100}
             aria-valuenow={pct}
         >
-            <div className="h-full rounded-full bg-[#0F7B6C]" style={{ width: `${pct}%` }} />
+            <div className="h-full rounded-full bg-[#990000]" style={{ width: `${pct}%` }} />
         </div>
     );
 }
@@ -64,7 +64,7 @@ export default function CyclePlan({ me }: { me: MemberStatusInfo }) {
                             <p className="text-sm text-amber-800">
                                 {__('Not yet. Buy before')} {formatDate(cycle.resetsOn)} {__('to stay active.')}
                             </p>
-                            <Button asChild size="sm" className="w-fit bg-[#0F7B6C] hover:bg-[#0c6a5d]">
+                            <Button asChild size="sm" className="w-fit bg-[#990000] hover:bg-[#7a0000]">
                                 <Link href="/books">{__('Buy Books')}</Link>
                             </Button>
                         </>

@@ -484,7 +484,7 @@ function ProviderCard({ p, canManage, shopifyScript }: { p: ProviderRow; canMana
                             <ol className="mt-4 grid gap-4">
                                 {p.guide.steps.map((step, i) => (
                                     <li key={step.title} className="flex gap-3">
-                                        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#0F7B6C] text-xs font-semibold text-white">
+                                        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#990000] text-xs font-semibold text-white">
                                             {i + 1}
                                         </span>
                                         <div className="grid gap-1">
@@ -571,12 +571,12 @@ function ChoicesCard({ choices, providers, canManage }: { choices: Props['choice
                                         }}
                                         className={cn(
                                             'rounded-lg border p-3 text-left text-sm transition',
-                                            selected ? 'border-[#0F7B6C] bg-[#0F7B6C]/5 ring-2 ring-[#0F7B6C]/30' : 'hover:border-foreground/30',
+                                            selected ? 'border-[#990000] bg-[#990000]/5 ring-2 ring-[#990000]/30' : 'hover:border-foreground/30',
                                         )}
                                     >
                                         <span className="flex items-center gap-2 font-medium">
                                             {label}
-                                            {selected && <Badge className="bg-[#0F7B6C]">In use</Badge>}
+                                            {selected && <Badge className="bg-[#990000]">In use</Badge>}
                                         </span>
                                         <span className="text-muted-foreground block text-xs">{note}</span>
                                         {!ready(value) && <span className="mt-1 block text-xs text-amber-700">Keys not saved yet</span>}

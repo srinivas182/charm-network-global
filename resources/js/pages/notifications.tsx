@@ -45,7 +45,7 @@ export default function Notifications({ items }: Props) {
                                     <li key={n.id}>
                                         <Link href={n.url} className={cn('hover:bg-muted flex gap-3 px-4 py-3', !n.read && 'bg-emerald-50/60')}>
                                             <span
-                                                className={cn('mt-2 size-2 shrink-0 rounded-full', n.read ? 'bg-transparent' : 'bg-[#0F7B6C]')}
+                                                className={cn('mt-2 size-2 shrink-0 rounded-full', n.read ? 'bg-transparent' : 'bg-[#990000]')}
                                                 aria-hidden
                                             />
                                             <span className="grid flex-1 gap-0.5">

@@ -54,7 +54,7 @@ export default function InstallApp() {
                     </p>
                 </div>
                 {!ios && (
-                    <Button className="min-h-11 bg-[#0F7B6C] hover:bg-[#0c6a5d]" onClick={() => promptInstall()}>
+                    <Button className="min-h-11 bg-[#990000] hover:bg-[#7a0000]" onClick={() => promptInstall()}>
                         {__('Install')}
                     </Button>
                 )}

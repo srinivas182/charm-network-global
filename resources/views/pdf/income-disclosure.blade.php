@@ -11,13 +11,13 @@
 <style>
     @page { margin: 36px 40px 56px; }
     body { font-family: DejaVu Sans, sans-serif; font-size: 9.5px; color: #1f2328; }
-    h1 { font-size: 18px; margin: 0 0 2px; color: #0b3d36; }
-    h2 { font-size: 12px; margin: 16px 0 6px; color: #0b3d36; }
+    h1 { font-size: 18px; margin: 0 0 2px; color: #231F20; }
+    h2 { font-size: 12px; margin: 16px 0 6px; color: #231F20; }
     .muted { color: #57606a; }
-    .head { width: 100%; border-bottom: 2px solid #0E6B5C; padding-bottom: 8px; margin-bottom: 12px; }
-    .logo { display: inline-block; width: 28px; height: 28px; line-height: 28px; text-align: center; background: #0E6B5C; color: #fff; font-weight: bold; border-radius: 6px; font-size: 16px; }
+    .head { width: 100%; border-bottom: 2px solid #990000; padding-bottom: 8px; margin-bottom: 12px; }
+    .logo { display: inline-block; width: 28px; height: 28px; line-height: 28px; text-align: center; background: #990000; color: #fff; font-weight: bold; border-radius: 6px; font-size: 16px; }
     table.grid { width: 100%; border-collapse: collapse; }
-    table.grid th { text-align: right; font-weight: bold; background: #eef5f3; padding: 4px 5px; border-bottom: 1px solid #c9d8d4; }
+    table.grid th { text-align: right; font-weight: bold; background: #f7eded; padding: 4px 5px; border-bottom: 1px solid #e3c7c7; }
     table.grid th:first-child, table.grid td:first-child { text-align: left; }
     table.grid td { padding: 4px 5px; border-bottom: 1px solid #e6e9ec; text-align: right; white-space: nowrap; }
     .key { font-size: 13px; font-weight: bold; }
@@ -28,7 +28,7 @@
 <body>
 <div class="foot">Charm Network Global · Income Disclosure Statement {{ $s['version'] }} · {{ $s['start'] }} to {{ $s['end'] }} (New York time) · Figures from CNG's commission records.</div>
 <table class="head"><tr>
-    <td><span class="logo">C</span> <strong style="font-size:13px">Charm Network Global</strong></td>
+    <td><img src="data:image/png;base64,{{ base64_encode((string) file_get_contents(public_path('brand/seal-96.png'))) }}" alt="" style="width:30px;height:30px;vertical-align:middle"> <strong style="font-size:13px">Charm Network Global</strong></td>
     <td style="text-align:right"><h1>Income Disclosure Statement</h1><div>{{ $s['label'] }} · {{ $s['start'] }} to {{ $s['end'] }} · {{ $s['version'] }}</div></td>
 </tr></table>
 

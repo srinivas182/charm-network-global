@@ -1,4 +1,4 @@
-import AppLogoIcon from '@/components/app-logo-icon';
+import { BrandWordmark } from '@/components/app-logo-icon';
 import LanguageSwitch from '@/components/cng/language-switch';
 import { useT } from '@/lib/i18n';
 import { Link } from '@inertiajs/react';
@@ -20,9 +20,8 @@ export default function AuthSimpleLayout({ children, title = '', description = '
                 <div className="flex flex-col gap-8">
                     <div className="flex flex-col items-center gap-4">
                         <Link href={route('home')} className="flex flex-col items-center gap-2 font-medium">
-                            <div className="mb-1 flex h-9 w-9 items-center justify-center rounded-md">
-                                <AppLogoIcon className="size-9 fill-current text-[var(--foreground)] dark:text-white" />
-                            </div>
+                            <BrandWordmark className="mb-2 h-24 dark:hidden" />
+                            <BrandWordmark tone="light" className="mb-2 hidden h-16 dark:block" />
                             <span className="sr-only">{t(title)}</span>
                         </Link>
 

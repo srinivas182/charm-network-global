@@ -10,7 +10,7 @@ export default function AppSidebarLayout({ children, breadcrumbs = [] }: { child
         <AppShell variant="sidebar">
             <a
                 href="#main-content"
-                className="sr-only z-50 rounded-md bg-white font-medium text-[#0b3d36] shadow focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:px-4 focus:py-3"
+                className="sr-only z-50 rounded-md bg-white font-medium text-[#231F20] shadow focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:px-4 focus:py-3"
             >
                 {__('Skip to main content')}
             </a>
