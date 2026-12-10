@@ -1,11 +1,13 @@
 import { PlanRulesCard, TimezoneCard, type PlanRules, type TimezoneInfo } from '@/components/cng/plan-rules';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
 import { formatCents } from '@/lib/money';
 import { type ScreenMeta, type SharedData } from '@/types';
 import { formatDateTime } from '@/types/commerce';
-import { Head, usePage } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
+import { FlaskConical } from 'lucide-react';
 
 interface Bracket {
     rank: number;
@@ -74,6 +76,11 @@ export default function CompPlan({ versions, rules, timezone, timezones, canChan
                             {live.version} · {live.status}
                         </Badge>
                     )}
+                    <Button asChild className="ml-auto">
+                        <Link href="/admin/comp-plan/simulator">
+                            <FlaskConical className="size-4" /> Plan editor &amp; simulator
+                        </Link>
+                    </Button>
                 </div>
 
                 {flash.status && (

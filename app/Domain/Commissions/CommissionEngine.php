@@ -64,7 +64,7 @@ final class CommissionEngine
                 $gross = $plan->booksAmountForLevel($level)->times($units, 1);
 
                 return [$gross, "Books · Level {$level} · ".$plan->booksAmountForLevel($level)->format().($units > 1 ? " × {$units}" : '')];
-            }, ['source_type' => 'books_order', 'source_id' => $order->id, 'source_ref' => $order->reference, 'buyer_cycle_id' => null]);
+            }, ['source_type' => 'books_order', 'source_id' => $order->id, 'source_ref' => $order->reference, 'buyer_cycle_id' => null], ['units' => $units, 'restart' => $restart]);
 
             return ['posted', $entries];
         });
@@ -125,7 +125,9 @@ final class CommissionEngine
                 return [$gross->isPositive() ? $gross : Money::zero(), $already->isPositive()
                     ? $text.' · '.$target->format().' − '.$already->format().' already paid this cycle'
                     : $text.' · '.$target->format()];
-            }, ['source_type' => 'shopify_order', 'source_id' => $order->id, 'source_ref' => $order->name, 'buyer_cycle_id' => $cycle->id]);
+            }, ['source_type' => 'shopify_order', 'source_id' => $order->id, 'source_ref' => $order->name, 'buyer_cycle_id' => $cycle->id], [
+                'buyer_spend' => $cycle->clothing_cents, 'buyer_rank' => $buyerRank, 'order_volume' => $order->volume_cents, 'method' => $method,
+            ]);
 
             return ['posted', $entries];
         });
@@ -179,9 +181,10 @@ final class CommissionEngine
     /**
      * @param  \Closure(Member, int, MemberCycle): array{0: Money, 1: string}  $amount
      * @param  array{source_type: string, source_id: int, source_ref: string, buyer_cycle_id: int|null}  $source
+     * @param  array<string, mixed>  $buyerFacts  facts about the order and buyer, stored on every line
      * @return list<CommissionEntry>
      */
-    private function walk(CompPlan $plan, Member $buyer, CarbonImmutable $at, string $type, \Closure $amount, array $source): array
+    private function walk(CompPlan $plan, Member $buyer, CarbonImmutable $at, string $type, \Closure $amount, array $source, array $buyerFacts = []): array
     {
         $entries = [];
         $level = 1;
@@ -198,6 +201,7 @@ final class CommissionEngine
             $depth = (int) $upline->getAttribute('depth');
             $cycle = $upline->openCycle();
             $problem = $this->problem($plan, $upline, $type, $cycle);
+            $facts = $buyerFacts + $this->uplineFacts($upline, $type, $cycle, $problem);
 
             if ($problem !== null) {
                 [$why, $rule] = $problem;
@@ -206,7 +210,7 @@ final class CommissionEngine
                     'company' => 'kept by CNG',
                     default => 'kept by CNG (downline treated as under root 3333)',
                 };
-                $entries[] = $this->entry($plan, $upline, $buyer, $level, $depth, $at, $release, $source, $type.'.skipped.'.$rule, "{$upline->id} {$why} → {$decision}", Money::zero(), Money::zero(), null, CommissionEntry::SKIPPED);
+                $entries[] = $this->entry($plan, $upline, $buyer, $level, $depth, $at, $release, $source, $type.'.skipped.'.$rule, "{$upline->id} {$why} → {$decision}", Money::zero(), Money::zero(), null, CommissionEntry::SKIPPED, $facts);
 
                 if ($rule === 'root') {
                     break;
@@ -224,13 +228,45 @@ final class CommissionEngine
 
             if ($gross->isPositive()) {
                 [$net, $deflation] = $this->deflate($plan, $upline, $cycle, $level, $gross);
-                $entries[] = $this->entry($plan, $upline, $buyer, $level, $depth, $at, $release, $source, $type.'.level'.$level, $text.$deflation, $gross, $net, $cycle->id, $type);
+                $entries[] = $this->entry($plan, $upline, $buyer, $level, $depth, $at, $release, $source, $type.'.level'.$level, $text.$deflation, $gross, $net, $cycle->id, $type, $facts);
+            } else {
+                // The level is used but nothing is left to pay (e.g. the rank difference was already paid).
+                // Kept as a $0.00 line so every level of the walk can be explained and replayed.
+                $entries[] = $this->entry($plan, $upline, $buyer, $level, $depth, $at, $release, $source, $type.'.zero', $text.' · nothing left to pay', Money::zero(), Money::zero(), $cycle->id, CommissionEntry::SKIPPED, $facts);
             }
 
             $level++;
         }
 
         return $entries;
+    }
+
+    /**
+     * The upline's side of the decision, kept on the line so the plan simulator can replay it.
+     *
+     * @param  array{0: string, 1: string}|null  $problem
+     * @return array<string, mixed>
+     */
+    private function uplineFacts(Member $upline, string $type, ?MemberCycle $cycle, ?array $problem): array
+    {
+        $reason = null;
+
+        if ($problem !== null) {
+            $reason = match (true) {
+                in_array($upline->status, [Member::STATUS_FORFEITED, Member::STATUS_CANCELLED], true) => $upline->status,
+                ! $upline->isActive() || $cycle === null => $upline->status === Member::STATUS_DORMANT ? 'dormant' : 'not_active',
+                $upline->subscription === null || ! $upline->subscription->isOn() => 'no_autoship',
+                default => 'clothing_under_min',
+            };
+        }
+
+        return [
+            'reason' => $reason,
+            'cycle_id' => $cycle?->id,
+            'upline_spend' => $type === 'clothing' ? $cycle?->clothing_cents : null,
+            'upline_rank' => $type === 'clothing' ? $cycle?->cp_rank : null,
+            'upline_autoship' => $type === 'clothing' ? ($upline->subscription !== null && $upline->subscription->isOn()) : null,
+        ];
     }
 
     /** @return array{0: string, 1: string}|null why the upline cannot be paid, and which rule applies */
@@ -287,8 +323,11 @@ final class CommissionEngine
         return [$net, $first !== null && ($first['denominator'] > 1 || count($parts) > 1) ? ' · deflation '.implode(' + ', $notes) : ''];
     }
 
-    /** @param array{source_type: string, source_id: int, source_ref: string, buyer_cycle_id: int|null} $source */
-    private function entry(CompPlan $plan, Member $upline, Member $buyer, int $level, int $depth, CarbonImmutable $at, CarbonImmutable $release, array $source, string $code, string $detail, Money $gross, Money $net, ?int $cycleId, string $kind): CommissionEntry
+    /**
+     * @param  array{source_type: string, source_id: int, source_ref: string, buyer_cycle_id: int|null}  $source
+     * @param  array<string, mixed>  $facts
+     */
+    private function entry(CompPlan $plan, Member $upline, Member $buyer, int $level, int $depth, CarbonImmutable $at, CarbonImmutable $release, array $source, string $code, string $detail, Money $gross, Money $net, ?int $cycleId, string $kind, array $facts = []): CommissionEntry
     {
         return CommissionEntry::create([
             'member_id' => $upline->id,
@@ -303,6 +342,7 @@ final class CommissionEngine
             'net_cents' => $net->cents,
             'member_cycle_id' => $cycleId,
             'plan_version' => $plan->version,
+            'facts' => $facts === [] ? null : $facts,
             'earned_at' => $at,
             'release_at' => $release,
         ] + $source);
