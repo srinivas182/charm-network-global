@@ -1,5 +1,7 @@
 import CommissionLineRow from '@/components/cng/commission-line';
+import CyclePlan from '@/components/cng/cycle-plan';
 import DeflationMeterBar from '@/components/cng/deflation-meter';
+import OnboardingChecklist, { type ChecklistStep } from '@/components/cng/onboarding-checklist';
 import StatusBadge from '@/components/cng/status-badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,13 +11,14 @@ import { cn } from '@/lib/utils';
 import { type BreadcrumbItem, type MemberStatus, type SharedData } from '@/types';
 import { type CommissionLine, type DeflationMeter, formatDate, formatDateTime, type MemberStatusInfo } from '@/types/commerce';
 import { Head, Link, usePage } from '@inertiajs/react';
-import { AlertTriangle, Copy, Network } from 'lucide-react';
+import { AlertTriangle, Copy, Network, Share2 } from 'lucide-react';
 import { useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' }];
 
 interface Props {
     me: MemberStatusInfo;
+    checklist: ChecklistStep[];
     team: Record<number, Partial<Record<MemberStatus, number>>>;
     money: {
         availableCents: number;
@@ -39,7 +42,7 @@ function Stat({ label, value, hint, tone }: { label: string; value: string; hint
 }
 
 /** D3 · Dashboard (active) and D4 · Dashboard (dormant). */
-export default function Dashboard({ me, team, money }: Props) {
+export default function Dashboard({ me, checklist, team, money }: Props) {
     const { auth } = usePage<SharedData>().props;
     const [copied, setCopied] = useState(false);
     const cycle = me.cycle;
@@ -87,6 +90,11 @@ export default function Dashboard({ me, team, money }: Props) {
                         </CardHeader>
                     </Card>
                 )}
+
+                <div className="grid gap-4 lg:grid-cols-2">
+                    <OnboardingChecklist steps={checklist} />
+                    <CyclePlan me={me} />
+                </div>
 
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     <Stat
@@ -225,6 +233,11 @@ export default function Dashboard({ me, team, money }: Props) {
                         <CardContent className="flex flex-wrap gap-2">
                             <Button variant="outline" onClick={copy}>
                                 <Copy className="size-4" /> {copied ? 'Copied' : 'Copy link'}
+                            </Button>
+                            <Button asChild className="bg-[#0F7B6C] hover:bg-[#0c6a5d]">
+                                <Link href="/share">
+                                    <Share2 className="size-4" /> Share &amp; QR code
+                                </Link>
                             </Button>
                             <Button asChild variant="outline">
                                 <Link href="/shop">Share the clothing collection</Link>

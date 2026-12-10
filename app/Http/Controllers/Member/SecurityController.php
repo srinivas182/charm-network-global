@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Member;
 
+use App\Domain\Alerts\AlertPreferences;
+use App\Domain\Alerts\WebPushReady;
 use App\Domain\Marketing\Consent;
 use App\Domain\Marketing\Consents;
 use App\Domain\Privacy\PrivacyRequest;
@@ -38,11 +40,13 @@ final class SecurityController
         'payouts.account_linked' => 'Changed payout account',
         'consent.granted' => 'Turned on marketing',
         'consent.revoked' => 'Turned off marketing',
+        'alerts.texts_on' => 'Turned on account texts',
+        'alerts.texts_off' => 'Turned off account texts',
         'privacy.requested' => 'Asked for a data request',
         'privacy.export_downloaded' => 'Downloaded your data',
     ];
 
-    public function show(Request $request, SessionTracker $sessions, Consents $consents): Response
+    public function show(Request $request, SessionTracker $sessions, Consents $consents, AlertPreferences $alerts): Response
     {
         $user = $this->user($request);
 
@@ -61,6 +65,13 @@ final class SecurityController
             'consents' => $consents->summary($user),
             'wording' => Consents::WORDING,
             'hasPhone' => $user->phone_e164 !== null,
+            'alerts' => $user->member === null ? null : [
+                'types' => $alerts->for($user),
+                'texts' => $alerts->textsAllowed($user),
+                'phoneVerified' => $user->phone_verified_at !== null,
+                'textsWording' => AlertPreferences::TEXTS_WORDING,
+                'push' => WebPushReady::check(),
+            ],
             'requests' => PrivacyRequest::query()->where('user_id', $user->id)->latest('id')->limit(10)->get()->map(fn (PrivacyRequest $r): array => [
                 'id' => $r->id,
                 'reference' => $r->reference,

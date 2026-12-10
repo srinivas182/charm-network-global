@@ -4,6 +4,7 @@ use App\Domain\Enrollment\EnrollmentDraft;
 use App\Domain\Members\Member;
 use App\Domain\Security\LogSmsVerifier;
 use App\Notifications\ResumeJoinLink;
+use App\Notifications\TeamMemberJoined;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\DB;
@@ -73,6 +74,7 @@ it('joins under the remembered sponsor in four steps', function () {
         ->toBe(['age_18', 'cancellation_right', 'distributor_agreement', 'income_disclosure', 'sms_consent']);
 
     $this->assertAuthenticatedAs($member->user);
+    Notification::assertSentTo($this->sponsor->user, TeamMemberJoined::class, fn (TeamMemberJoined $n) => $n->memberId === $member->id && $n->name === 'New Member');
     Event::assertDispatched(Registered::class);
     $this->get('/join/done')->assertOk();
 });

@@ -55,6 +55,7 @@ class HandleInertiaRequests extends Middleware
                     'link' => url('/'.$member->linkSlug()),
                 ],
             ],
+            'unreadAlerts' => $member === null ? 0 : fn (): int => $user->unreadNotifications()->count(),
             'flash' => [
                 'status' => $request->session()->get('status'),
             ],

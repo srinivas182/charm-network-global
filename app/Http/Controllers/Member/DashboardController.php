@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Member;
 use App\Domain\Commissions\CommissionEntry;
 use App\Domain\Commissions\Wallet;
 use App\Domain\Genealogy\GenealogyRepository;
+use App\Domain\Growth\OnboardingChecklist;
 use App\Http\Presenters\CommissionEntryPresenter;
 use App\Http\Presenters\MemberStatusPresenter;
 use Illuminate\Http\Request;
@@ -20,13 +21,14 @@ final class DashboardController
 {
     use CurrentMember;
 
-    public function __invoke(Request $request, MemberStatusPresenter $status, GenealogyRepository $genealogy, Wallet $wallet): Response
+    public function __invoke(Request $request, MemberStatusPresenter $status, GenealogyRepository $genealogy, Wallet $wallet, OnboardingChecklist $checklist): Response
     {
         $member = $this->member($request);
         $balances = $wallet->balances($member);
 
         return Inertia::render('dashboard', [
             'me' => $status->present($member),
+            'checklist' => $checklist->for($member),
             'team' => $genealogy->levelStatusCounts($member->id, 5),
             'money' => [
                 'availableCents' => $balances['available']->cents,

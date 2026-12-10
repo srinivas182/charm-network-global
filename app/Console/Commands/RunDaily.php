@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Domain\Alerts\CycleAlerts;
 use App\Domain\Commerce\AnnualFees;
 use App\Domain\Commerce\Autoship;
 use App\Domain\Cycles\CycleEngine;
@@ -52,7 +53,7 @@ final class RunDaily extends Command
             $forfeited = $cycles->forfeitExpired($today);
             $renewals = $autoship->runDue($today);
             $feeRun = $fees->collectDue($today);
-            $reminders = $autoship->sendUpcomingReminders($today) + $cycles->sendRestartReminders($today);
+            $reminders = $autoship->sendUpcomingReminders($today) + $cycles->sendRestartReminders($today) + app(CycleAlerts::class)->send($today);
 
             try {
                 $draft = app(PayoutService::class)->draft();

@@ -12,6 +12,7 @@ use App\Domain\CompPlan\CompPlanRepository;
 use App\Domain\Members\Member;
 use App\Jobs\SendPayout;
 use App\Models\User;
+use App\Notifications\PayoutUpdate;
 use App\Support\Audit\AuditLogger;
 use App\Support\Money\Money;
 use Carbon\CarbonImmutable;
@@ -270,6 +271,10 @@ final class PayoutService
                     'earned_at' => $now,
                     'release_at' => $now,
                 ]);
+            }
+
+            if (in_array($result->status, ['paid', 'failed'], true)) {
+                $payout->member->user->notify((new PayoutUpdate($result->status, $payout->amount_cents))->afterCommit());
             }
 
             $batch = PayoutBatch::query()->whereKey($payout->payout_batch_id)->lockForUpdate()->firstOrFail();

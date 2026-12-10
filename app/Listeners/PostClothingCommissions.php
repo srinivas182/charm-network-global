@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Listeners;
 
+use App\Domain\Alerts\EarningsAlerts;
 use App\Domain\Commissions\CommissionEngine;
 use App\Domain\Shopify\ClothingOrderSynced;
 use App\Domain\Shopify\ShopifyOrder;
@@ -40,6 +41,7 @@ final class PostClothingCommissions implements ShouldQueue, ShouldQueueAfterComm
             return;
         }
 
-        $this->engine->postClothing($order);
+        $entries = $this->engine->postClothing($order);
+        app(EarningsAlerts::class)->send($entries, 'clothing order');
     }
 }
