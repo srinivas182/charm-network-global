@@ -8,6 +8,7 @@ use App\Domain\Commissions\CommissionEntry;
 use App\Domain\Commissions\Wallet;
 use App\Domain\Genealogy\GenealogyRepository;
 use App\Domain\Growth\OnboardingChecklist;
+use App\Domain\Recognition\Recognition;
 use App\Domain\Team\TeamActions;
 use App\Http\Presenters\CommissionEntryPresenter;
 use App\Http\Presenters\MemberStatusPresenter;
@@ -31,6 +32,7 @@ final class DashboardController
             'me' => $status->present($member),
             'checklist' => $checklist->for($member),
             'followUps' => $actions->count($member),
+            'celebrations' => array_slice(app(Recognition::class)->teamFeed($member, app()->getLocale(), 30, 5), 0, 5),
             'team' => $genealogy->levelStatusCounts($member->id, 5),
             'money' => [
                 'availableCents' => $balances['available']->cents,

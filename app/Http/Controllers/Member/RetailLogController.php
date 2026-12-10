@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Member;
 
 use App\Domain\Compliance\Compliance;
 use App\Domain\Compliance\RetailSale;
+use App\Jobs\EvaluateBadges;
 use App\Support\Clock\PlatformClock;
 use App\Support\Money\Money;
 use Illuminate\Http\RedirectResponse;
@@ -59,6 +60,7 @@ final class RetailLogController
             'payment_method' => $data['payment_method'],
             'confirmation' => $data['confirmation'] ?? null,
         ]);
+        EvaluateBadges::dispatch($this->member($request)->id)->afterCommit();
 
         return back()->with('status', 'Sale recorded.');
     }

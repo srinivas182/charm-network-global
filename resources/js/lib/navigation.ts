@@ -17,6 +17,7 @@ import {
     LayoutGrid,
     MessageSquareText,
     Network,
+    PartyPopper,
     Receipt,
     RotateCcw,
     Scale,
@@ -40,6 +41,8 @@ export const memberNav: NavItem[] = [
     { title: 'Dashboard', url: '/dashboard', icon: LayoutGrid, code: 'D3' },
     { title: 'My team', url: '/team', icon: Network, code: 'D5' },
     { title: 'Team follow-ups', url: '/team/follow-ups', icon: MessageSquareText, code: 'D16' },
+    { title: 'Team health', url: '/team/health', icon: HeartPulse, code: 'D20' },
+    { title: 'Celebrations', url: '/celebrations', icon: PartyPopper, code: 'D19' },
     { title: 'Share your link', url: '/share', icon: Share2, code: 'D15' },
     { title: 'My website', url: '/website', icon: Globe, code: 'D17' },
     { title: 'Academy', url: '/academy', icon: GraduationCap, code: 'D18' },
@@ -75,6 +78,7 @@ export const adminNav: NavItem[] = [
     { title: 'Income disclosure', url: '/admin/income-disclosure', capability: 'income_disclosure.manage', icon: BarChart3, code: 'A18' },
     { title: 'Member websites', url: '/admin/sites', capability: 'sites.review', icon: Globe, code: 'A19' },
     { title: 'Academy', url: '/admin/academy', capability: 'academy.manage', icon: GraduationCap, code: 'A20' },
+    { title: 'Recognition', url: '/admin/recognition', capability: 'recognition.manage', icon: PartyPopper, code: 'A21' },
 ];
 
 export type BackOffice = 'member' | 'admin';

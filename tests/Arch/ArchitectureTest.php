@@ -28,3 +28,7 @@ arch('money is never handled as floats in the domain')
     ->not->toUse(['floatval', 'round', 'number_format']);
 
 arch()->preset()->security();
+
+arch('recognition never reads commissions or money (no income in celebrations)')
+    ->expect('App\Domain\Recognition')
+    ->not->toUse(['App\Domain\Commissions', 'App\Domain\Payouts', 'App\Support\Money']);

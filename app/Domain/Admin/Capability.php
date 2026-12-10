@@ -33,6 +33,7 @@ enum Capability: string
     case ManageDisclosure = 'income_disclosure.manage';
     case ReviewSites = 'sites.review';
     case ManageAcademy = 'academy.manage';
+    case ManageRecognition = 'recognition.manage';
 
     public function label(): string
     {
@@ -60,6 +61,7 @@ enum Capability: string
             self::ManageDisclosure => 'Build and publish the Income Disclosure Statement',
             self::ReviewSites => 'Review and unpublish member websites',
             self::ManageAcademy => 'Write and publish Academy courses',
+            self::ManageRecognition => 'Recognition settings and the company wall',
         };
     }
 

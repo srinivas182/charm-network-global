@@ -6,6 +6,7 @@ namespace App\Domain\Academy;
 
 use App\Domain\Genealogy\GenealogyRepository;
 use App\Domain\Members\Member;
+use App\Jobs\EvaluateBadges;
 use App\Notifications\CourseCompleted;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -140,6 +141,7 @@ final class Academy
 
         DB::table('course_completions')->insertOrIgnore(['member_id' => $member->id, 'course_id' => $course->id,
             'certificate' => strtoupper(Str::random(10)), 'completed_at' => now()]);
+        EvaluateBadges::dispatch($member->id)->afterCommit();
         $member->loadMissing('user');
         $member->user->notify(new CourseCompleted(Course::pick($course->title, $member->user->locale ?? 'en'), $course->slug));
 
@@ -148,6 +150,7 @@ final class Academy
 
     private function assertOpen(Lesson $lesson): void
     {
+        $lesson->loadMissing('course');
         if (! $lesson->course->isPublished()) {
             throw new InvalidArgumentException('This course is not available.');
         }
