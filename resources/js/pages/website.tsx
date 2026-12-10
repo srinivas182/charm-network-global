@@ -69,6 +69,7 @@ interface Props {
     tab: 'builder' | 'questions' | 'results';
     link: string;
     canPublish: boolean;
+    academyGate: { slug: string; title: string } | null;
     site: SiteState | null;
     preview: SiteProps | null;
     library: { templates: string[]; accents: string[]; fonts: string[]; faq: Record<string, string>; ctas: string[] };
@@ -244,7 +245,7 @@ function TemplateThumb({ template }: { template: string }) {
     );
 }
 
-function Builder({ site, preview, library, link, canPublish }: Props & { site: SiteState; preview: SiteProps }) {
+function Builder({ site, preview, library, link, canPublish, academyGate }: Props & { site: SiteState; preview: SiteProps }) {
     const { flash, errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const [draft, setDraft] = useState<SiteContent>(site.draft);
     const [server, setServer] = useState<SiteState>(site);
@@ -359,10 +360,23 @@ function Builder({ site, preview, library, link, canPublish }: Props & { site: S
                                 </p>
                             </div>
                         )}
+                        {academyGate && (
+                            <p className="rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-950">
+                                {__('Before publishing, finish the “:course” course in the Academy.', { course: academyGate.title })}{' '}
+                                <Link href={`/academy/${academyGate.slug}`} className="font-medium underline underline-offset-4">
+                                    {__('Start the course')}
+                                </Link>
+                            </p>
+                        )}
+                        <InputError message={errors.publish} />
                         <div className="flex flex-wrap gap-2">
                             <Button
                                 disabled={
-                                    !canPublish || blocked || (!server.hasChanges && server.status === 'published') || server.status === 'in_review'
+                                    !canPublish ||
+                                    academyGate !== null ||
+                                    blocked ||
+                                    (!server.hasChanges && server.status === 'published') ||
+                                    server.status === 'in_review'
                                 }
                                 onClick={() => router.post('/website/publish', {}, { preserveScroll: true })}
                             >

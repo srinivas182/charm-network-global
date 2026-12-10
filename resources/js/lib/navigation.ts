@@ -9,6 +9,7 @@ import {
     FileSearch,
     Gauge,
     Globe,
+    GraduationCap,
     HeartPulse,
     History,
     IdCard,
@@ -41,6 +42,7 @@ export const memberNav: NavItem[] = [
     { title: 'Team follow-ups', url: '/team/follow-ups', icon: MessageSquareText, code: 'D16' },
     { title: 'Share your link', url: '/share', icon: Share2, code: 'D15' },
     { title: 'My website', url: '/website', icon: Globe, code: 'D17' },
+    { title: 'Academy', url: '/academy', icon: GraduationCap, code: 'D18' },
     { title: 'Books & auto-ship', url: '/books', icon: BookOpen, code: 'D6' },
     { title: 'Shop clothing', url: '/shop', icon: Shirt, code: 'D7' },
     { title: 'Wallet & payouts', url: '/wallet', icon: Wallet, code: 'D8' },
@@ -72,6 +74,7 @@ export const adminNav: NavItem[] = [
     { title: 'Risk review', url: '/admin/risk', capability: 'risk.review', icon: ShieldAlert, code: 'A17' },
     { title: 'Income disclosure', url: '/admin/income-disclosure', capability: 'income_disclosure.manage', icon: BarChart3, code: 'A18' },
     { title: 'Member websites', url: '/admin/sites', capability: 'sites.review', icon: Globe, code: 'A19' },
+    { title: 'Academy', url: '/admin/academy', capability: 'academy.manage', icon: GraduationCap, code: 'A20' },
 ];
 
 export type BackOffice = 'member' | 'admin';

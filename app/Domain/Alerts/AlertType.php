@@ -33,6 +33,8 @@ final class AlertType
 
     public const SITE_REVIEW = 'site_review';
 
+    public const ACADEMY = 'academy';
+
     /** @var array<string, array{label: string, hint: string, email: bool, sms: bool, push: bool, required: bool}> */
     public const ALL = [
         self::COMMISSION_EARNED => ['label' => 'Commission earned', 'hint' => 'Each time a purchase in your team pays you.', 'email' => false, 'sms' => false, 'push' => true, 'required' => false],
@@ -41,6 +43,7 @@ final class AlertType
         self::CYCLE_ENDING => ['label' => 'Cycle ending without Books', 'hint' => 'Three days before your cycle resets, if you have no Books purchase yet.', 'email' => true, 'sms' => true, 'push' => true, 'required' => false],
         self::SITE_LEAD => ['label' => 'Questions from your website', 'hint' => 'When a visitor asks you a question on your website.', 'email' => true, 'sms' => false, 'push' => true, 'required' => false],
         self::SITE_REVIEW => ['label' => 'Website review', 'hint' => 'When staff approve your website or ask for changes.', 'email' => true, 'sms' => false, 'push' => true, 'required' => false],
+        self::ACADEMY => ['label' => 'Academy', 'hint' => 'Certificates and new courses.', 'email' => true, 'sms' => false, 'push' => true, 'required' => false],
         self::TEAM_NOTE => ['label' => 'Notes from your sponsor', 'hint' => 'Short messages from your upline sent through the platform.', 'email' => true, 'sms' => false, 'push' => true, 'required' => false],
         self::AUTOSHIP_UPCOMING => ['label' => 'Auto-ship reminder', 'hint' => 'A few days before your card is charged.', 'email' => true, 'sms' => false, 'push' => false, 'required' => true],
         self::PAYMENT_DECLINED => ['label' => 'Payment declined', 'hint' => 'When a card payment fails.', 'email' => true, 'sms' => true, 'push' => true, 'required' => true],

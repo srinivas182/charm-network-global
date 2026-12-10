@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Member;
 
+use App\Domain\Academy\Academy;
+use App\Domain\Academy\Course;
 use App\Domain\Growth\LinkVisits;
 use App\Domain\Sites\ClaimChecker;
 use App\Domain\Sites\MemberSite;
@@ -39,6 +41,7 @@ final class WebsiteController
             'tab' => $tab,
             'link' => url('/'.$member->linkSlug()),
             'canPublish' => $member->canSponsor(),
+            'academyGate' => ($gate = app(Academy::class)->websiteGate($member)) === null ? null : ['slug' => $gate->slug, 'title' => Course::pick($gate->title, app()->getLocale())],
             'site' => $site === null ? null : $this->siteProps($site),
             'preview' => $site === null ? null : $this->presenter->props($member, $site->draft, $this->photoUrl($member->id, $site->draft_photo), 'preview'),
             'library' => ['templates' => SiteLibrary::TEMPLATES, 'accents' => SiteLibrary::ACCENTS, 'fonts' => SiteLibrary::FONTS,
@@ -102,6 +105,10 @@ final class WebsiteController
     {
         $member = $this->member($request);
         abort_unless($member->canSponsor(), 403);
+        $gate = app(Academy::class)->websiteGate($member);
+        if ($gate !== null) {
+            throw ValidationException::withMessages(['publish' => __('Finish the “:course” course in the Academy before publishing your website.', ['course' => Course::pick($gate->title, app()->getLocale())])]);
+        }
         $result = $this->editor->publish($this->site($request));
 
         return back()->with('status', $result === 'published'

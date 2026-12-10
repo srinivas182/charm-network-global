@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Domain\Academy\AcademyStarter;
 use App\Domain\Admin\PlatformInstaller;
 use App\Domain\Admin\StaffRole;
 use App\Domain\Commerce\Address;
@@ -28,6 +29,8 @@ class DatabaseSeeder extends Seeder
             '+15550103333',
             (int) config('cng.root_member_id'),
         );
+
+        app(AcademyStarter::class)->install(); // starter courses (wording TO BE CONFIRMED by CNG)
 
         if (! app()->environment('local')) {
             return;
