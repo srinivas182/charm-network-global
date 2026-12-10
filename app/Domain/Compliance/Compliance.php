@@ -7,6 +7,7 @@ namespace App\Domain\Compliance;
 use App\Domain\Commerce\Order;
 use App\Domain\Members\Member;
 use App\Domain\Shopify\ShopifyOrder;
+use App\Jobs\ScanMemberRisk;
 use App\Models\User;
 use App\Support\Audit\AuditLogger;
 use App\Support\Clock\PlatformClock;
@@ -51,6 +52,7 @@ final class Compliance
                 'signed_ip' => $ip,
             ]);
 
+            ScanMemberRisk::dispatch($member->id)->afterCommit(); // same tax number on another account?
             $this->audit->record('compliance.tax_form_submitted', $member, null, ['form' => $form->form, 'tin' => $form->tin_last4 === null ? null : '•••'.$form->tin_last4], $member->user);
 
             return $form;

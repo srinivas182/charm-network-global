@@ -10,6 +10,7 @@ use App\Domain\Compliance\KycCheck;
 use App\Domain\Compliance\TaxForm;
 use App\Domain\CompPlan\CompPlanRepository;
 use App\Domain\Members\Member;
+use App\Domain\Risk\RiskHolds;
 use App\Jobs\SendPayout;
 use App\Models\User;
 use App\Notifications\PayoutUpdate;
@@ -67,6 +68,7 @@ final class PayoutService
             $accounts = array_flip(PayoutAccount::query()->whereIn('member_id', $chunk)->where('provider', $provider)->whereNull('replaced_at')->pluck('member_id')->all());
             $forms = array_flip(TaxForm::query()->whereIn('member_id', $chunk)->where('status', TaxForm::APPROVED)->pluck('member_id')->all());
             $kyc = $kycRequired ? array_flip(KycCheck::query()->whereIn('member_id', $chunk)->where('status', 'approved')->pluck('member_id')->all()) : [];
+            $holds = app(RiskHolds::class)->for($chunk);
             $negative = array_flip(DB::table('commission_entries')->whereIn('member_id', $chunk)->where('release_at', '<=', $now)
                 ->groupBy('member_id')->havingRaw('SUM(net_cents) < 0')->pluck('member_id')->all());
 
@@ -87,6 +89,10 @@ final class PayoutService
 
                 if (isset($negative[$id])) {
                     $reasons[] = 'Negative balance: withdrawals frozen until recovered';
+                }
+
+                if (isset($holds[$id])) {
+                    $reasons[] = 'Held for review (risk case #'.implode(', #', $holds[$id]).')';
                 }
 
                 $out[$id] = $reasons;

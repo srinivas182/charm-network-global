@@ -77,12 +77,12 @@ final class StaffRole extends Model
             ]],
             'compliance' => ['name' => 'Compliance', 'capabilities' => [
                 Capability::ViewDashboard, Capability::ViewMembers, Capability::ReviewKyc,
-                Capability::ManagePrivacy, Capability::ViewAuditLog,
+                Capability::ManagePrivacy, Capability::ViewAuditLog, Capability::ReviewRisk,
             ]],
             'finance' => ['name' => 'Finance', 'capabilities' => [
                 Capability::ViewDashboard, Capability::ViewMembers, Capability::ViewOrders, Capability::RefundOrders,
                 Capability::ViewLedger, Capability::ManagePayouts, Capability::ViewCompPlan, Capability::ViewTax, Capability::ExportTax,
-                Capability::ViewIntegrations,
+                Capability::ViewIntegrations, Capability::ReviewRisk,
             ]],
         ];
     }

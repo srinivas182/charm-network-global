@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\PayoutsController;
 use App\Http\Controllers\Admin\PlanSimulatorController;
 use App\Http\Controllers\Admin\PrivacyController;
 use App\Http\Controllers\Admin\RefundsController;
+use App\Http\Controllers\Admin\RiskController;
 use App\Http\Controllers\Admin\ShopifyOrdersController;
 use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Admin\TaxController;
@@ -248,6 +249,15 @@ Route::middleware(['auth', 'can:access-admin', 'admin.idle'])->prefix('admin')->
         Route::post('{privacyRequest}/deny', [PrivacyController::class, 'deny'])->name('.deny');
         Route::post('{privacyRequest}/extend', [PrivacyController::class, 'extend'])->name('.extend');
     });
+    // A17 · Risk review (Sprint 14).
+    Route::middleware('can:risk.review')->prefix('risk')->name('risk')->group(function () {
+        Route::get('/', [RiskController::class, 'index']);
+        Route::get('cases/{case}', [RiskController::class, 'show'])->name('.show');
+        Route::post('cases/{case}/decide', [RiskController::class, 'decide'])->middleware('throttle:30,1')->name('.decide');
+        Route::post('scan', [RiskController::class, 'scan'])->middleware('throttle:6,1')->name('.scan');
+        Route::put('settings', [RiskController::class, 'settings'])->middleware('throttle:10,1')->name('.settings');
+    });
+
     Route::middleware('can:audit_log.view')->group(function () {
         Route::get('audit-log', [AuditLogController::class, 'index'])->name('audit-log');
         Route::get('audit-log/export', [AuditLogController::class, 'export'])->middleware('throttle:10,1')->name('audit-log.export');

@@ -19,6 +19,7 @@ import {
     Scale,
     Settings2,
     Share2,
+    ShieldAlert,
     ShieldCheck,
     Shirt,
     ShoppingBag,
@@ -65,6 +66,7 @@ export const adminNav: NavItem[] = [
     { title: 'Staff roles', url: '/admin/staff', capability: 'staff.manage', icon: UserCog, code: 'A14' },
     { title: 'Integrations health', url: '/admin/integrations', capability: 'integrations.view', icon: HeartPulse, code: 'A15' },
     { title: 'Audit log', url: '/admin/audit-log', capability: 'audit_log.view', icon: FileSearch, code: 'A16' },
+    { title: 'Risk review', url: '/admin/risk', capability: 'risk.review', icon: ShieldAlert, code: 'A17' },
 ];
 
 export type BackOffice = 'member' | 'admin';
