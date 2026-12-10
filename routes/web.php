@@ -19,6 +19,7 @@ use App\Http\Controllers\Admin\PrivacyController;
 use App\Http\Controllers\Admin\RefundsController;
 use App\Http\Controllers\Admin\RiskController;
 use App\Http\Controllers\Admin\ShopifyOrdersController;
+use App\Http\Controllers\Admin\SiteReviewController;
 use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Admin\TaxController;
 use App\Http\Controllers\HealthController;
@@ -43,7 +44,9 @@ use App\Http\Controllers\Member\SupportController;
 use App\Http\Controllers\Member\TeamController;
 use App\Http\Controllers\Member\TeamFollowUpController;
 use App\Http\Controllers\Member\WalletController;
+use App\Http\Controllers\Member\WebsiteController;
 use App\Http\Controllers\PrintFileController;
+use App\Http\Controllers\SiteController;
 use App\Http\Controllers\StepUpController;
 use App\Http\Controllers\Webhooks\LuluWebhookController;
 use App\Http\Controllers\Webhooks\MailchimpWebhookController;
@@ -64,6 +67,10 @@ Route::get('health', HealthController::class)->name('health');
 Route::get('income-disclosure', [IncomeDisclosurePageController::class, 'show'])->name('income-disclosure');
 Route::get('income-disclosure/{version}', [IncomeDisclosurePageController::class, 'show'])->where('version', 'IDS-[A-Za-z0-9-]+')->name('income-disclosure.version');
 Route::get('income-disclosure/{version}/pdf', [IncomeDisclosurePageController::class, 'pdf'])->where('version', 'IDS-[A-Za-z0-9-]+')->middleware('throttle:30,1')->name('income-disclosure.pdf');
+
+// Member websites: photos and the "Ask me a question" form (Sprint 16).
+Route::get('site-photo/{member}/{file}', [SiteController::class, 'photo'])->whereNumber('member')->where('file', '[A-Za-z0-9]{24}\.jpg')->name('site.photo');
+Route::post('site/{member}/ask', [SiteController::class, 'ask'])->whereNumber('member')->middleware('throttle:5,1')->name('site.ask');
 
 // Provider webhooks: signature-checked, processed exactly once, no session or CSRF.
 Route::post('webhooks/shopify', ShopifyWebhookController::class)->middleware('throttle:600,1')->name('webhooks.shopify');
@@ -137,6 +144,16 @@ Route::middleware(['auth', 'member'])->group(function () {
     Route::post('account/confirm-code', StepUpController::class)->middleware('throttle:confirm-code')->name('member.step-up');
 
     Route::get('share', ShareController::class)->name('member.share');
+    Route::prefix('website')->name('member.website')->group(function () {
+        Route::get('/', [WebsiteController::class, 'show']);
+        Route::get('preview', [WebsiteController::class, 'preview'])->name('.preview');
+        Route::post('start', [WebsiteController::class, 'start'])->middleware('throttle:10,1')->name('.start');
+        Route::put('draft', [WebsiteController::class, 'save'])->middleware('throttle:120,1')->name('.save');
+        Route::post('photo', [WebsiteController::class, 'photo'])->middleware('throttle:10,1')->name('.photo');
+        Route::delete('photo', [WebsiteController::class, 'removePhoto'])->name('.photo.remove');
+        Route::post('publish', [WebsiteController::class, 'publish'])->middleware('throttle:10,1')->name('.publish');
+        Route::put('questions/{lead}', [WebsiteController::class, 'question'])->whereNumber('lead')->name('.question');
+    });
     Route::get('notifications', [AlertsController::class, 'index'])->name('member.notifications');
     Route::post('alerts/preference', [AlertsController::class, 'preference'])->middleware('throttle:60,1')->name('member.alerts.preference');
     Route::post('alerts/texts', [AlertsController::class, 'texts'])->middleware('throttle:10,1')->name('member.alerts.texts');
@@ -260,6 +277,13 @@ Route::middleware(['auth', 'can:access-admin', 'admin.idle'])->prefix('admin')->
         Route::post('{privacyRequest}/deny', [PrivacyController::class, 'deny'])->name('.deny');
         Route::post('{privacyRequest}/extend', [PrivacyController::class, 'extend'])->name('.extend');
     });
+    // A19 · Member websites (Sprint 16).
+    Route::middleware('can:sites.review')->prefix('sites')->name('sites')->group(function () {
+        Route::get('/', [SiteReviewController::class, 'index']);
+        Route::get('{site}', [SiteReviewController::class, 'show'])->name('.show');
+        Route::post('{site}/decide', [SiteReviewController::class, 'decide'])->middleware('throttle:30,1')->name('.decide');
+    });
+
     // A18 · Income Disclosure Statement (Sprint 15).
     Route::middleware('can:income_disclosure.manage')->prefix('income-disclosure')->name('income-disclosure')->group(function () {
         Route::get('/', [IncomeDisclosureController::class, 'index']);

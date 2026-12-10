@@ -1,0 +1,463 @@
+import { cn } from '@/lib/utils';
+import { useForm, usePage } from '@inertiajs/react';
+import { ArrowRight, BookOpen, Facebook, Instagram, MessageCircle, Music2, Shirt, UserRound, Youtube } from 'lucide-react';
+import { type CSSProperties, type ReactNode } from 'react';
+import { ACCENTS, type SiteProps, type SiteSection, siteWords, type SiteWords } from './types';
+
+/**
+ * A member's website. The same component draws the public page, the builder's live preview and the
+ * staff review, so what the member sees is exactly what visitors get. Layout follows the width of
+ * its container (container queries), so the builder's phone preview is a true phone layout.
+ */
+export default function SiteRenderer(props: SiteProps) {
+    const { site, member } = props;
+    const w = siteWords(site.language);
+    const accent = ACCENTS[site.theme.accent] ?? ACCENTS.emerald;
+    const style = { '--accent': accent.hex, '--accent-soft': accent.soft } as CSSProperties;
+    const heading = site.theme.font === 'serif' ? 'font-serif' : 'font-sans';
+    const dark = site.template === 'bold';
+    const sections = site.sections.filter((s) => s.enabled);
+    const ctx: Ctx = { ...props, w, heading, dark };
+
+    return (
+        <div
+            style={style}
+            lang={site.language}
+            className={cn('@container min-h-full font-sans text-[#15171C] antialiased', site.template === 'classic' ? 'bg-[#FBF8F3]' : 'bg-white')}
+        >
+            <header className={cn('sticky top-0 z-10 border-b backdrop-blur', dark ? 'border-white/10 bg-[#111214]/90 text-white' : 'bg-white/90')}>
+                <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3">
+                    <div className="mr-auto min-w-0 leading-tight">
+                        <p className={cn('truncate font-semibold', heading)}>{member.name}</p>
+                        <p className={cn('truncate text-xs', dark ? 'text-white/60' : 'text-slate-500')}>
+                            {w.distributor}
+                            <span className="hidden @md:inline"> · Charm Network Global</span>
+                        </p>
+                    </div>
+                    <A
+                        ctx={ctx}
+                        href={props.links.join}
+                        className="shrink-0 rounded-full bg-[var(--accent)] px-4 py-2 text-sm font-semibold whitespace-nowrap text-white"
+                    >
+                        {w.joinNow}
+                    </A>
+                </div>
+            </header>
+            <main>
+                {sections.map((s, i) => (
+                    <Section key={s.id} section={s} index={i} ctx={ctx} />
+                ))}
+            </main>
+            <footer className={cn('border-t px-4 py-8 text-sm', dark ? 'border-white/10 bg-[#111214] text-white/70' : 'bg-slate-50 text-slate-600')}>
+                <div className="mx-auto grid max-w-5xl gap-3">
+                    <p>
+                        <A ctx={ctx} href={props.links.disclosure} className="font-medium underline underline-offset-4">
+                            {w.disclosure}
+                        </A>
+                    </p>
+                    <p className="text-xs">{w.footer.replace(':name', member.name)}</p>
+                </div>
+            </footer>
+        </div>
+    );
+}
+
+interface Ctx extends SiteProps {
+    w: SiteWords;
+    heading: string;
+    dark: boolean;
+}
+
+/** Links: normal on the live site; open in a new tab from the builder and staff review. */
+function A({ ctx, href, className, children }: { ctx: Ctx; href: string; className?: string; children: ReactNode }) {
+    const external = ctx.mode !== 'live' || href.startsWith('http');
+
+    return (
+        <a href={href} className={className} {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}>
+            {children}
+        </a>
+    );
+}
+
+function Photo({ ctx, className }: { ctx: Ctx; className?: string }) {
+    if (ctx.member.photo) {
+        return <img src={ctx.member.photo} alt={ctx.member.name} className={cn('aspect-square object-cover', className)} />;
+    }
+
+    return (
+        <div className={cn('flex aspect-square flex-col items-center justify-center gap-2 bg-[var(--accent-soft)] text-[var(--accent)]', className)}>
+            <UserRound className="size-1/3" aria-hidden />
+            {ctx.mode !== 'live' && <span className="text-xs font-medium">{ctx.w.noPhoto}</span>}
+        </div>
+    );
+}
+
+function Section({ section, index, ctx }: { section: SiteSection; index: number; ctx: Ctx }) {
+    const d = section.data;
+    const { w, heading, dark, site } = ctx;
+    // Bands alternate; in the Bold design the dark bands fall on even positions so they never touch the dark top section.
+    const alt = dark ? index % 2 === 0 : index % 2 === 1;
+    const band = cn(
+        'px-4 py-14 @2xl:py-20',
+        dark ? (alt ? 'bg-[#111214] text-white' : 'bg-white') : site.template === 'classic' ? (alt ? 'bg-white' : '') : alt ? 'bg-slate-50' : '',
+    );
+    const title = (text: string) =>
+        text && (
+            <h2 className={cn('text-3xl font-bold tracking-tight @2xl:text-4xl', heading, site.template === 'classic' && 'text-center')}>{text}</h2>
+        );
+    const cta = {
+        books: [w.books, ctx.links.books],
+        shop: [w.shop, ctx.links.shop],
+        join: [w.join, ctx.links.join],
+        contact: [w.contact, '#contact'],
+    } as const;
+
+    switch (section.type) {
+        case 'hero': {
+            const [label, href] = cta[(d.cta as keyof typeof cta) ?? 'books'] ?? cta.books;
+            if (site.template === 'classic') {
+                return (
+                    <section className="px-4 pt-14 pb-16 text-center @2xl:pt-20">
+                        <Photo ctx={ctx} className="mx-auto w-40 rounded-full border-4 border-white shadow-lg @2xl:w-52" />
+                        <h1 className={cn('mx-auto mt-8 max-w-3xl text-4xl font-bold tracking-tight @2xl:text-6xl', heading)}>{d.headline}</h1>
+                        <p className="mx-auto mt-5 max-w-2xl text-lg text-slate-600">{d.subheadline}</p>
+                        <A
+                            ctx={ctx}
+                            href={href}
+                            className="mt-8 inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-6 py-3 font-semibold text-white"
+                        >
+                            {label} <ArrowRight className="size-4" aria-hidden />
+                        </A>
+                    </section>
+                );
+            }
+            return (
+                <section className={cn('px-4 py-14 @2xl:py-24', dark ? 'bg-[#111214] text-white' : 'bg-[var(--accent-soft)]')}>
+                    <div className="mx-auto grid max-w-5xl items-center gap-10 @2xl:grid-cols-[1.2fr_1fr]">
+                        <div>
+                            <h1 className={cn('font-bold tracking-tight', heading, dark ? 'text-5xl @2xl:text-7xl' : 'text-4xl @2xl:text-6xl')}>
+                                {d.headline}
+                            </h1>
+                            <p className={cn('mt-5 max-w-xl text-lg', dark ? 'text-white/70' : 'text-slate-600')}>{d.subheadline}</p>
+                            <div className="mt-8 flex flex-wrap gap-3">
+                                <A
+                                    ctx={ctx}
+                                    href={href}
+                                    className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-6 py-3 font-semibold text-white"
+                                >
+                                    {label} <ArrowRight className="size-4" aria-hidden />
+                                </A>
+                                <a
+                                    href="#contact"
+                                    className={cn(
+                                        'rounded-full border px-6 py-3 font-semibold',
+                                        dark ? 'border-white/30' : 'border-slate-300 bg-white',
+                                    )}
+                                >
+                                    {w.contact}
+                                </a>
+                            </div>
+                        </div>
+                        <Photo
+                            ctx={ctx}
+                            className={cn(
+                                'w-full max-w-[15rem] justify-self-center @2xl:max-w-sm',
+                                dark ? 'rounded-2xl ring-4 ring-[var(--accent)]' : 'rounded-[2rem] shadow-xl',
+                            )}
+                        />
+                    </div>
+                </section>
+            );
+        }
+        case 'story':
+            return (
+                <section className={band}>
+                    <div className={cn('mx-auto max-w-3xl', site.template === 'classic' && 'text-center')}>
+                        {title(d.title)}
+                        <p className={cn('mt-6 text-lg leading-relaxed whitespace-pre-line', dark && alt ? 'text-white/80' : 'text-slate-700')}>
+                            {d.body}
+                        </p>
+                    </div>
+                </section>
+            );
+        case 'books':
+        case 'clothing': {
+            const books = section.type === 'books';
+            const Icon = books ? BookOpen : Shirt;
+            return (
+                <section className={band}>
+                    <div className="mx-auto grid max-w-5xl items-center gap-8 @2xl:grid-cols-2">
+                        <div
+                            className={cn(
+                                'flex aspect-[4/3] items-center justify-center rounded-3xl bg-[var(--accent-soft)]',
+                                !books && '@2xl:order-2',
+                            )}
+                        >
+                            <Icon className="size-24 text-[var(--accent)]" aria-hidden />
+                        </div>
+                        <div>
+                            {title(d.title)}
+                            <p className={cn('mt-4 text-lg', dark && alt ? 'text-white/70' : 'text-slate-600')}>{d.note}</p>
+                            {books && (
+                                <p className="mt-6">
+                                    <span className={cn('text-4xl font-bold', heading)}>{ctx.prices.books}</span>{' '}
+                                    <span className="text-slate-500">{w.perBook}</span>
+                                    <span className="block text-sm text-slate-500">
+                                        {w.monthly} · {w.shipping.replace(':price', ctx.prices.shippingUs)}
+                                    </span>
+                                </p>
+                            )}
+                            <A
+                                ctx={ctx}
+                                href={books ? ctx.links.books : ctx.links.shop}
+                                className="mt-6 inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-5 py-2.5 font-semibold text-white"
+                            >
+                                {books ? w.books : w.shopNow} <ArrowRight className="size-4" aria-hidden />
+                            </A>
+                        </div>
+                    </div>
+                </section>
+            );
+        }
+        case 'how':
+            return (
+                <section className={band}>
+                    <div className="mx-auto max-w-5xl">
+                        {title(d.title)}
+                        <ol className="mt-8 grid gap-4 @xl:grid-cols-2 @4xl:grid-cols-4">
+                            {w.steps.map(([t, text], i) => (
+                                <li key={t} className={cn('rounded-2xl border p-5', dark && alt ? 'border-white/10 bg-white/5' : 'bg-white')}>
+                                    <span className="flex size-9 items-center justify-center rounded-full bg-[var(--accent)] font-bold text-white">
+                                        {i + 1}
+                                    </span>
+                                    <p className={cn('mt-4 font-semibold', heading)}>{t}</p>
+                                    <p className={cn('mt-1 text-sm', dark && alt ? 'text-white/70' : 'text-slate-600')}>{text}</p>
+                                </li>
+                            ))}
+                        </ol>
+                    </div>
+                </section>
+            );
+        case 'faq':
+            return (
+                <section className={band}>
+                    <div className="mx-auto max-w-3xl">
+                        {title(d.title)}
+                        <div className="mt-8 divide-y rounded-2xl border bg-white text-[#15171C]">
+                            {(d.items ?? []).map((key) =>
+                                ctx.faq[key] ? (
+                                    <details key={key} className="group p-5">
+                                        <summary className="cursor-pointer list-none font-semibold">{ctx.faq[key].q}</summary>
+                                        <p className="mt-2 text-slate-600">
+                                            {ctx.faq[key].a}{' '}
+                                            {key === 'income' && (
+                                                <A
+                                                    ctx={ctx}
+                                                    href={ctx.links.disclosure}
+                                                    className="font-medium text-[var(--accent)] underline underline-offset-4"
+                                                >
+                                                    {w.disclosure}
+                                                </A>
+                                            )}
+                                        </p>
+                                    </details>
+                                ) : null,
+                            )}
+                        </div>
+                    </div>
+                </section>
+            );
+        case 'video':
+            return d.url ? (
+                <section className={band}>
+                    <div className="mx-auto max-w-4xl">
+                        {title(d.title)}
+                        <div className="mt-8 aspect-video overflow-hidden rounded-2xl bg-black">
+                            <iframe
+                                src={d.url}
+                                title={d.title || 'Video'}
+                                className="size-full"
+                                loading="lazy"
+                                allow="accelerometer; encrypted-media; picture-in-picture"
+                                allowFullScreen
+                                referrerPolicy="strict-origin-when-cross-origin"
+                            />
+                        </div>
+                    </div>
+                </section>
+            ) : null;
+        case 'social': {
+            const items = [
+                ['instagram', Instagram, 'Instagram'],
+                ['facebook', Facebook, 'Facebook'],
+                ['tiktok', Music2, 'TikTok'],
+                ['youtube', Youtube, 'YouTube'],
+            ] as const;
+            const links = items.filter(([k]) => d[k]);
+            if (links.length === 0 && !d.whatsapp) {
+                return null;
+            }
+            return (
+                <section className={cn(band, 'py-10 @2xl:py-12')}>
+                    <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-3">
+                        <span className={cn('mr-2 font-semibold', heading)}>{w.follow}</span>
+                        {links.map(([k, Icon, label]) => (
+                            <A
+                                key={k}
+                                ctx={ctx}
+                                href={d[k]}
+                                className="inline-flex items-center gap-2 rounded-full border bg-white px-4 py-2 text-sm font-medium text-[#15171C]"
+                            >
+                                <Icon className="size-4" aria-hidden /> {label}
+                            </A>
+                        ))}
+                        {d.whatsapp && (
+                            <A
+                                ctx={ctx}
+                                href={`https://wa.me/${d.whatsapp}`}
+                                className="inline-flex items-center gap-2 rounded-full border bg-white px-4 py-2 text-sm font-medium text-[#15171C]"
+                            >
+                                <MessageCircle className="size-4" aria-hidden /> WhatsApp
+                            </A>
+                        )}
+                    </div>
+                </section>
+            );
+        }
+        case 'contact':
+            return <Contact ctx={ctx} title={d.title} intro={d.intro} className={band} />;
+        case 'join':
+            return (
+                <section className="bg-[var(--accent)] px-4 py-14 text-center text-white @2xl:py-20">
+                    <h2 className={cn('text-3xl font-bold tracking-tight @2xl:text-4xl', heading)}>{d.title}</h2>
+                    <p className="mx-auto mt-4 max-w-2xl text-white/85">{d.text}</p>
+                    <A
+                        ctx={ctx}
+                        href={ctx.links.join}
+                        className="mt-8 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 font-semibold text-[var(--accent)]"
+                    >
+                        {w.joinNow} <ArrowRight className="size-4" aria-hidden />
+                    </A>
+                </section>
+            );
+        default:
+            return null;
+    }
+}
+
+function Contact({ ctx, title, intro, className }: { ctx: Ctx; title: string; intro: string; className: string }) {
+    const { w, heading } = ctx;
+    const page = usePage<{ flash?: { asked?: boolean } }>().props;
+    const form = useForm({ name: '', email: '', phone: '', message: '', consent_email: true, consent_sms: false, website: '' });
+    const field =
+        'w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-[#15171C] outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/30';
+    const live = ctx.mode === 'live';
+
+    return (
+        <section id="contact" className={className}>
+            <div className="mx-auto max-w-2xl">
+                <h2 className={cn('text-3xl font-bold tracking-tight @2xl:text-4xl', heading, ctx.site.template === 'classic' && 'text-center')}>
+                    {title}
+                </h2>
+                <p className={cn('mt-3 text-slate-600', ctx.site.template === 'classic' && 'text-center')}>{intro}</p>
+                {page.flash?.asked && live ? (
+                    <p role="status" className="mt-8 rounded-2xl bg-[var(--accent-soft)] p-5 font-medium text-[var(--accent)]">
+                        {w.sent}
+                    </p>
+                ) : (
+                    <form
+                        className="mt-8 grid gap-3 rounded-2xl border bg-white p-5 text-[#15171C] @xl:grid-cols-2"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            if (live) {
+                                form.post(ctx.links.ask, { preserveScroll: true, onSuccess: () => form.reset() });
+                            }
+                        }}
+                    >
+                        <label className="grid gap-1 text-sm font-medium">
+                            {w.name}
+                            <input
+                                required
+                                maxLength={80}
+                                className={field}
+                                value={form.data.name}
+                                onChange={(e) => form.setData('name', e.target.value)}
+                            />
+                        </label>
+                        <label className="grid gap-1 text-sm font-medium">
+                            {w.email}
+                            <input
+                                type="email"
+                                maxLength={190}
+                                className={field}
+                                value={form.data.email}
+                                onChange={(e) => form.setData('email', e.target.value)}
+                            />
+                        </label>
+                        <label className="grid gap-1 text-sm font-medium @xl:col-span-2">
+                            {w.phone}
+                            <input
+                                type="tel"
+                                maxLength={25}
+                                className={field}
+                                value={form.data.phone}
+                                onChange={(e) => form.setData('phone', e.target.value)}
+                            />
+                        </label>
+                        <label className="grid gap-1 text-sm font-medium @xl:col-span-2">
+                            {w.message}
+                            <textarea
+                                required
+                                minLength={5}
+                                maxLength={1000}
+                                rows={4}
+                                className={field}
+                                value={form.data.message}
+                                onChange={(e) => form.setData('message', e.target.value)}
+                            />
+                        </label>
+                        <input
+                            type="text"
+                            name="website"
+                            tabIndex={-1}
+                            autoComplete="off"
+                            aria-hidden
+                            className="hidden"
+                            value={form.data.website}
+                            onChange={(e) => form.setData('website', e.target.value)}
+                        />
+                        <label className="flex items-start gap-2 text-xs text-slate-600 @xl:col-span-2">
+                            <input
+                                type="checkbox"
+                                className="mt-0.5"
+                                checked={form.data.consent_email}
+                                onChange={(e) => form.setData('consent_email', e.target.checked)}
+                            />{' '}
+                            {w.consentEmail}
+                        </label>
+                        <label className="flex items-start gap-2 text-xs text-slate-600 @xl:col-span-2">
+                            <input
+                                type="checkbox"
+                                className="mt-0.5"
+                                checked={form.data.consent_sms}
+                                onChange={(e) => form.setData('consent_sms', e.target.checked)}
+                            />{' '}
+                            {w.consentSms}
+                        </label>
+                        {Object.values(form.errors)[0] && <p className="text-sm text-red-700 @xl:col-span-2">{Object.values(form.errors)[0]}</p>}
+                        <div className="flex items-center gap-3 @xl:col-span-2">
+                            <button
+                                type="submit"
+                                disabled={form.processing || !live}
+                                className="rounded-full bg-[var(--accent)] px-6 py-2.5 font-semibold text-white disabled:opacity-60"
+                            >
+                                {w.send}
+                            </button>
+                            {!live && <span className="text-xs text-slate-500">{w.previewForm}</span>}
+                        </div>
+                    </form>
+                )}
+            </div>
+        </section>
+    );
+}

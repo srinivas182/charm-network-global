@@ -138,7 +138,8 @@ describe('alerts', function () {
     it('turns every existing member notice into an alert', function () {
         foreach (glob(app_path('Notifications/*.php')) as $file) {
             $class = 'App\\Notifications\\'.basename($file, '.php');
-            if (in_array(basename($file, '.php'), ['AlertNotification', 'NewDeviceSignIn', 'ResumeJoinLink'], true)) {
+            // ResumeJoinLink and SiteLeadAutoReply go to visitors, not members.
+            if (in_array(basename($file, '.php'), ['AlertNotification', 'NewDeviceSignIn', 'ResumeJoinLink', 'SiteLeadAutoReply'], true)) {
                 continue;
             }
             expect(is_subclass_of($class, AlertNotification::class))->toBeTrue($class);
