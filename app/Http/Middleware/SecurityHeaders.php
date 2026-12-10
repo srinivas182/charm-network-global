@@ -20,6 +20,10 @@ final class SecurityHeaders
 {
     public function handle(Request $request, Closure $next): Response
     {
+        // A fresh nonce per response: Vite adds it to the script tags it writes, so the policy
+        // can refuse every other inline script (the main protection against injected scripts).
+        Vite::useCspNonce();
+
         /** @var Response $response */
         $response = $next($request);
 
@@ -50,7 +54,7 @@ final class SecurityHeaders
             "default-src 'self'",
             // secure.nmi.com: NMI Collect.js secure card fields (card numbers never touch CNG's servers).
             // js.stripe.com: Stripe Elements, used when CNG chooses Stripe for card payments.
-            "script-src 'self' 'unsafe-inline' https://secure.nmi.com https://js.stripe.com{$dev}",
+            "script-src 'self' 'nonce-".Vite::cspNonce()."' https://secure.nmi.com https://js.stripe.com{$dev}",
             'frame-src https://secure.nmi.com https://js.stripe.com https://hooks.stripe.com',
             "style-src 'self' 'unsafe-inline' https://fonts.bunny.net{$dev}",
             "font-src 'self' https://fonts.bunny.net data:",

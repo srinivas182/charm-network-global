@@ -98,6 +98,10 @@ final class IntegrationVault
                 continue; // empty secret box = keep the saved secret
             }
 
+            if (str_ends_with($field->key, '_url') && $value !== '') {
+                OutboundAddress::assertAllowed($provider, $field->key, $value);
+            }
+
             $next[$field->key] = $value;
         }
 

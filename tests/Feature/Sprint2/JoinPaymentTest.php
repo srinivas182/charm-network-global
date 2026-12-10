@@ -19,7 +19,7 @@ beforeEach(function () {
 
 function joinToStepFour(string $plan = 'instalments', string $phone = '+15550401111'): void
 {
-    test()->post('/join', ['name' => 'Ana Buyer', 'email' => 'ana@example.com', 'password' => 'correct horse battery staple', 'password_confirmation' => 'correct horse battery staple']);
+    test()->post('/join', ['name' => 'Ana Buyer', 'email' => 'ana@example.com', 'password' => 'correct horse battery staple 1', 'password_confirmation' => 'correct horse battery staple 1']);
     test()->post('/join/phone/send', ['phone' => $phone]);
     test()->post('/join/phone/verify', ['code' => app(LogSmsVerifier::class)->lastCode($phone)]);
     test()->post('/join/plan', ['annual_plan' => $plan, 'distributor_agreement' => true, 'cancellation_right' => true, 'income_disclosure' => true, 'age_18' => true])->assertRedirect('/join/books');

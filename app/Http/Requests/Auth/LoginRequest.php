@@ -46,9 +46,12 @@ class LoginRequest extends FormRequest
         $this->ensureIsNotRateLimited();
 
         $user = User::query()->where('email', Str::lower($this->string('email')->toString()))->first();
+        // Check a password even when the email is unknown, so response times don't reveal which accounts exist.
+        $passwordOk = Hash::check($this->string('password')->toString(), $user->password ?? self::dummyHash());
 
-        if ($user === null || $user->isDisabled() || ! Hash::check($this->string('password')->toString(), $user->password)) {
+        if ($user === null || $user->isDisabled() || ! $passwordOk) {
             RateLimiter::hit($this->throttleKey());
+            RateLimiter::hit($this->accountKey(), 15 * 60);
 
             throw ValidationException::withMessages([
                 'email' => __('auth.failed'),
@@ -56,6 +59,7 @@ class LoginRequest extends FormRequest
         }
 
         RateLimiter::clear($this->throttleKey());
+        RateLimiter::clear($this->accountKey());
 
         return $user;
     }
@@ -67,13 +71,17 @@ class LoginRequest extends FormRequest
      */
     public function ensureIsNotRateLimited(): void
     {
-        if (! RateLimiter::tooManyAttempts($this->throttleKey(), 5)) {
+        // 5 tries per email and address, and 10 per email from anywhere in 15 minutes.
+        $key = RateLimiter::tooManyAttempts($this->throttleKey(), 5) ? $this->throttleKey()
+            : (RateLimiter::tooManyAttempts($this->accountKey(), 10) ? $this->accountKey() : null);
+
+        if ($key === null) {
             return;
         }
 
         event(new Lockout($this));
 
-        $seconds = RateLimiter::availableIn($this->throttleKey());
+        $seconds = RateLimiter::availableIn($key);
 
         throw ValidationException::withMessages([
             'email' => __('auth.throttle', [
@@ -89,5 +97,18 @@ class LoginRequest extends FormRequest
     public function throttleKey(): string
     {
         return Str::transliterate(Str::lower($this->string('email')).'|'.$this->ip());
+    }
+
+    /** One account, from any address: stops spreading guesses over many IPs. */
+    public function accountKey(): string
+    {
+        return 'login-account|'.hash('sha256', Str::lower($this->string('email')->toString()));
+    }
+
+    private static function dummyHash(): string
+    {
+        static $hash = null;
+
+        return $hash ??= Hash::make('not-a-real-password');
     }
 }
