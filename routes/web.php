@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Members\UsernamePolicy;
+use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\BooksOrdersController;
 use App\Http\Controllers\Admin\ComplianceController;
 use App\Http\Controllers\Admin\CompPlanController;
@@ -11,9 +12,11 @@ use App\Http\Controllers\Admin\MembersController;
 use App\Http\Controllers\Admin\OverridesController;
 use App\Http\Controllers\Admin\OverviewController;
 use App\Http\Controllers\Admin\PayoutsController;
+use App\Http\Controllers\Admin\PrivacyController;
 use App\Http\Controllers\Admin\RefundsController;
 use App\Http\Controllers\Admin\ShopifyOrdersController;
 use App\Http\Controllers\Admin\StaffController;
+use App\Http\Controllers\Admin\TaxController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\Join\JoinController;
 use App\Http\Controllers\LandingController;
@@ -24,17 +27,20 @@ use App\Http\Controllers\Member\ComplianceController as MemberComplianceControll
 use App\Http\Controllers\Member\DashboardController;
 use App\Http\Controllers\Member\PayoutAccountController;
 use App\Http\Controllers\Member\RetailLogController;
+use App\Http\Controllers\Member\SecurityController;
 use App\Http\Controllers\Member\ShopController;
+use App\Http\Controllers\Member\SupportController;
 use App\Http\Controllers\Member\TeamController;
 use App\Http\Controllers\Member\WalletController;
 use App\Http\Controllers\PrintFileController;
-use App\Http\Controllers\ScreenController;
 use App\Http\Controllers\StepUpController;
 use App\Http\Controllers\Webhooks\LuluWebhookController;
+use App\Http\Controllers\Webhooks\MailchimpWebhookController;
 use App\Http\Controllers\Webhooks\NmiWebhookController;
 use App\Http\Controllers\Webhooks\PayoutWebhookController;
 use App\Http\Controllers\Webhooks\ShopifyWebhookController;
 use App\Http\Controllers\Webhooks\StripeWebhookController;
+use App\Http\Controllers\Webhooks\TwilioSmsWebhookController;
 use Illuminate\Support\Facades\Route;
 
 // D0 · Public landing page (sponsor from a remembered link, otherwise root 3333).
@@ -48,6 +54,8 @@ Route::post('webhooks/shopify', ShopifyWebhookController::class)->middleware('th
 Route::post('webhooks/lulu', LuluWebhookController::class)->middleware('throttle:600,1')->name('webhooks.lulu');
 Route::post('webhooks/stripe', StripeWebhookController::class)->middleware('throttle:600,1')->name('webhooks.stripe');
 Route::post('webhooks/nmi', NmiWebhookController::class)->middleware('throttle:600,1')->name('webhooks.nmi');
+Route::post('webhooks/twilio/sms', TwilioSmsWebhookController::class)->middleware('throttle:600,1')->name('webhooks.twilio-sms');
+Route::match(['get', 'post'], 'webhooks/mailchimp/{token}', MailchimpWebhookController::class)->where('token', '[a-f0-9]{40}')->middleware('throttle:600,1')->name('webhooks.mailchimp');
 Route::post('webhooks/payouts/{provider}', PayoutWebhookController::class)->whereIn('provider', ['paymenture', 'payquicker'])->middleware('throttle:600,1')->name('webhooks.payouts');
 
 // The book's PDFs for Lulu, through expiring signed links only.
@@ -68,6 +76,15 @@ Route::middleware(['guest', 'throttle:30,1'])->prefix('join')->name('join')->gro
     Route::get('resume/{token}', [JoinController::class, 'resume'])->name('.resume');
 });
 Route::get('join/done', [JoinController::class, 'done'])->middleware('auth')->name('join.done');
+
+// D13 · Security & privacy, for members and staff alike.
+Route::middleware('auth')->prefix('security')->name('security')->group(function () {
+    Route::get('/', [SecurityController::class, 'show']);
+    Route::post('sessions', [SecurityController::class, 'endSessions'])->name('.sessions');
+    Route::post('consent', [SecurityController::class, 'consent'])->middleware('throttle:20,1')->name('.consent');
+    Route::post('privacy', [SecurityController::class, 'privacy'])->middleware('throttle:10,1')->name('.privacy');
+    Route::get('privacy/{privacyRequest}/download', [SecurityController::class, 'download'])->middleware('throttle:10,1')->name('.download');
+});
 
 // Member (distributor) back office — screens D3 to D14.
 Route::middleware(['auth', 'member'])->group(function () {
@@ -95,6 +112,8 @@ Route::middleware(['auth', 'member'])->group(function () {
     Route::delete('retail-log/{sale}', [RetailLogController::class, 'destroy'])->name('retail-log.destroy');
     Route::post('retail-log/attest', [RetailLogController::class, 'attest'])->name('retail-log.attest');
     Route::get('annual-fee', AnnualFeeController::class)->name('member.annual-fee');
+    Route::get('support', [SupportController::class, 'show'])->name('member.support');
+    Route::post('support', [SupportController::class, 'store'])->middleware('throttle:10,1')->name('member.support.store');
     Route::post('account/confirm-code', StepUpController::class)->middleware('throttle:confirm-code')->name('member.step-up');
 
     Route::get('team', [TeamController::class, 'index'])->name('member.team');
@@ -102,13 +121,10 @@ Route::middleware(['auth', 'member'])->group(function () {
     Route::get('team/{member}/children', [TeamController::class, 'children'])->whereNumber('member')->name('member.team.children');
     Route::get('team/{member}', [TeamController::class, 'show'])->whereNumber('member')->name('member.team.show');
 
-    foreach (ScreenController::MEMBER_SCREENS as $slug => $screen) {
-        Route::get($slug, [ScreenController::class, 'member'])->name('member.'.$screen['route'])->defaults('slug', $slug);
-    }
 });
 
 // Super Admin back office — screens A1 to A16. Every screen checks its own capability.
-Route::middleware(['auth', 'can:access-admin'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'can:access-admin', 'admin.idle'])->prefix('admin')->name('admin.')->group(function () {
     Route::middleware('can:members.view')->group(function () {
         Route::get('members', [MembersController::class, 'index'])->name('members');
         Route::get('genealogy', [GenealogyController::class, 'show'])->name('genealogy');
@@ -184,9 +200,22 @@ Route::middleware(['auth', 'can:access-admin'])->prefix('admin')->name('admin.')
         Route::patch('{user}', [StaffController::class, 'updateStaff'])->name('.update');
     });
 
-    foreach (ScreenController::ADMIN_SCREENS as $slug => $screen) {
-        Route::get($slug, [ScreenController::class, 'admin'])->middleware('can:'.$screen['capability'])->name($screen['route'])->defaults('slug', $slug);
-    }
+    Route::middleware('can:tax.view')->group(function () {
+        Route::get('tax', [TaxController::class, 'index'])->name('tax');
+        Route::put('tax/threshold', [TaxController::class, 'threshold'])->name('tax.threshold');
+        Route::post('tax/1099-export', [TaxController::class, 'export'])->middleware(['can:tax.export', 'throttle:10,1'])->name('tax.export');
+    });
+    Route::middleware('can:privacy.manage')->prefix('privacy')->name('privacy')->group(function () {
+        Route::get('/', [PrivacyController::class, 'index']);
+        Route::post('/', [PrivacyController::class, 'store'])->name('.store');
+        Route::post('{privacyRequest}/complete', [PrivacyController::class, 'complete'])->name('.complete');
+        Route::post('{privacyRequest}/deny', [PrivacyController::class, 'deny'])->name('.deny');
+        Route::post('{privacyRequest}/extend', [PrivacyController::class, 'extend'])->name('.extend');
+    });
+    Route::middleware('can:audit_log.view')->group(function () {
+        Route::get('audit-log', [AuditLogController::class, 'index'])->name('audit-log');
+        Route::get('audit-log/export', [AuditLogController::class, 'export'])->middleware('throttle:10,1')->name('audit-log.export');
+    });
 });
 
 require __DIR__.'/settings.php';

@@ -23,6 +23,7 @@ enum Capability: string
     case ChangeCompPlan = 'comp_plan.change';
     case ReviewKyc = 'kyc.review';
     case ViewTax = 'tax.view';
+    case ExportTax = 'tax.export';
     case ManagePrivacy = 'privacy.manage';
     case ManageStaff = 'staff.manage';
     case ViewIntegrations = 'integrations.view';
@@ -45,6 +46,7 @@ enum Capability: string
             self::ChangeCompPlan => 'Change comp plan settings',
             self::ReviewKyc => 'Approve or reject KYC',
             self::ViewTax => 'View tax reports and 1099s',
+            self::ExportTax => 'Export full tax numbers for the 1099-NEC',
             self::ManagePrivacy => 'Handle privacy requests',
             self::ManageStaff => 'Manage staff and roles',
             self::ViewIntegrations => 'View integrations health',

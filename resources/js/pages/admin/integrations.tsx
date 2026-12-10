@@ -55,7 +55,7 @@ interface ProviderRow {
         sandbox: string;
         live: string;
     };
-    webhooks: { label: string; route: string; note: string; url: string }[];
+    webhooks: { label: string; route: string; note: string; url: string | null }[];
 }
 
 interface EventRow {
@@ -68,7 +68,16 @@ interface EventRow {
     at: string | null;
 }
 
+interface ReadinessCheck {
+    group: string;
+    label: string;
+    ok: boolean;
+    required: boolean;
+    detail: string;
+}
+
 interface Props {
+    readiness: ReadinessCheck[];
     choices: { cardGateway: 'nmi' | 'stripe'; payoutProvider: 'paymenture' | 'payquicker' };
     providers: ProviderRow[];
     shopifyScript: string;
@@ -107,7 +116,7 @@ function statusOf(p: ProviderRow): { label: string; tone: string } {
 }
 
 /** A15 · Integrations: set up each connection with its guide, test it, go live, and watch recent events. */
-export default function Integrations({ choices, providers, shopifyScript, canManage, events, problems }: Props) {
+export default function Integrations({ readiness, choices, providers, shopifyScript, canManage, events, problems }: Props) {
     const { flash } = usePage<SharedData>().props;
     const failures = problems.printProblems + problems.taxFailed + problems.failedJobs + problems.failedEvents;
 
@@ -158,6 +167,8 @@ export default function Integrations({ choices, providers, shopifyScript, canMan
                         );
                     })}
                 </div>
+
+                <ReadinessCard checks={readiness} />
 
                 <ChoicesCard choices={choices} providers={providers} canManage={canManage} />
 
@@ -371,10 +382,12 @@ function ProviderCard({ p, canManage, shopifyScript }: { p: ProviderRow; canMana
                                 <Link2 className="size-4" /> {w.label}
                             </p>
                             <div className="flex gap-2">
-                                <code className="bg-muted min-w-0 flex-1 truncate rounded px-2 py-1.5 text-xs">{w.url}</code>
-                                <Button variant="outline" size="sm" onClick={() => copy(w.url)}>
-                                    <Copy className="size-3.5" /> {copied === w.url ? 'Copied' : 'Copy'}
-                                </Button>
+                                <code className="bg-muted min-w-0 flex-1 truncate rounded px-2 py-1.5 text-xs">{w.url ?? 'Save the keys first'}</code>
+                                {w.url && (
+                                    <Button variant="outline" size="sm" onClick={() => copy(w.url ?? '')}>
+                                        <Copy className="size-3.5" /> {copied === w.url ? 'Copied' : 'Copy'}
+                                    </Button>
+                                )}
                             </div>
                             <p className="text-muted-foreground text-xs">{w.note}</p>
                             {canManage && (
@@ -605,6 +618,63 @@ function ChoicesCard({ choices, providers, canManage }: { choices: Props['choice
                             </Button>
                         </div>
                     </div>
+                </CardContent>
+            )}
+        </Card>
+    );
+}
+
+/** Go-live readiness: the same checks as `php artisan cng:go-live-check`. */
+function ReadinessCard({ checks }: { checks: ReadinessCheck[] }) {
+    const missing = checks.filter((c) => c.required && !c.ok);
+    const [open, setOpen] = useState(false);
+    const groups = [...new Set(checks.map((c) => c.group))];
+
+    return (
+        <Card className={cn(missing.length === 0 ? 'border-emerald-300' : 'border-amber-300')}>
+            <CardHeader className="flex flex-row items-center justify-between gap-4">
+                <div>
+                    <CardTitle className="flex items-center gap-2 text-base">
+                        <Rocket className="size-4" /> Go-live readiness
+                        {missing.length === 0 ? (
+                            <Badge className="bg-emerald-600">Ready</Badge>
+                        ) : (
+                            <Badge variant="outline">{missing.length} to do</Badge>
+                        )}
+                    </CardTitle>
+                    <CardDescription>
+                        Everything that must be true before real members and real money. The same list runs as php artisan cng:go-live-check.
+                    </CardDescription>
+                </div>
+                <Button variant="outline" size="sm" onClick={() => setOpen(!open)}>
+                    {open ? 'Hide' : 'Show'} checks <ChevronDown className={cn('size-4 transition', open && 'rotate-180')} />
+                </Button>
+            </CardHeader>
+            {open && (
+                <CardContent className="grid gap-4 md:grid-cols-3">
+                    {groups.map((g) => (
+                        <div key={g} className="grid content-start gap-1.5">
+                            <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">{g}</p>
+                            {checks
+                                .filter((c) => c.group === g)
+                                .map((c) => (
+                                    <div key={c.label} className="flex gap-2 text-sm">
+                                        {c.ok ? (
+                                            <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />
+                                        ) : (
+                                            <CircleAlert
+                                                className={cn('mt-0.5 size-4 shrink-0', c.required ? 'text-amber-600' : 'text-muted-foreground')}
+                                            />
+                                        )}
+                                        <span>
+                                            {c.label}
+                                            {!c.required && <span className="text-muted-foreground"> (optional)</span>}
+                                            {!c.ok && <span className="text-muted-foreground block text-xs">{c.detail}</span>}
+                                        </span>
+                                    </div>
+                                ))}
+                        </div>
+                    ))}
                 </CardContent>
             )}
         </Card>

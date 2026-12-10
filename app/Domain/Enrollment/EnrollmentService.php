@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Enrollment;
 
+use App\Domain\Marketing\Consents;
 use App\Domain\Members\Member;
 use App\Domain\Members\MemberRegistrar;
 use App\Domain\Members\SponsorResolver;
@@ -73,7 +74,7 @@ final class EnrollmentService
      * @param  array{ip: string|null, user_agent: string|null}  $context
      */
     /** Step 3: annual plan and agreements. Nothing is created until payment in step 4. */
-    public function savePlan(EnrollmentDraft $draft, string $annualPlan, bool $smsConsent): void
+    public function savePlan(EnrollmentDraft $draft, string $annualPlan, bool $smsConsent, bool $marketingSms = false, bool $marketingEmail = false): void
     {
         if ($draft->phone_verified_at === null || $draft->phone_e164 === null) {
             throw ValidationException::withMessages(['phone' => 'Please verify your phone number first.']);
@@ -82,6 +83,8 @@ final class EnrollmentService
         $draft->forceFill([
             'annual_plan' => $annualPlan,
             'sms_consent' => $smsConsent,
+            'marketing_sms' => $marketingSms,
+            'marketing_email' => $marketingEmail,
             'agreements_accepted_at' => now(),
             'step' => EnrollmentDraft::STEP_BOOKS,
         ])->save();
@@ -121,6 +124,7 @@ final class EnrollmentService
         $member = $this->registrar->register($user, $sponsor, $locked->username, (string) $locked->annual_plan);
 
         $this->agreements->recordJoin($user, $locked->sms_consent, $context + ['accepted_at' => $locked->agreements_accepted_at]);
+        app(Consents::class)->recordAtJoin($user, $locked->marketing_sms, $locked->marketing_email, $context);
 
         $locked->forceFill(['step' => EnrollmentDraft::STEP_DONE, 'member_id' => $member->id])->save();
 

@@ -16,6 +16,8 @@ type PlanForm = {
     income_disclosure: boolean;
     age_18: boolean;
     sms_consent: boolean;
+    marketing_sms: boolean;
+    marketing_email: boolean;
 };
 
 const agreements: { key: keyof PlanForm; label: string; required: boolean }[] = [
@@ -24,6 +26,12 @@ const agreements: { key: keyof PlanForm; label: string; required: boolean }[] = 
     { key: 'income_disclosure', label: 'I have read the Income Disclosure Statement.', required: true },
     { key: 'age_18', label: 'I confirm I am 18 or older.', required: true },
     { key: 'sms_consent', label: 'Send me account texts by SMS. Reply STOP to opt out. (Optional)', required: false },
+    {
+        key: 'marketing_sms',
+        label: 'Text me news, offers and team updates. Automated texts; consent is not a condition of purchase; message and data rates may apply. Reply STOP to opt out. (Optional)',
+        required: false,
+    },
+    { key: 'marketing_email', label: 'Email me news, offers and team updates. Unsubscribe any time. (Optional)', required: false },
 ];
 
 /** D1 · Step 3 — annual membership plan and agreements. */
@@ -35,6 +43,8 @@ export default function JoinPlan({ sponsor, prices }: { sponsor: SponsorSummary;
         income_disclosure: false,
         age_18: false,
         sms_consent: false,
+        marketing_sms: false,
+        marketing_email: false,
     });
 
     const instalmentTotal = prices.join_fee_cents + prices.instalment_cents * prices.instalments;

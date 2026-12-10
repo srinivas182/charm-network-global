@@ -24,6 +24,7 @@ rm -rf storage && ln -s "$BASE/shared/storage" storage
 composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader
 npm ci --no-audit --no-fund && npm run build && rm -rf node_modules
 
+"$RELEASE/deploy/backup.sh" "before-$(basename "$RELEASE")"   # quick undo point
 php artisan migrate --force          # only pending migrations, never destructive
 php artisan optimize                 # config, routes, views, events cache
 

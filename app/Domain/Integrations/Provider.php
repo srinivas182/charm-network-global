@@ -19,6 +19,8 @@ enum Provider: string
     case Shopify = 'shopify';
     case Twilio = 'twilio';
     case Email = 'email';
+    case Zendesk = 'zendesk';
+    case Mailchimp = 'mailchimp';
 
     public function label(): string
     {
@@ -32,6 +34,8 @@ enum Provider: string
             self::Shopify => 'Shopify clothing store',
             self::Twilio => 'Twilio SMS codes',
             self::Email => 'Email sending',
+            self::Zendesk => 'Zendesk support',
+            self::Mailchimp => 'Mailchimp email marketing',
         };
     }
 }

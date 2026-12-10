@@ -1,0 +1,141 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Member;
+
+use App\Domain\Marketing\Consent;
+use App\Domain\Marketing\Consents;
+use App\Domain\Privacy\PrivacyRequest;
+use App\Domain\Privacy\PrivacyRequests;
+use App\Domain\Security\DeviceName;
+use App\Domain\Security\SessionTracker;
+use App\Http\Auth\StepUpCode;
+use App\Support\Audit\AuditLog;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+use InvalidArgumentException;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
+
+/**
+ * D13 · Security & privacy: where you are signed in, recent security events, marketing
+ * choices (texts and email), and requests for a copy of your data or its deletion.
+ * Also open to staff (Settings → Security), who have no member record.
+ */
+final class SecurityController
+{
+    use CurrentMember;
+
+    private const EVENTS = [
+        'security.signed_in' => 'Signed in',
+        'security.sessions_ended' => 'Signed out other devices',
+        'security.recovery_code_used' => 'Used a recovery code',
+        'security.admin_idle_signout' => 'Signed out after inactivity',
+        'payouts.account_linked' => 'Changed payout account',
+        'consent.granted' => 'Turned on marketing',
+        'consent.revoked' => 'Turned off marketing',
+        'privacy.requested' => 'Asked for a data request',
+        'privacy.export_downloaded' => 'Downloaded your data',
+    ];
+
+    public function show(Request $request, SessionTracker $sessions, Consents $consents): Response
+    {
+        $user = $this->user($request);
+
+        return Inertia::render('security', [
+            'isMember' => $user->member !== null,
+            'sessions' => $sessions->list($user, $request->session()->getId()),
+            'events' => AuditLog::query()->where('actor_id', $user->id)->whereIn('action', array_keys(self::EVENTS))->latest('id')->limit(15)->get()
+                ->map(fn (AuditLog $e): array => [
+                    'id' => $e->id,
+                    'what' => self::EVENTS[$e->action] ?? $e->action,
+                    'device' => $e->user_agent === null ? null : DeviceName::from($e->user_agent),
+                    'ip' => $e->ip,
+                    'newDevice' => (bool) ($e->meta['new_device'] ?? false),
+                    'at' => $e->created_at->toIso8601String(),
+                ])->all(),
+            'consents' => $consents->summary($user),
+            'wording' => Consents::WORDING,
+            'hasPhone' => $user->phone_e164 !== null,
+            'requests' => PrivacyRequest::query()->where('user_id', $user->id)->latest('id')->limit(10)->get()->map(fn (PrivacyRequest $r): array => [
+                'id' => $r->id,
+                'reference' => $r->reference,
+                'type' => $r->type,
+                'status' => $r->status,
+                'dueOn' => $r->deadline()->toDateString(),
+                'response' => $r->response,
+                'downloadable' => $r->downloadable(),
+                'expiresAt' => $r->file_expires_at?->toIso8601String(),
+                'at' => $r->created_at?->toIso8601String(),
+            ])->all(),
+            'stepUpEndpoint' => $user->member !== null ? '/account/confirm-code' : '/admin/confirm-code',
+        ]);
+    }
+
+    public function endSessions(Request $request, SessionTracker $sessions): RedirectResponse
+    {
+        $data = $request->validate(['session' => ['nullable', 'integer']]);
+        $count = $sessions->revoke($this->user($request), $request->session()->getId(), isset($data['session']) ? (int) $data['session'] : null);
+
+        return back()->with('status', $count === 0 ? 'No other sessions to sign out.' : "Signed out {$count} other session(s).");
+    }
+
+    public function consent(Request $request, Consents $consents): RedirectResponse
+    {
+        $data = $request->validate([
+            'channel' => ['required', Rule::in(Consent::CHANNELS)],
+            'granted' => ['required', 'boolean'],
+        ]);
+        $user = $this->user($request);
+
+        try {
+            $consents->set($user, (string) $data['channel'], (bool) $data['granted'], 'settings', ['ip' => $request->ip(), 'user_agent' => $request->userAgent(), 'actor' => $user]);
+        } catch (InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['channel' => $e->getMessage()]);
+        }
+
+        return back()->with('status', $data['granted'] ? 'Saved. Thank you for staying in touch.' : 'Saved. You will not get these messages any more.');
+    }
+
+    public function privacy(Request $request, PrivacyRequests $requests, StepUpCode $stepUp): RedirectResponse
+    {
+        $data = $request->validate([
+            'type' => ['required', Rule::in([PrivacyRequest::EXPORT, PrivacyRequest::DELETE])],
+            'code' => ['required', 'string', 'max:12'],
+        ]);
+        $user = $this->user($request);
+        $stepUp->verify($user, (string) $data['code']);
+
+        try {
+            $req = $requests->open($user, (string) $data['type'], 'sms_code');
+        } catch (InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['type' => $e->getMessage()]);
+        }
+
+        return back()->with('status', $req->type === PrivacyRequest::EXPORT
+            ? 'Your data is ready to download below.'
+            : "Deletion request {$req->reference} received. We will reply by {$req->deadline()->toFormattedDateString()}.");
+    }
+
+    public function download(Request $request, PrivacyRequest $privacyRequest, PrivacyRequests $requests): HttpResponse
+    {
+        $user = $this->user($request);
+        abort_unless($privacyRequest->user_id === $user->id, 404);
+
+        try {
+            $json = $requests->download($privacyRequest, $user);
+        } catch (InvalidArgumentException $e) {
+            return back()->withErrors(['type' => $e->getMessage()]);
+        }
+
+        return response($json, 200, [
+            'Content-Type' => 'application/json; charset=utf-8',
+            'Content-Disposition' => 'attachment; filename="cng-my-data-'.$privacyRequest->reference.'.json"',
+            'Cache-Control' => 'no-store, private',
+        ]);
+    }
+}

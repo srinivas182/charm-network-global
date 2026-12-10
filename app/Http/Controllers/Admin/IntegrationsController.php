@@ -10,6 +10,8 @@ use App\Domain\Integrations\IntegrationCatalog;
 use App\Domain\Integrations\IntegrationVault;
 use App\Domain\Integrations\Mode;
 use App\Domain\Integrations\Provider;
+use App\Domain\Marketing\MailchimpClient;
+use App\Domain\Operations\GoLiveCheck;
 use App\Domain\Payments\PaymentGateways;
 use App\Domain\Payouts\PayoutProviders;
 use App\Domain\Printing\LuluClient;
@@ -46,7 +48,7 @@ final class IntegrationsController
         $providers = array_map(fn (Provider $p): array => $this->vault->summary($p) + [
             'fieldDefs' => array_map(fn ($f): array => $f->toArray(), IntegrationCatalog::fields($p)),
             'guide' => IntegrationCatalog::guide($p),
-            'webhooks' => array_map(fn (array $w): array => $w + ['url' => route($w['route'], $w['params'] ?? [])], IntegrationCatalog::webhooks($p)),
+            'webhooks' => array_map(fn (array $w): array => $w + ['url' => $this->webhookUrl($w)], IntegrationCatalog::webhooks($p)),
         ], Provider::cases());
 
         $gateways = app(PaymentGateways::class);
@@ -58,6 +60,7 @@ final class IntegrationsController
                 'payoutProvider' => app(PayoutProviders::class)->chosen(),
             ],
             'shopifyScript' => IntegrationCatalog::shopifyScript(),
+            'readiness' => app(GoLiveCheck::class)->run(),
             'canManage' => Gate::allows('integrations.manage'),
             'events' => WebhookEvent::query()->latest('id')->limit(25)->get(['id', 'provider', 'type', 'status', 'attempts', 'last_error', 'created_at'])
                 ->map(fn (WebhookEvent $e): array => [
@@ -207,5 +210,17 @@ final class IntegrationsController
         abort_unless($user instanceof User, 403);
 
         return $user;
+    }
+
+    /** @param array{route: string, params?: array<string, string>} $webhook */
+    private function webhookUrl(array $webhook): ?string
+    {
+        if ($webhook['route'] === 'webhooks.mailchimp') {
+            $token = app(MailchimpClient::class)->webhookToken();
+
+            return $token === null ? null : route('webhooks.mailchimp', ['token' => $token]);
+        }
+
+        return route($webhook['route'], $webhook['params'] ?? []);
     }
 }

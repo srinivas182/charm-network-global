@@ -190,12 +190,14 @@ final class JoinController
             'income_disclosure' => ['accepted'],
             'age_18' => ['accepted'],
             'sms_consent' => ['boolean'],
+            'marketing_sms' => ['boolean'],
+            'marketing_email' => ['boolean'],
         ], [
             'age_18.accepted' => 'You must be 18 or older to join.',
             '*.accepted' => 'Please read and accept this to continue.',
         ]);
 
-        $this->enrollment->savePlan($draft, $data['annual_plan'], (bool) ($data['sms_consent'] ?? false));
+        $this->enrollment->savePlan($draft, $data['annual_plan'], (bool) ($data['sms_consent'] ?? false), (bool) ($data['marketing_sms'] ?? false), (bool) ($data['marketing_email'] ?? false));
 
         return redirect()->route('join.books');
     }

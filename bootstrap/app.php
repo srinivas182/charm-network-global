@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Middleware\AdminIdleTimeout;
 use App\Http\Middleware\EnsureAccountEnabled;
 use App\Http\Middleware\EnsureMember;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\TrackSession;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -21,11 +23,12 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [
             EnsureAccountEnabled::class,
+            TrackSession::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
 
-        $middleware->alias(['member' => EnsureMember::class]);
+        $middleware->alias(['member' => EnsureMember::class, 'admin.idle' => AdminIdleTimeout::class]);
 
         // Signed-in users visiting guest-only pages (login, join) go to their home screen.
         $middleware->redirectUsersTo(fn () => route('dashboard'));
@@ -35,6 +38,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Provider webhooks prove themselves with an HMAC signature instead of a CSRF token.
         $middleware->validateCsrfTokens(except: ['webhooks/*']);
+
+        // Provider webhooks are signed over the exact values sent: never trim or change them.
+        $middleware->trimStrings(except: [fn ($request) => $request->is('webhooks/*')]);
+        $middleware->convertEmptyStringsToNull(except: [fn ($request) => $request->is('webhooks/*')]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         Integration::handles($exceptions);

@@ -81,7 +81,7 @@ final class StaffRole extends Model
             ]],
             'finance' => ['name' => 'Finance', 'capabilities' => [
                 Capability::ViewDashboard, Capability::ViewMembers, Capability::ViewOrders, Capability::RefundOrders,
-                Capability::ViewLedger, Capability::ManagePayouts, Capability::ViewCompPlan, Capability::ViewTax,
+                Capability::ViewLedger, Capability::ManagePayouts, Capability::ViewCompPlan, Capability::ViewTax, Capability::ExportTax,
                 Capability::ViewIntegrations,
             ]],
         ];
