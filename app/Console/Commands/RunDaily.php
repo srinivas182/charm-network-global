@@ -9,6 +9,7 @@ use App\Domain\Commerce\AnnualFees;
 use App\Domain\Commerce\Autoship;
 use App\Domain\Cycles\CycleEngine;
 use App\Domain\Payouts\PayoutService;
+use App\Domain\Recognition\Recognition;
 use App\Domain\Risk\RiskScanner;
 use App\Domain\Settings\PlatformSetting;
 use App\Support\Clock\PlatformClock;
@@ -55,6 +56,12 @@ final class RunDaily extends Command
             $renewals = $autoship->runDue($today);
             $feeRun = $fees->collectDue($today);
             $reminders = $autoship->sendUpcomingReminders($today) + $cycles->sendRestartReminders($today) + app(CycleAlerts::class)->send($today);
+
+            try {
+                app(Recognition::class)->evaluateAll(); // badges from closed cycles
+            } catch (Throwable $e) {
+                report($e);
+            }
 
             try {
                 app(RiskScanner::class)->scanAll(); // fraud checks before payouts are drafted

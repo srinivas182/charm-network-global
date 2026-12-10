@@ -1,3 +1,4 @@
+import BadgeIcon from '@/components/cng/badge-icon';
 import CommissionLineRow from '@/components/cng/commission-line';
 import CyclePlan from '@/components/cng/cycle-plan';
 import DeflationMeterBar from '@/components/cng/deflation-meter';
@@ -22,6 +23,7 @@ interface Props {
     me: MemberStatusInfo;
     checklist: ChecklistStep[];
     followUps: number;
+    celebrations: { memberId: number; name: string; mine: boolean; label: string; icon: string; earnedAt: string }[];
     team: Record<number, Partial<Record<MemberStatus, number>>>;
     money: {
         availableCents: number;
@@ -45,7 +47,7 @@ function Stat({ label, value, hint, tone }: { label: string; value: string; hint
 }
 
 /** D3 · Dashboard (active) and D4 · Dashboard (dormant). */
-export default function Dashboard({ me, checklist, followUps, team, money }: Props) {
+export default function Dashboard({ me, checklist, followUps, celebrations, team, money }: Props) {
     const { auth } = usePage<SharedData>().props;
     const [copied, setCopied] = useState(false);
     const cycle = me.cycle;
@@ -116,6 +118,29 @@ export default function Dashboard({ me, checklist, followUps, team, money }: Pro
                             </div>
                             <Button asChild variant="outline" className="min-h-11">
                                 <Link href="/team/follow-ups">{__('See who')}</Link>
+                            </Button>
+                        </CardHeader>
+                    </Card>
+                )}
+
+                {celebrations.length > 0 && (
+                    <Card>
+                        <CardHeader className="gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <div className="grid gap-3">
+                                <CardTitle className="text-base">{__('Celebrations in your team')}</CardTitle>
+                                <ul className="flex flex-wrap gap-x-6 gap-y-2">
+                                    {celebrations.map((c, i) => (
+                                        <li key={i} className="flex items-center gap-2 text-sm">
+                                            <BadgeIcon icon={c.icon} className="size-8 ring-2" />
+                                            <span>
+                                                <span className="font-medium">{c.mine ? __('You') : c.name}</span> · {c.label}
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                            <Button asChild variant="outline" className="min-h-11">
+                                <Link href="/celebrations">{__('See all')}</Link>
                             </Button>
                         </CardHeader>
                     </Card>

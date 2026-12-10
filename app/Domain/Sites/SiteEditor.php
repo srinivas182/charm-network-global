@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Sites;
 
 use App\Domain\Members\Member;
+use App\Jobs\EvaluateBadges;
 use Illuminate\Http\UploadedFile;
 
 /** What a member does in the builder: start from a design, save drafts, add a photo, publish. */
@@ -70,6 +71,7 @@ final class SiteEditor
         }
 
         $site->forceFill(['live' => $site->draft, 'live_photo' => $site->draft_photo, 'status' => MemberSite::PUBLISHED, 'published_at' => now(), 'submitted_at' => null])->save();
+        EvaluateBadges::dispatch($site->member_id)->afterCommit();
 
         return 'published';
     }

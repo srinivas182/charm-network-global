@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Sites;
 
+use App\Jobs\EvaluateBadges;
 use App\Models\User;
 use App\Notifications\SiteReviewed;
 use App\Support\Audit\AuditLogger;
@@ -24,6 +25,7 @@ final class SiteReviews
             'published_at' => now(), 'reviewed_by' => $actor->id, 'reviewed_at' => now(), 'review_note' => $reason, 'submitted_at' => null])->save();
         $this->audit->record('site.approved', $site, $reason, ['member_id' => $site->member_id, 'flags' => count($site->flags ?? [])], $actor);
         $site->member->user->notify(new SiteReviewed(true, $reason));
+        EvaluateBadges::dispatch($site->member_id)->afterCommit();
     }
 
     public function requestChanges(MemberSite $site, string $reason, User $actor): void

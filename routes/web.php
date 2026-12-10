@@ -17,6 +17,7 @@ use App\Http\Controllers\Admin\OverviewController;
 use App\Http\Controllers\Admin\PayoutsController;
 use App\Http\Controllers\Admin\PlanSimulatorController;
 use App\Http\Controllers\Admin\PrivacyController;
+use App\Http\Controllers\Admin\RecognitionController;
 use App\Http\Controllers\Admin\RefundsController;
 use App\Http\Controllers\Admin\RiskController;
 use App\Http\Controllers\Admin\ShopifyOrdersController;
@@ -33,6 +34,7 @@ use App\Http\Controllers\Member\AcademyController as MemberAcademyController;
 use App\Http\Controllers\Member\AlertsController;
 use App\Http\Controllers\Member\AnnualFeeController;
 use App\Http\Controllers\Member\BooksController;
+use App\Http\Controllers\Member\CelebrationsController;
 use App\Http\Controllers\Member\CommissionsController;
 use App\Http\Controllers\Member\ComplianceController as MemberComplianceController;
 use App\Http\Controllers\Member\DashboardController;
@@ -172,6 +174,10 @@ Route::middleware(['auth', 'member'])->group(function () {
     Route::get('notifications', [AlertsController::class, 'index'])->name('member.notifications');
     Route::post('alerts/preference', [AlertsController::class, 'preference'])->middleware('throttle:60,1')->name('member.alerts.preference');
     Route::post('alerts/texts', [AlertsController::class, 'texts'])->middleware('throttle:10,1')->name('member.alerts.texts');
+    Route::get('team/health', [CelebrationsController::class, 'health'])->name('member.team-health');
+    Route::get('celebrations', [CelebrationsController::class, 'index'])->name('member.celebrations');
+    Route::put('celebrations/wall', [CelebrationsController::class, 'wallChoice'])->name('member.celebrations.wall');
+    Route::post('celebrations/{member}/congrats', [CelebrationsController::class, 'congrats'])->whereNumber('member')->middleware('throttle:30,1')->name('member.celebrations.congrats');
     Route::get('team/follow-ups', [TeamFollowUpController::class, 'index'])->name('member.follow-ups');
     Route::post('team/{member}/note', [TeamFollowUpController::class, 'note'])->whereNumber('member')->middleware('throttle:30,1')->name('member.team.note');
     Route::post('push/subscriptions', [PushSubscriptionController::class, 'store'])->middleware('throttle:20,1')->name('member.push.store');
@@ -292,6 +298,12 @@ Route::middleware(['auth', 'can:access-admin', 'admin.idle'])->prefix('admin')->
         Route::post('{privacyRequest}/deny', [PrivacyController::class, 'deny'])->name('.deny');
         Route::post('{privacyRequest}/extend', [PrivacyController::class, 'extend'])->name('.extend');
     });
+    // A21 · Recognition (Sprint 18).
+    Route::middleware('can:recognition.manage')->group(function () {
+        Route::get('recognition', [RecognitionController::class, 'index'])->name('recognition');
+        Route::put('recognition', [RecognitionController::class, 'settings'])->name('recognition.settings');
+    });
+
     // A20 · Academy (Sprint 17).
     Route::middleware('can:academy.manage')->prefix('academy')->name('academy')->group(function () {
         Route::get('/', [AdminAcademyController::class, 'index']);
