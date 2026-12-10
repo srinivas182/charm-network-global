@@ -13,6 +13,7 @@
     "require": {
         "php": "^8.3",
         "inertiajs/inertia-laravel": "^2.0",
+        "laravel-notification-channels/webpush": "^13.0",
         "laravel/framework": "^12.0",
         "laravel/horizon": "^5.52",
         "laravel/pennant": "^1.28",
@@ -95,7 +96,7 @@
         "sort-packages": true,
         "allow-plugins": {
             "pestphp/pest-plugin": true,
-            "php-http/discovery": true
+            "php-http/discovery": false
         }
     },
     "minimum-stability": "dev",

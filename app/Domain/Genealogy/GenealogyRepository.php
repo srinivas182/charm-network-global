@@ -169,6 +169,16 @@ final class GenealogyRepository
     }
 
     /**
+     * The downline down to $maxDepth as a query (with `depth`), for lists that filter further.
+     *
+     * @return Builder<Member>
+     */
+    public function downline(int $memberId, int $maxDepth = 5): Builder
+    {
+        return $this->downlineQuery($memberId, null, 1, $maxDepth);
+    }
+
+    /**
      * @return Builder<Member>
      */
     private function downlineQuery(int $memberId, ?string $search, int $minDepth, int $maxDepth): Builder
