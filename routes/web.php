@@ -2,6 +2,7 @@
 
 use App\Domain\Members\UsernamePolicy;
 use App\Http\Controllers\Admin\AcademyController as AdminAcademyController;
+use App\Http\Controllers\Admin\ApiController as AdminApiController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\BooksOrdersController;
 use App\Http\Controllers\Admin\CommsController;
@@ -27,6 +28,7 @@ use App\Http\Controllers\Admin\SiteReviewController;
 use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Admin\TaxController;
 use App\Http\Controllers\CertificateController;
+use App\Http\Controllers\DevelopersController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\IncomeDisclosurePageController;
 use App\Http\Controllers\Join\JoinController;
@@ -75,6 +77,7 @@ Route::get('health', HealthController::class)->name('health');
 
 // Income Disclosure Statement (public): the current one, earlier versions, and a PDF.
 Route::get('income-disclosure', [IncomeDisclosurePageController::class, 'show'])->name('income-disclosure');
+Route::get('developers', DevelopersController::class)->name('developers');
 Route::get('income-disclosure/{version}', [IncomeDisclosurePageController::class, 'show'])->where('version', 'IDS-[A-Za-z0-9-]+')->name('income-disclosure.version');
 Route::get('income-disclosure/{version}/pdf', [IncomeDisclosurePageController::class, 'pdf'])->where('version', 'IDS-[A-Za-z0-9-]+')->middleware('throttle:30,1')->name('income-disclosure.pdf');
 
@@ -330,6 +333,19 @@ Route::middleware(['auth', 'can:access-admin', 'admin.idle'])->prefix('admin')->
         Route::post('broadcasts/{broadcast}/decide', [CommsController::class, 'decideBroadcast'])->name('.broadcasts.decide');
         Route::post('events/{event}/decide', [CommsController::class, 'decideEvent'])->name('.events.decide');
         Route::put('settings', [CommsController::class, 'settings'])->name('.settings');
+    });
+
+    // A24 · API & webhooks (Sprint 21).
+    Route::middleware('can:api.manage')->prefix('api')->name('api')->group(function () {
+        Route::get('/', [AdminApiController::class, 'index']);
+        Route::post('keys', [AdminApiController::class, 'createKey'])->middleware('throttle:10,1')->name('.keys.store');
+        Route::post('keys/{key}/revoke', [AdminApiController::class, 'revokeKey'])->name('.keys.revoke');
+        Route::post('endpoints', [AdminApiController::class, 'storeEndpoint'])->middleware('throttle:10,1')->name('.endpoints.store');
+        Route::put('endpoints/{endpoint}', [AdminApiController::class, 'updateEndpoint'])->name('.endpoints.update');
+        Route::post('endpoints/{endpoint}/rotate', [AdminApiController::class, 'rotate'])->name('.endpoints.rotate');
+        Route::post('endpoints/{endpoint}/test', [AdminApiController::class, 'test'])->middleware('throttle:10,1')->name('.endpoints.test');
+        Route::delete('endpoints/{endpoint}', [AdminApiController::class, 'destroyEndpoint'])->name('.endpoints.destroy');
+        Route::post('deliveries/{delivery}/resend', [AdminApiController::class, 'resend'])->middleware('throttle:30,1')->name('.deliveries.resend');
     });
 
     // A23 · Help center (Sprint 20).

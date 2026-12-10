@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Domain\Cycles;
 
+use App\Domain\Api\ApiResources;
 use App\Domain\Commerce\Order;
 use App\Domain\Commerce\Subscription;
 use App\Domain\Compliance\Overrides;
 use App\Domain\CompPlan\CompPlanRepository;
 use App\Domain\Members\Member;
 use App\Domain\Shopify\ShopifyOrder;
+use App\Domain\Webhooks\WebhookEvent;
+use App\Domain\Webhooks\Webhooks;
 use App\Notifications\RestartReminder;
 use App\Support\Audit\AuditLogger;
 use App\Support\Clock\PlatformClock;
@@ -37,6 +40,7 @@ final class CycleEngine
         private readonly PlatformClock $clock,
         private readonly CompPlanRepository $plans,
         private readonly AuditLogger $audit,
+        private readonly Webhooks $webhooks,
     ) {}
 
     /** Records a paid Books order: activates, restarts or simply marks this cycle as covered. */
@@ -58,6 +62,7 @@ final class CycleEngine
 
             if (in_array($member->status, [Member::STATUS_PENDING, Member::STATUS_DORMANT], true) || $open === null) {
                 $restart = $member->status === Member::STATUS_DORMANT;
+                $first = $member->status === Member::STATUS_PENDING;
                 $cycle = $this->startCycle($member, $paidOn, $order);
 
                 $member->forceFill([
@@ -70,6 +75,9 @@ final class CycleEngine
 
                 if ($restart) {
                     $this->audit->record('member.restarted', $member, 'Books purchase within the restart window', ['order' => $order->reference]);
+                    $this->webhooks->emit(WebhookEvent::MemberRestarted, ['order_reference' => $order->reference, 'cycle' => ApiResources::cycle($cycle)], $member);
+                } elseif ($first) {
+                    $this->webhooks->emit(WebhookEvent::MemberActivated, ['order_reference' => $order->reference, 'cycle' => ApiResources::cycle($cycle)], $member);
                 }
 
                 $this->alignAutoship($member, $cycle);
@@ -230,6 +238,7 @@ final class CycleEngine
             'cycle_ended' => $cycle->ends_on->toDateString(),
             'restart_deadline' => $member->restart_deadline?->toDateString(),
         ]);
+        $this->webhooks->emit(WebhookEvent::MemberDormant, ['cycle_ended_on' => $cycle->ends_on->toDateString(), 'restart_deadline' => $member->restart_deadline?->toDateString()], $member);
         $counts['dormant']++;
     }
 
