@@ -32,6 +32,7 @@ enum Capability: string
     case ReviewRisk = 'risk.review';
     case ManageDisclosure = 'income_disclosure.manage';
     case ReviewSites = 'sites.review';
+    case ManageAcademy = 'academy.manage';
 
     public function label(): string
     {
@@ -58,6 +59,7 @@ enum Capability: string
             self::ReviewRisk => 'Review fraud and abuse cases and payout holds',
             self::ManageDisclosure => 'Build and publish the Income Disclosure Statement',
             self::ReviewSites => 'Review and unpublish member websites',
+            self::ManageAcademy => 'Write and publish Academy courses',
         };
     }
 

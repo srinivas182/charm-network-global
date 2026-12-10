@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Members\UsernamePolicy;
+use App\Http\Controllers\Admin\AcademyController as AdminAcademyController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\BooksOrdersController;
 use App\Http\Controllers\Admin\ComplianceController;
@@ -22,11 +23,13 @@ use App\Http\Controllers\Admin\ShopifyOrdersController;
 use App\Http\Controllers\Admin\SiteReviewController;
 use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Admin\TaxController;
+use App\Http\Controllers\CertificateController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\IncomeDisclosurePageController;
 use App\Http\Controllers\Join\JoinController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\Member\AcademyController as MemberAcademyController;
 use App\Http\Controllers\Member\AlertsController;
 use App\Http\Controllers\Member\AnnualFeeController;
 use App\Http\Controllers\Member\BooksController;
@@ -67,6 +70,9 @@ Route::get('health', HealthController::class)->name('health');
 Route::get('income-disclosure', [IncomeDisclosurePageController::class, 'show'])->name('income-disclosure');
 Route::get('income-disclosure/{version}', [IncomeDisclosurePageController::class, 'show'])->where('version', 'IDS-[A-Za-z0-9-]+')->name('income-disclosure.version');
 Route::get('income-disclosure/{version}/pdf', [IncomeDisclosurePageController::class, 'pdf'])->where('version', 'IDS-[A-Za-z0-9-]+')->middleware('throttle:30,1')->name('income-disclosure.pdf');
+
+// Academy certificate check (public).
+Route::get('certificates/{code}', CertificateController::class)->where('code', '[A-Za-z0-9]{10}')->middleware('throttle:60,1')->name('certificate');
 
 // Member websites: photos and the "Ask me a question" form (Sprint 16).
 Route::get('site-photo/{member}/{file}', [SiteController::class, 'photo'])->whereNumber('member')->where('file', '[A-Za-z0-9]{24}\.jpg')->name('site.photo');
@@ -144,6 +150,15 @@ Route::middleware(['auth', 'member'])->group(function () {
     Route::post('account/confirm-code', StepUpController::class)->middleware('throttle:confirm-code')->name('member.step-up');
 
     Route::get('share', ShareController::class)->name('member.share');
+    Route::prefix('academy')->name('member.academy')->group(function () {
+        Route::get('/', [MemberAcademyController::class, 'index']);
+        Route::get('{slug}', [MemberAcademyController::class, 'course'])->where('slug', '[a-z0-9-]+')->name('.course');
+        Route::get('{slug}/certificate', [MemberAcademyController::class, 'certificate'])->where('slug', '[a-z0-9-]+')->middleware('throttle:20,1')->name('.certificate');
+        Route::get('{slug}/lessons/{lesson}', [MemberAcademyController::class, 'lesson'])->where('slug', '[a-z0-9-]+')->whereNumber('lesson')->name('.lesson');
+        Route::post('{slug}/lessons/{lesson}/complete', [MemberAcademyController::class, 'complete'])->where('slug', '[a-z0-9-]+')->whereNumber('lesson')->middleware('throttle:60,1')->name('.complete');
+        Route::post('{slug}/lessons/{lesson}/answer', [MemberAcademyController::class, 'answer'])->where('slug', '[a-z0-9-]+')->whereNumber('lesson')->middleware('throttle:30,1')->name('.answer');
+        Route::post('team/{member}/nudge', [MemberAcademyController::class, 'nudge'])->whereNumber('member')->middleware('throttle:30,1')->name('.nudge');
+    });
     Route::prefix('website')->name('member.website')->group(function () {
         Route::get('/', [WebsiteController::class, 'show']);
         Route::get('preview', [WebsiteController::class, 'preview'])->name('.preview');
@@ -277,6 +292,20 @@ Route::middleware(['auth', 'can:access-admin', 'admin.idle'])->prefix('admin')->
         Route::post('{privacyRequest}/deny', [PrivacyController::class, 'deny'])->name('.deny');
         Route::post('{privacyRequest}/extend', [PrivacyController::class, 'extend'])->name('.extend');
     });
+    // A20 · Academy (Sprint 17).
+    Route::middleware('can:academy.manage')->prefix('academy')->name('academy')->group(function () {
+        Route::get('/', [AdminAcademyController::class, 'index']);
+        Route::post('/', [AdminAcademyController::class, 'store'])->middleware('throttle:20,1')->name('.store');
+        Route::put('settings', [AdminAcademyController::class, 'settings'])->name('.settings');
+        Route::get('{course}', [AdminAcademyController::class, 'show'])->whereNumber('course')->name('.show');
+        Route::put('{course}', [AdminAcademyController::class, 'update'])->whereNumber('course')->name('.update');
+        Route::post('{course}/publish', [AdminAcademyController::class, 'publish'])->whereNumber('course')->name('.publish');
+        Route::post('{course}/lessons', [AdminAcademyController::class, 'saveLesson'])->whereNumber('course')->name('.lessons.store');
+        Route::put('{course}/lessons/{lesson}', [AdminAcademyController::class, 'saveLesson'])->whereNumber('course')->name('.lessons.update');
+        Route::delete('{course}/lessons/{lesson}', [AdminAcademyController::class, 'deleteLesson'])->whereNumber('course')->name('.lessons.destroy');
+        Route::post('{course}/lessons/{lesson}/move', [AdminAcademyController::class, 'moveLesson'])->whereNumber('course')->name('.lessons.move');
+    });
+
     // A19 · Member websites (Sprint 16).
     Route::middleware('can:sites.review')->prefix('sites')->name('sites')->group(function () {
         Route::get('/', [SiteReviewController::class, 'index']);

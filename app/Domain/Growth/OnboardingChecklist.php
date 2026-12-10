@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Growth;
 
+use App\Domain\Academy\Academy;
 use App\Domain\Commerce\Subscription;
 use App\Domain\Compliance\KycCheck;
 use App\Domain\Compliance\TaxForm;
@@ -26,10 +27,12 @@ final class OnboardingChecklist
         $kycRequired = $this->plans->current()->rule('kyc_required_for_payout') === true;
         $shared = DB::table('link_visits')->where('member_id', $member->id)->exists() || DB::table('members')->where('sponsor_id', $member->id)->exists();
 
+        $academy = app(Academy::class);
         $steps = [
             ['key' => 'phone', 'label' => __('Verify your mobile'), 'hint' => __('Sign-in codes and important alerts go here.'), 'done' => $member->user->phone_verified_at !== null, 'waiting' => false, 'href' => '/settings/profile'],
             ['key' => 'books', 'label' => __('Get your first Books Package'), 'hint' => __('This makes you active and starts your 30-day cycle.'), 'done' => $member->activated_at !== null, 'waiting' => false, 'href' => '/books'],
             ['key' => 'autoship', 'label' => __('Turn on Books auto-ship'), 'hint' => __('Stay active every cycle without thinking about it, and unlock clothing earnings.'), 'done' => $member->subscription !== null && $member->subscription->status !== Subscription::CANCELLED, 'waiting' => false, 'href' => '/books'],
+            ['key' => 'academy', 'label' => __('Take the “First 7 days” course'), 'hint' => __('Short lessons on the products, how you earn and sharing honestly.'), 'done' => $academy->completedPath($member, 'start'), 'waiting' => false, 'href' => '/academy'],
             ['key' => 'share', 'label' => __('Share your personal link'), 'hint' => __('Send it to the first three people you think of.'), 'done' => $shared, 'waiting' => false, 'href' => '/share'],
             ['key' => 'tax', 'label' => __('Submit your tax form'), 'hint' => __('A W-9 (US) or W-8BEN is needed before any payout.'), 'done' => $form?->status === TaxForm::APPROVED, 'waiting' => $form?->status === TaxForm::SUBMITTED, 'href' => '/kyc-tax'],
         ];
