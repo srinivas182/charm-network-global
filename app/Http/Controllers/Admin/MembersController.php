@@ -41,7 +41,8 @@ final class MembersController
                     if (ctype_digit($term)) {
                         $q->orWhere('id', (int) $term);
                     }
-                    $q->orWhere('username', 'like', strtolower($like))
+                    $q->orWhere('legacy_ref', $term) // the member's number in CNG's earlier system
+                        ->orWhere('username', 'like', strtolower($like))
                         ->orWhereHas('user', function ($u) use ($like, $phone): void {
                             $u->where('name', 'like', $like)->orWhere('email', 'like', $like);
                             if ($phone !== null) {

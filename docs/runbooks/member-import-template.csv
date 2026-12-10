@@ -1,0 +1,3 @@
+legacy_id,sponsor_legacy_id,name,email,mobile,username,joined_on,status
+1001,,Jane Example,jane@example.com,+1 555 010 1001,jane,2023-01-15,active
+1002,1001,Sam Example,sam@example.com,+1 555 010 1002,,2023-06-01,active
