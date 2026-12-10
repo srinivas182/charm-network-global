@@ -121,7 +121,7 @@ final class PayoutsController
         abort_unless($payout->status === Payout::SENT && $payout->failure !== null, 404);
         $stepUp->verify($user, (string) $data['code']);
 
-        $payouts->settle($payout, new PayoutResult((string) $data['outcome'], $payout->provider_ref, 'Checked by finance: '.$data['reason']));
+        $payouts->settle($payout, new PayoutResult($data['outcome'] === 'paid' ? 'paid' : 'failed', $payout->provider_ref, 'Checked by finance: '.$data['reason']));
         $audit->record('payouts.resolved', $payout->member, (string) $data['reason'], ['payout' => $payout->id, 'outcome' => $data['outcome']], $user);
 
         return back()->with('status', $data['outcome'] === 'paid' ? 'Recorded as paid.' : 'Recorded as not paid: the money is back in the member\'s wallet.');
