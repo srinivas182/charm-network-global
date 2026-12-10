@@ -109,6 +109,10 @@ final class PayoutService
             $account = PayoutAccount::create(['member_id' => $member->id, 'provider' => $provider, 'account_ref' => trim($accountRef), 'confirmed_at' => now()]);
             $this->audit->record('payouts.account_linked', $member, null, ['provider' => $provider, 'account' => $account->masked()], $actor);
 
+            if ($provider === 'payquicker') {
+                PayQuicker\EnsurePayQuickerPayee::dispatch($account->id)->afterCommit();
+            }
+
             return $account;
         });
     }
@@ -248,7 +252,7 @@ final class PayoutService
                 return;
             }
 
-            $payout->forceFill(['status' => $result->status, 'provider_ref' => $result->reference ?? $payout->provider_ref, 'failure' => $result->status === 'failed' ? mb_substr($result->message, 0, 500) : null])->save();
+            $payout->forceFill(['status' => $result->status, 'provider_ref' => $result->reference ?? $payout->provider_ref, 'failure' => $result->status === 'failed' || str_starts_with($result->message, 'Check ') ? mb_substr($result->message, 0, 500) : null])->save();
 
             if ($result->status === 'failed') {
                 $now = CarbonImmutable::now();

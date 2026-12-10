@@ -8,10 +8,10 @@ use App\Domain\Compliance\TaxForm;
 use App\Domain\Integrations\IntegrationVault;
 use App\Domain\Integrations\Provider;
 use App\Domain\Members\Member;
+use App\Domain\Payouts\PaymentureProvider;
 use App\Domain\Payouts\Payout;
 use App\Domain\Payouts\PayoutBatch;
 use App\Domain\Payouts\PayoutService;
-use App\Domain\Payouts\PayQuickerProvider;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -112,13 +112,14 @@ it('lets a member link their payout account only with an SMS code, and shows the
         ->where('frozen', false));
 });
 
-it('never reports a Paymenture or PayQuicker payout as sent before their API is connected', function () {
+it('never reports a Paymenture payout as sent before its API is connected', function () {
     Http::fake();
-    $this->actingAs(owner())->put('/admin/integrations/payquicker/sandbox', ['values' => [
-        'api_base_url' => 'https://sandbox.payquicker.example', 'client_id' => 'id', 'client_secret' => 'my-secret-value-1', 'program_id' => 'p', 'webhook_secret' => 'w', 'portal_url' => 'https://members.example',
+    $this->actingAs(owner())->put('/admin/integrations/paymenture/sandbox', ['values' => [
+        'api_base_url' => 'https://sandbox.paymenture.example', 'client_id' => 'id', 'client_secret' => 'my-secret-value-1', 'program_id' => 'p', 'webhook_secret' => 'w', 'portal_url' => 'https://members.example',
     ]])->assertSessionHasNoErrors();
 
-    $result = app(PayQuickerProvider::class)->test(app(IntegrationVault::class)->config(Provider::PayQuicker));
-    expect($result->passed)->toBeFalse()->and($result->message)->toContain('API');
+    $provider = app(PaymentureProvider::class);
+    $result = $provider->test(app(IntegrationVault::class)->config(Provider::Paymenture));
+    expect($result->passed)->toBeFalse()->and($result->message)->toContain('API')->and($provider->isReady())->toBeFalse();
     Http::assertNothingSent();
 });

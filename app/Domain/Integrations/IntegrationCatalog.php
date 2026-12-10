@@ -30,7 +30,14 @@ final class IntegrationCatalog
                 new Field('webhook_secret', 'Webhook signing secret', 'Developers → Webhooks → your CNG endpoint → "Signing secret" (whsec_…). Needed for refunds and disputes made in Stripe.', secret: true, required: false, placeholder: 'whsec_…'),
             ],
             Provider::Paymenture => self::payoutFields('Paymenture'),
-            Provider::PayQuicker => self::payoutFields('PayQuicker'),
+            Provider::PayQuicker => [
+                new Field('api_base_url', 'API address', 'Sandbox: https://api.sandbox.payquicker.io/api/v2 (or the sbx1–sbx9 address PayQuicker gives you). Live: https://api.payquicker.io/api/v2.', default: 'https://api.sandbox.payquicker.io/api/v2'),
+                new Field('client_id', 'Client ID', 'From PayQuicker with your API v2 credentials (OAuth client ID).'),
+                new Field('client_secret', 'Client secret', 'Shown with the client ID. Copy it straight into this box.', secret: true),
+                new Field('funding_account_token', 'Funding account token', 'The CNG account payouts are sent from: starts with acct- (ask your PayQuicker representative, or see Accounts in the PayQuicker portal).', placeholder: 'acct-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx'),
+                new Field('api_version', 'API version', 'The date-based version PayQuicker asks every call to send. Leave as is unless PayQuicker tells you otherwise.', default: '2026.02.01'),
+                new Field('portal_url', 'Member portal address', 'Where members sign in to PayQuicker to see and withdraw their money. Shown as a button in the wallet.', required: false, placeholder: 'https://…'),
+            ],
             Provider::Email => [
                 new Field('service', 'Email provider', 'Choose your provider. The guide on the right shows the server and login to use for each.', default: 'postmark', options: ['postmark' => 'Postmark', 'sendgrid' => 'SendGrid', 'ses' => 'Amazon SES', 'mailgun' => 'Mailgun', 'smtp' => 'Other (SMTP login from your provider)']),
                 new Field('host', 'SMTP server', 'Postmark: smtp.postmarkapp.com · SendGrid: smtp.sendgrid.net · Amazon SES: email-smtp.<region>.amazonaws.com · Mailgun: smtp.mailgun.org (EU: smtp.eu.mailgun.org).', placeholder: 'smtp.postmarkapp.com'),
@@ -131,7 +138,19 @@ final class IntegrationCatalog
                 'live' => 'Stripe live keys (pk_live_ / sk_live_). Real cards are charged.',
             ],
             Provider::Paymenture => self::payoutGuide('Paymenture'),
-            Provider::PayQuicker => self::payoutGuide('PayQuicker'),
+            Provider::PayQuicker => [
+                'intro' => 'PayQuicker pays members their released commissions. Each member is set up as a PayQuicker payee the first time they are paid (or when they link their account in the wallet), and each approved payout is sent from CNG\'s funding account. Payment statuses are checked every hour.',
+                'steps' => [
+                    ['title' => 'Ask for API v2 sandbox credentials', 'body' => ['Ask your PayQuicker representative for API v2 sandbox credentials (client ID and secret) and the sandbox address.', 'Ask which details their program requires for a new payee (for example date of birth or address), so MCS can confirm the platform sends them.']],
+                    ['title' => 'Copy the credentials and funding account', 'body' => ['Enter the API address, client ID and secret.', 'Enter the funding account token (starts with acct-): the account CNG funds and pays members from.']],
+                    ['title' => 'Member portal', 'body' => ['Enter the member portal address: members see a button to it in their wallet.']],
+                    ['title' => 'Fund the account before each batch', 'body' => ['Escrow & payouts shows the total of each batch. Transfer that amount to the funding account, then approve the batch with the funding reference and an SMS code.']],
+                    ['title' => 'Test, then go live', 'body' => ['Select Save, then Test connection: it signs in and finds the funding account.', 'Send one small sandbox batch to a test member and check it in the PayQuicker portal.', 'Repeat on the Live tab with the live address and credentials, then Go live.']],
+                ],
+                'links' => [['label' => 'PayQuicker API v2 documentation', 'url' => 'https://docs.payquicker.io']],
+                'sandbox' => 'PayQuicker sandbox: no real money moves.',
+                'live' => 'PayQuicker live: members are paid real money.',
+            ],
             Provider::Email => [
                 'intro' => 'Every email the platform sends (sign-in alerts, receipts, auto-ship reminders, payout notices) goes through this provider. Until it is set up here, the server\'s own mail settings are used, so password resets always work.',
                 'steps' => [
@@ -251,7 +270,6 @@ final class IntegrationCatalog
             Provider::Stripe => [['label' => 'Stripe webhook address', 'route' => 'webhooks.stripe', 'note' => 'Add it in Stripe (step 3) for refunds and disputes.']],
             Provider::Nmi => [['label' => 'NMI webhook address', 'route' => 'webhooks.nmi', 'note' => 'Add it in NMI → Settings → Webhooks for refunds, voids and chargebacks made in the NMI portal.']],
             Provider::Paymenture => [['label' => 'Paymenture webhook address', 'route' => 'webhooks.payouts', 'params' => ['provider' => 'paymenture'], 'note' => 'Give this to Paymenture for payout status updates.']],
-            Provider::PayQuicker => [['label' => 'PayQuicker webhook address', 'route' => 'webhooks.payouts', 'params' => ['provider' => 'payquicker'], 'note' => 'Give this to PayQuicker for payout status updates.']],
             Provider::Lulu => [['label' => 'Lulu status updates', 'route' => 'webhooks.lulu', 'note' => 'Registered for you by "Register webhook".']],
             Provider::Shopify => [['label' => 'Shopify order updates', 'route' => 'webhooks.shopify', 'note' => 'Registered for you by "Register webhooks".']],
             Provider::Mailchimp => [['label' => 'Mailchimp webhook address', 'route' => 'webhooks.mailchimp', 'note' => 'Shown once the keys are saved. Add it in Mailchimp (step 4). The address contains a code made from your webhook secret, so keep it private.']],

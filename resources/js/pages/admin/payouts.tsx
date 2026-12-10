@@ -25,6 +25,7 @@ interface Props {
         items: { memberId: number; name: string; cents: number; account: string }[];
     } | null;
     blocked: { memberId: number; name: string; cents: number; reasons: string[] }[];
+    needsCheck: { id: number; memberId: number; name: string; cents: number; note: string }[];
     batches: {
         id: number;
         provider: string;
@@ -41,7 +42,7 @@ interface Props {
 const providerName = { paymenture: 'Paymenture', payquicker: 'PayQuicker' } as const;
 
 /** A7 · Escrow and payouts. */
-export default function Payouts({ provider, sender, owed, draft, blocked, batches }: Props) {
+export default function Payouts({ provider, sender, owed, draft, blocked, needsCheck, batches }: Props) {
     const { flash, errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const [funding, setFunding] = useState('');
     const [code, setCode] = useState('');
@@ -90,6 +91,29 @@ export default function Payouts({ provider, sender, owed, draft, blocked, batche
                         <AlertTriangle className="mt-0.5 size-4 shrink-0" /> Test mode: payouts are simulated. No money moves until{' '}
                         {providerName[provider]}'s API is connected.
                     </p>
+                )}
+
+                {needsCheck.length > 0 && (
+                    <Card className="border-amber-300">
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2 text-base">
+                                <AlertTriangle className="size-4 text-amber-600" /> Payouts to check with {providerName[provider]}
+                            </CardTitle>
+                            <CardDescription>
+                                A retry was refused, so the first attempt may already have been paid. The money stays out of the wallet until you
+                                check the payment in the provider's portal.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <table className="w-full text-sm">
+                                <tbody>
+                                    {needsCheck.map((p) => (
+                                        <ResolveRow key={p.id} p={p} errors={errors} />
+                                    ))}
+                                </tbody>
+                            </table>
+                        </CardContent>
+                    </Card>
                 )}
 
                 <div className="grid gap-4 sm:grid-cols-3">
@@ -273,5 +297,57 @@ export default function Payouts({ provider, sender, owed, draft, blocked, batche
                 </Card>
             </div>
         </AppLayout>
+    );
+}
+
+function ResolveRow({ p, errors }: { p: Props['needsCheck'][number]; errors: Record<string, string> }) {
+    const [open, setOpen] = useState(false);
+    const [reason, setReason] = useState('');
+    const [code, setCode] = useState('');
+    const send = (outcome: 'paid' | 'failed') =>
+        router.post(`/admin/payouts/payout/${p.id}/resolve`, { outcome, reason, code }, { preserveScroll: true, onSuccess: () => setOpen(false) });
+
+    return (
+        <tr className="border-t align-top">
+            <td className="py-1.5">
+                {p.name}{' '}
+                <span className="text-muted-foreground">
+                    #{p.memberId} · payout {p.id}
+                </span>
+                <span className="text-muted-foreground block text-xs">{p.note}</span>
+                {open && (
+                    <div className="mt-2 grid gap-2 md:grid-cols-2">
+                        <div className="grid content-start gap-2">
+                            <Input placeholder="What you found in the portal" value={reason} onChange={(e) => setReason(e.target.value)} />
+                            <InputError message={errors.reason ?? errors.outcome} />
+                        </div>
+                        <div className="grid content-start gap-2">
+                            <SmsConfirm endpoint="/admin/confirm-code" code={code} onCode={setCode} error={errors.code} />
+                            <div className="flex gap-2">
+                                <Button size="sm" disabled={reason.trim().length < 5 || code.length !== 6} onClick={() => send('paid')}>
+                                    It was paid
+                                </Button>
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={reason.trim().length < 5 || code.length !== 6}
+                                    onClick={() => send('failed')}
+                                >
+                                    Not paid: return to wallet
+                                </Button>
+                            </div>
+                        </div>
+                    </div>
+                )}
+            </td>
+            <td className="py-1.5 text-right">
+                {formatCents(p.cents)}
+                {!open && (
+                    <Button size="sm" variant="ghost" className="ml-2" onClick={() => setOpen(true)}>
+                        Resolve…
+                    </Button>
+                )}
+            </td>
+        </tr>
     );
 }

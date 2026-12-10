@@ -169,6 +169,7 @@ Route::middleware(['auth', 'can:access-admin', 'admin.idle'])->prefix('admin')->
         Route::get('/', [PayoutsController::class, 'index']);
         Route::post('prepare', [PayoutsController::class, 'prepare'])->name('.prepare');
         Route::post('{batch}/approve', [PayoutsController::class, 'approve'])->name('.approve');
+        Route::post('payout/{payout}/resolve', [PayoutsController::class, 'resolve'])->name('.resolve');
     });
     Route::middleware('can:overrides.set')->prefix('overrides')->name('overrides')->group(function () {
         Route::get('/', [OverridesController::class, 'index']);
