@@ -31,6 +31,7 @@ enum Capability: string
     case ViewAuditLog = 'audit_log.view';
     case ReviewRisk = 'risk.review';
     case ManageDisclosure = 'income_disclosure.manage';
+    case ReviewSites = 'sites.review';
 
     public function label(): string
     {
@@ -56,6 +57,7 @@ enum Capability: string
             self::ViewAuditLog => 'View the audit log',
             self::ReviewRisk => 'Review fraud and abuse cases and payout holds',
             self::ManageDisclosure => 'Build and publish the Income Disclosure Statement',
+            self::ReviewSites => 'Review and unpublish member websites',
         };
     }
 

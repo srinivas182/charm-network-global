@@ -8,6 +8,8 @@ use App\Domain\CompPlan\CompPlanRepository;
 use App\Domain\Growth\LinkVisits;
 use App\Domain\Members\Member;
 use App\Domain\Members\SponsorResolver;
+use App\Domain\Sites\MemberSite;
+use App\Http\Presenters\SitePresenter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
@@ -67,6 +69,21 @@ final class LandingController
     private function render(Member $sponsor, bool $hasLink): Response
     {
         $sponsor->loadMissing('user:id,name');
+
+        // A member's own published website, when they have one (Sprint 16).
+        $site = $sponsor->isRoot() || ! $sponsor->canSponsor() ? null : MemberSite::query()->where('member_id', $sponsor->id)->first();
+        if ($site !== null && $site->isLive() && $site->live !== null) {
+            $photo = $site->live_photo === null ? null : route('site.photo', [$sponsor, basename($site->live_photo)]);
+
+            return Inertia::render('member-site', app(SitePresenter::class)->props($sponsor, $site->live, $photo))
+                ->withViewData(['meta' => [
+                    'title' => $sponsor->user->name.' · Charm Network Global',
+                    'description' => (string) ($site->live['description'] ?? ''),
+                    'image' => $photo,
+                    'url' => url('/'.$sponsor->linkSlug()),
+                    'lang' => (string) ($site->live['language'] ?? 'en'),
+                ]]);
+        }
 
         return Inertia::render('welcome', [
             'sponsor' => [
