@@ -14,6 +14,9 @@ Schedule::command('cng:payouts-sync')->hourly()->withoutOverlapping()->onOneServ
 // Support ticket statuses from Zendesk.
 Schedule::command('cng:support-sync')->hourly()->withoutOverlapping()->onOneServer();
 
+// Personal data past its keeping period (config/cng-retention.php), at 03:15 New York time.
+Schedule::command('cng:retention')->dailyAt('03:15')->timezone('America/New_York')->withoutOverlapping()->onOneServer();
+
 // Heartbeats for the go-live check and monitoring: the scheduler ran, and a queue worker answered.
 Schedule::call(fn () => Cache::put('heartbeat.scheduler', now()->toIso8601String(), now()->addDay()))->everyMinute()->name('heartbeat')->onOneServer();
 Schedule::job(new QueueHeartbeat)->everyMinute()->onOneServer();
