@@ -1,0 +1,80 @@
+# Rehearses the production setup on a fresh Ubuntu machine whenever the deploy scripts change:
+# builds the release exactly like "Deploy", runs deploy/provision.sh and deploy/activate.sh on the
+# runner itself, then checks /health, the first-install Owner link and a second (upgrade) release.
+name: Deploy rehearsal
+
+on:
+  pull_request:
+    paths:
+      - 'deploy/**'
+      - '.github/workflows/deploy*.yml'
+      - 'app/Console/Commands/InstallPlatform.php'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rehearse:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd, exif, intl, bcmath, redis
+          tools: composer:v2
+      - run: composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader --classmap-authoritative
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund && npm run build
+      - name: Package (same as Deploy)
+        run: |
+          cp deploy/provision.sh /tmp/provision.sh
+          rm -rf node_modules tests .git .github storage/logs/* .env
+          tar -czf /tmp/release.tar.gz .
+      - name: Set up the server
+        run: |
+          ssh-keygen -q -t ed25519 -N '' -f /tmp/k
+          umask 077
+          cat > /tmp/cng-provision.env <<ENV
+          DOMAIN=charmnetworkglobal.com
+          DEPLOY_PUBKEY='$(cat /tmp/k.pub)'
+          OWNER_NAME='William Isaac Mills'
+          OWNER_EMAIL=owner@example.com
+          OWNER_PHONE=+13055550100
+          TWILIO_ACCOUNT_SID=ACtest
+          TWILIO_AUTH_TOKEN=test
+          TWILIO_VERIFY_SERVICE_SID=VAtest
+          MYSQL_ROOT_PASSWORD=root
+          SKIP_FIREWALL=1
+          ENV
+          sudo mv /tmp/cng-provision.env /root/cng-provision.env
+          sudo systemctl disable --now apache2 2>/dev/null || true   # the runner has Apache on port 80; a droplet does not
+          sudo bash /tmp/provision.sh
+      - name: First release
+        run: |
+          sudo install -o deploy -g deploy -m 600 /tmp/release.tar.gz /tmp/cng-release.tar.gz
+          sudo -u deploy bash -c 'mkdir -p /tmp/a && tar -xzf /tmp/cng-release.tar.gz -C /tmp/a ./deploy/activate.sh ./deploy/backup.sh ./deploy/rollback.sh && bash /tmp/a/deploy/activate.sh /tmp/cng-release.tar.gz first' | tee /tmp/first.log
+          grep -q "One-time link to set the Owner password" /tmp/first.log
+          grep -q "is live and healthy" /tmp/first.log
+      - name: Second release (upgrade path with backup)
+        run: |
+          sleep 1
+          sudo install -o deploy -g deploy -m 600 /tmp/release.tar.gz /tmp/cng-release.tar.gz
+          sudo -u deploy bash -c 'bash /tmp/a/deploy/activate.sh /tmp/cng-release.tar.gz second' | tee /tmp/second.log
+          grep -q "Backup written" /tmp/second.log
+          grep -q "is live and healthy" /tmp/second.log
+          ! grep -q "One-time link" /tmp/second.log
+      - name: Checks
+        run: |
+          curl -fsS -k --resolve charmnetworkglobal.com:443:127.0.0.1 https://charmnetworkglobal.com/health
+          curl -fsS -k --resolve charmnetworkglobal.com:443:127.0.0.1 -o /dev/null -w "home %{http_code}\n" https://charmnetworkglobal.com/
+          curl -fsS -k --resolve www.charmnetworkglobal.com:443:127.0.0.1 -o /dev/null -w "www %{http_code} -> %{redirect_url}\n" https://www.charmnetworkglobal.com/
+          sudo supervisorctl status
+          sudo -u deploy php /var/www/cng/current/artisan cng:go-live-check || true
+          find /var/www/cng/releases -mindepth 1 -maxdepth 1 -type d | wc -l
+          sudo test "$(stat -c %a /var/www/cng/shared/.env)" = 600

@@ -17,7 +17,7 @@ DB_HOST="$(env_value DB_HOST)"; DB_PORT="$(env_value DB_PORT)"; DB_DATABASE="$(e
 DB_USERNAME="$(env_value DB_USERNAME)"; DB_PASSWORD="$(env_value DB_PASSWORD)"
 FILE="$DIR/$(date +%Y%m%d%H%M%S)-$LABEL.sql.gz"
 
-MYSQL_PWD="$DB_PASSWORD" mysqldump --single-transaction --quick --routines --triggers \
+MYSQL_PWD="$DB_PASSWORD" mysqldump --single-transaction --quick --routines --triggers --no-tablespaces \
   -h "$DB_HOST" -P "${DB_PORT:-3306}" -u "$DB_USERNAME" "$DB_DATABASE" | gzip -9 > "$FILE"
 chmod 600 "$FILE"
 echo "Backup written: $FILE ($(du -h "$FILE" | cut -f1))"
