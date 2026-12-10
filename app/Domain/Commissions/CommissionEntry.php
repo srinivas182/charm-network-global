@@ -34,6 +34,7 @@ use LogicException;
  * @property CarbonImmutable $earned_at
  * @property CarbonImmutable $release_at
  * @property int|null $reverses_id
+ * @property array<string, mixed>|null $facts what the engine knew when it decided the line (for plan replays)
  * @property CarbonImmutable|null $created_at
  * @property-read Member $member
  * @property-read Member|null $buyer
@@ -81,6 +82,7 @@ final class CommissionEntry extends Model
             'net_cents' => 'integer',
             'level' => 'integer',
             'depth' => 'integer',
+            'facts' => 'array',
         ];
     }
 

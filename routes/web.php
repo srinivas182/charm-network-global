@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\MembersController;
 use App\Http\Controllers\Admin\OverridesController;
 use App\Http\Controllers\Admin\OverviewController;
 use App\Http\Controllers\Admin\PayoutsController;
+use App\Http\Controllers\Admin\PlanSimulatorController;
 use App\Http\Controllers\Admin\PrivacyController;
 use App\Http\Controllers\Admin\RefundsController;
 use App\Http\Controllers\Admin\ShopifyOrdersController;
@@ -164,6 +165,22 @@ Route::middleware(['auth', 'can:access-admin', 'admin.idle'])->prefix('admin')->
     });
 
     Route::middleware('can:comp_plan.view')->get('comp-plan', [CompPlanController::class, 'show'])->name('comp-plan');
+    // A10 · Plan editor & simulator (Sprint 13).
+    Route::middleware('can:comp_plan.view')->group(function () {
+        Route::get('comp-plan/simulator', [PlanSimulatorController::class, 'index'])->name('plan-simulator');
+        Route::get('comp-plan/drafts/{draft}', [PlanSimulatorController::class, 'show'])->name('plan-drafts.show');
+        Route::get('comp-plan/simulations/{simulation}', [PlanSimulatorController::class, 'result'])->name('plan-simulations.show');
+        Route::get('comp-plan/simulations/{simulation}/members', [PlanSimulatorController::class, 'search'])->name('plan-simulations.search');
+        Route::get('comp-plan/simulations/{simulation}/members/{member}', [PlanSimulatorController::class, 'member'])->whereNumber('member')->name('plan-simulations.member');
+        Route::get('comp-plan/simulations/{simulation}/csv', [PlanSimulatorController::class, 'csv'])->middleware('throttle:10,1')->name('plan-simulations.csv');
+    });
+    Route::middleware('can:comp_plan.change')->group(function () {
+        Route::post('comp-plan/drafts', [PlanSimulatorController::class, 'create'])->middleware('throttle:20,1')->name('plan-drafts.create');
+        Route::put('comp-plan/drafts/{draft}', [PlanSimulatorController::class, 'update'])->middleware('throttle:60,1')->name('plan-drafts.update');
+        Route::delete('comp-plan/drafts/{draft}', [PlanSimulatorController::class, 'destroy'])->name('plan-drafts.destroy');
+        Route::post('comp-plan/drafts/{draft}/simulate', [PlanSimulatorController::class, 'simulate'])->middleware('throttle:10,1')->name('plan-drafts.simulate');
+        Route::post('comp-plan/drafts/{draft}/publish', [PlanSimulatorController::class, 'publish'])->middleware('throttle:confirm-code')->name('plan-drafts.publish');
+    });
     Route::middleware('can:comp_plan.change')->prefix('comp-plan')->name('comp-plan')->group(function () {
         Route::put('rules', [CompPlanController::class, 'updateRules'])->name('.rules');
         Route::put('timezone', [CompPlanController::class, 'updateTimezone'])->name('.timezone');
