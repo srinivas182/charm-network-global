@@ -6,6 +6,7 @@ namespace App\Console\Commands;
 
 use App\Domain\Academy\AcademyStarter;
 use App\Domain\Admin\PlatformInstaller;
+use App\Domain\Help\HelpStarter;
 use App\Domain\Security\PhoneNumber;
 use Database\Seeders\CompPlanSeeder;
 use Illuminate\Console\Command;
@@ -39,6 +40,7 @@ final class InstallPlatform extends Command
         $this->call('db:seed', ['--class' => CompPlanSeeder::class, '--force' => true]);
         $root = $installer->installRoot($name, $email, $phone, (int) config('cng.root_member_id'));
         app(AcademyStarter::class)->install(); // starter Academy courses for CNG to review
+        app(HelpStarter::class)->install(); // starter help articles for CNG to review
 
         $this->info("Root member {$root->id} belongs to {$email} (Owner).");
 

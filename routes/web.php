@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\CommsController;
 use App\Http\Controllers\Admin\ComplianceController;
 use App\Http\Controllers\Admin\CompPlanController;
 use App\Http\Controllers\Admin\GenealogyController;
+use App\Http\Controllers\Admin\HelpController as AdminHelpController;
 use App\Http\Controllers\Admin\IncomeDisclosureController;
 use App\Http\Controllers\Admin\IntegrationsController;
 use App\Http\Controllers\Admin\LedgerController;
@@ -40,6 +41,7 @@ use App\Http\Controllers\Member\CommissionsController;
 use App\Http\Controllers\Member\ComplianceController as MemberComplianceController;
 use App\Http\Controllers\Member\DashboardController;
 use App\Http\Controllers\Member\EventsController;
+use App\Http\Controllers\Member\HelpController;
 use App\Http\Controllers\Member\MessagesController;
 use App\Http\Controllers\Member\PayoutAccountController;
 use App\Http\Controllers\Member\PushSubscriptionController;
@@ -150,6 +152,14 @@ Route::middleware(['auth', 'member'])->group(function () {
     Route::delete('retail-log/{sale}', [RetailLogController::class, 'destroy'])->name('retail-log.destroy');
     Route::post('retail-log/attest', [RetailLogController::class, 'attest'])->name('retail-log.attest');
     Route::get('annual-fee', AnnualFeeController::class)->name('member.annual-fee');
+    // D23 · Help center and assistant (Sprint 20).
+    Route::get('help', [HelpController::class, 'index'])->name('member.help');
+    Route::get('help/search', [HelpController::class, 'search'])->middleware('throttle:60,1')->name('member.help.search');
+    Route::get('help/articles/{slug}', [HelpController::class, 'article'])->name('member.help.article');
+    Route::get('help/conversation', [HelpController::class, 'conversation'])->name('member.help.conversation');
+    Route::post('help/ask', [HelpController::class, 'ask'])->middleware('throttle:20,1')->name('member.help.ask');
+    Route::post('help/messages/{message}/feedback', [HelpController::class, 'feedback'])->name('member.help.feedback');
+    Route::post('help/hand-off', [HelpController::class, 'handOff'])->middleware('throttle:5,1')->name('member.help.handoff');
     Route::get('support', [SupportController::class, 'show'])->name('member.support');
     Route::post('support', [SupportController::class, 'store'])->middleware('throttle:10,1')->name('member.support.store');
     Route::post('account/confirm-code', StepUpController::class)->middleware('throttle:confirm-code')->name('member.step-up');
@@ -320,6 +330,14 @@ Route::middleware(['auth', 'can:access-admin', 'admin.idle'])->prefix('admin')->
         Route::post('broadcasts/{broadcast}/decide', [CommsController::class, 'decideBroadcast'])->name('.broadcasts.decide');
         Route::post('events/{event}/decide', [CommsController::class, 'decideEvent'])->name('.events.decide');
         Route::put('settings', [CommsController::class, 'settings'])->name('.settings');
+    });
+
+    // A23 · Help center (Sprint 20).
+    Route::middleware('can:help.manage')->prefix('help')->name('help')->group(function () {
+        Route::get('/', [AdminHelpController::class, 'index']);
+        Route::post('articles', [AdminHelpController::class, 'store'])->name('.store');
+        Route::put('articles/{article}', [AdminHelpController::class, 'update'])->name('.update');
+        Route::put('articles/{article}/publish', [AdminHelpController::class, 'publish'])->name('.publish');
     });
 
     // A21 · Recognition (Sprint 18).

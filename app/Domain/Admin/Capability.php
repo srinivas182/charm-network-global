@@ -35,6 +35,7 @@ enum Capability: string
     case ManageAcademy = 'academy.manage';
     case ManageRecognition = 'recognition.manage';
     case ManageComms = 'comms.manage';
+    case ManageHelp = 'help.manage';
 
     public function label(): string
     {
@@ -64,6 +65,7 @@ enum Capability: string
             self::ManageAcademy => 'Write and publish Academy courses',
             self::ManageRecognition => 'Recognition settings and the company wall',
             self::ManageComms => 'Announcements, broadcast and event review',
+            self::ManageHelp => 'Help center articles and assistant questions',
         };
     }
 

@@ -26,7 +26,7 @@ it('shows every provider with its step-by-step guide and field tips, never the s
 
     $this->get('/admin/integrations')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('admin/integrations')
-        ->has('providers', 11)
+        ->has('providers', 12)
         ->where('providers.0.provider', 'nmi')
         ->where('providers.0.modes.sandbox.fields.security_key', ['saved' => true, 'hint' => '•••• 5678'])
         ->where('providers.0.modes.sandbox.fields.tokenization_key.value', 'my-public-key')

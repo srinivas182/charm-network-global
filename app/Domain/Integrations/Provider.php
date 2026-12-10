@@ -21,6 +21,7 @@ enum Provider: string
     case Email = 'email';
     case Zendesk = 'zendesk';
     case Mailchimp = 'mailchimp';
+    case Ai = 'ai';
 
     public function label(): string
     {
@@ -36,6 +37,7 @@ enum Provider: string
             self::Email => 'Email sending',
             self::Zendesk => 'Zendesk support',
             self::Mailchimp => 'Mailchimp email marketing',
+            self::Ai => 'AI help assistant (Anthropic, optional)',
         };
     }
 }

@@ -69,6 +69,7 @@ final class GoLiveCheck
 
         $add('Providers', 'Zendesk live', $this->live(Provider::Zendesk), 'Optional: without it, tickets stay on the platform.', false);
         $add('Providers', 'Mailchimp live', $this->live(Provider::Mailchimp), 'Optional: without it, no marketing emails are synced.', false);
+        $add('Providers', 'AI help assistant live', $this->live(Provider::Ai), 'Optional: without it, the help assistant answers from member records and help articles only.', false);
         $add('Providers', 'Shopify orders arriving', ShopifyOrder::query()->where('created_at', '>', now()->subDays(7))->exists(), 'No Shopify order in the last 7 days. Place a test order after registering the webhooks.', false);
 
         return $checks;
