@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\AdminIdleTimeout;
+use App\Http\Middleware\AuthenticateApiKey;
 use App\Http\Middleware\EnsureAccountEnabled;
 use App\Http\Middleware\EnsureMember;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -12,10 +13,12 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Sentry\Laravel\Integration;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
@@ -30,7 +33,7 @@ return Application::configure(basePath: dirname(__DIR__))
             AddLinkHeadersForPreloadedAssets::class,
         ]);
 
-        $middleware->alias(['member' => EnsureMember::class, 'admin.idle' => AdminIdleTimeout::class]);
+        $middleware->alias(['member' => EnsureMember::class, 'admin.idle' => AdminIdleTimeout::class, 'api.key' => AuthenticateApiKey::class]);
 
         // Signed-in users visiting guest-only pages (login, join) go to their home screen.
         $middleware->redirectUsersTo(fn () => route('dashboard'));
@@ -47,4 +50,9 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions) {
         Integration::handles($exceptions);
+        // The API always answers in JSON, in its own error format.
+        $exceptions->shouldRenderJsonWhen(fn ($request) => $request->is('api/*') || $request->expectsJson());
+        $exceptions->render(function (NotFoundHttpException $e, $request) {
+            return $request->is('api/*') ? response()->json(['error' => ['code' => 'not_found', 'message' => 'No such endpoint or record.']], 404) : null;
+        });
     })->create();

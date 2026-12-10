@@ -35,6 +35,7 @@ import {
     UserCog,
     Users,
     Wallet,
+    Webhook,
 } from 'lucide-react';
 
 /**
@@ -88,6 +89,7 @@ export const adminNav: NavItem[] = [
     { title: 'Recognition', url: '/admin/recognition', capability: 'recognition.manage', icon: PartyPopper, code: 'A21' },
     { title: 'Communications', url: '/admin/comms', capability: 'comms.manage', icon: Megaphone, code: 'A22' },
     { title: 'Help center', url: '/admin/help', capability: 'help.manage', icon: MessageCircleQuestion, code: 'A23' },
+    { title: 'API & webhooks', url: '/admin/api', capability: 'api.manage', icon: Webhook, code: 'A24' },
 ];
 
 export type BackOffice = 'member' | 'admin';

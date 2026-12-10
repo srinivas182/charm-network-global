@@ -36,6 +36,7 @@ enum Capability: string
     case ManageRecognition = 'recognition.manage';
     case ManageComms = 'comms.manage';
     case ManageHelp = 'help.manage';
+    case ManageApi = 'api.manage';
 
     public function label(): string
     {
@@ -66,6 +67,7 @@ enum Capability: string
             self::ManageRecognition => 'Recognition settings and the company wall',
             self::ManageComms => 'Announcements, broadcast and event review',
             self::ManageHelp => 'Help center articles and assistant questions',
+            self::ManageApi => 'API keys and webhooks (CNG\'s own tools)',
         };
     }
 

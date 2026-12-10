@@ -13,6 +13,7 @@ Schedule::command('cng:payouts-sync')->hourly()->withoutOverlapping()->onOneServ
 
 // Scheduled announcements and event reminders (a day and an hour before).
 Schedule::command('cng:comms-tick')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
+Schedule::command('cng:api-tick')->everyFifteenMinutes()->withoutOverlapping()->onOneServer();
 
 // Support ticket statuses from Zendesk.
 Schedule::command('cng:support-sync')->hourly()->withoutOverlapping()->onOneServer();

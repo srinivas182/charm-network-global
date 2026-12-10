@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Payouts;
 
+use App\Domain\Api\ApiResources;
 use App\Domain\Commissions\CommissionEntry;
 use App\Domain\Commissions\Wallet;
 use App\Domain\Compliance\KycCheck;
@@ -11,6 +12,8 @@ use App\Domain\Compliance\TaxForm;
 use App\Domain\CompPlan\CompPlanRepository;
 use App\Domain\Members\Member;
 use App\Domain\Risk\RiskHolds;
+use App\Domain\Webhooks\WebhookEvent;
+use App\Domain\Webhooks\Webhooks;
 use App\Jobs\SendPayout;
 use App\Models\User;
 use App\Notifications\PayoutUpdate;
@@ -38,6 +41,7 @@ final class PayoutService
         private readonly PayoutProviders $providers,
         private readonly CompPlanRepository $plans,
         private readonly AuditLogger $audit,
+        private readonly Webhooks $webhooks,
     ) {}
 
     /**
@@ -281,6 +285,7 @@ final class PayoutService
 
             if (in_array($result->status, ['paid', 'failed'], true)) {
                 $payout->member->user->notify((new PayoutUpdate($result->status, $payout->amount_cents))->afterCommit());
+                $this->webhooks->emit($result->status === 'paid' ? WebhookEvent::PayoutPaid : WebhookEvent::PayoutFailed, ['payout' => ApiResources::payout($payout)], $payout->member);
             }
 
             $batch = PayoutBatch::query()->whereKey($payout->payout_batch_id)->lockForUpdate()->firstOrFail();

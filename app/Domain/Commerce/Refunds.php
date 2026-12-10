@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Domain\Commerce;
 
+use App\Domain\Api\ApiResources;
 use App\Domain\Commissions\CommissionEngine;
 use App\Domain\Commissions\CommissionEntry;
 use App\Domain\CompPlan\CompPlanRepository;
 use App\Domain\Members\Member;
 use App\Domain\Payments\ChargeResult;
 use App\Domain\Payments\PaymentGateways;
+use App\Domain\Webhooks\WebhookEvent;
+use App\Domain\Webhooks\Webhooks;
 use App\Jobs\CancelPrintJob;
 use App\Jobs\ScanMemberRisk;
 use App\Jobs\VoidOrderTax;
@@ -40,6 +43,7 @@ final class Refunds
         private readonly CommissionEngine $commissions,
         private readonly CompPlanRepository $plans,
         private readonly AuditLogger $audit,
+        private readonly Webhooks $webhooks,
     ) {}
 
     /**
@@ -75,6 +79,7 @@ final class Refunds
                 $this->cancelMembership($order->member);
             }
 
+            $this->webhooks->emit(WebhookEvent::OrderRefunded, ['order' => ApiResources::order($order), 'kind' => 'refund'], $order->member);
             $this->audit->record('order.refunded', $order, $reason, [
                 'amount' => $order->total()->format(),
                 'commission_lines_reversed' => $reversed,
@@ -112,6 +117,7 @@ final class Refunds
             ]);
 
             $order->forceFill(['status' => Order::STATUS_CHARGED_BACK, 'refunded_at' => $order->refunded_at ?? now()])->save();
+            $this->webhooks->emit(WebhookEvent::OrderRefunded, ['order' => ApiResources::order($order), 'kind' => 'chargeback'], $order->member);
 
             if ($order->member_id !== null) {
                 ScanMemberRisk::dispatch($order->member_id)->afterCommit(); // repeated chargebacks hold payouts
