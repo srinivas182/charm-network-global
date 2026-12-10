@@ -12,7 +12,7 @@ import AppLayout from '@/layouts/app-layout';
 import { formatCents } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { type Prices, type SharedData } from '@/types';
-import { type Address, emptyAddress, formatDate, formatDateTime, type MemberStatusInfo } from '@/types/commerce';
+import { type Address, emptyAddress, formatDate, formatDateTime, type MemberStatusInfo, type PaymentConfig } from '@/types/commerce';
 import { Head, router, usePage } from '@inertiajs/react';
 import { AlertTriangle, CalendarClock, CreditCard, LoaderCircle, MapPin, Repeat, SkipForward, Truck, XCircle } from 'lucide-react';
 import { type FormEventHandler, useRef, useState } from 'react';
@@ -32,7 +32,7 @@ interface Props {
     prices: Prices;
     card: string | null;
     address: Address | null;
-    tokenizationKey: string | null;
+    payment: PaymentConfig;
     checkoutKey: string;
     dateWindow: { from: string; to: string } | null;
     openChange: boolean;
@@ -52,7 +52,7 @@ const printLabel: Record<string, string> = {
 };
 
 /** D6 · Books and auto-ship. */
-export default function Books({ me, prices, card, address, tokenizationKey, checkoutKey, dateWindow, openChange, orders }: Props) {
+export default function Books({ me, prices, card, address, payment, checkoutKey, dateWindow, openChange, orders }: Props) {
     const { flash, errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const [panel, setPanel] = useState<Panel>(openChange ? 'card' : null);
     const autoship = me.autoship;
@@ -148,9 +148,7 @@ export default function Books({ me, prices, card, address, tokenizationKey, chec
                                         </Button>
                                     </div>
                                     {errors.autoship && <p className="text-sm text-red-600">{errors.autoship}</p>}
-                                    {panel === 'card' && (
-                                        <ChangeCard tokenizationKey={tokenizationKey} address={autoship.shipTo} onDone={() => setPanel(null)} />
-                                    )}
+                                    {panel === 'card' && <ChangeCard payment={payment} address={autoship.shipTo} onDone={() => setPanel(null)} />}
                                     {panel === 'address' && <ChangeAddress value={autoship.shipTo} onDone={() => setPanel(null)} />}
                                     {panel === 'date' && dateWindow && (
                                         <ChangeDate window={dateWindow} current={autoship.nextChargeOn} onDone={() => setPanel(null)} />
@@ -165,14 +163,7 @@ export default function Books({ me, prices, card, address, tokenizationKey, chec
                         </CardContent>
                     </Card>
 
-                    <BuyBooks
-                        me={me}
-                        card={card}
-                        address={address}
-                        tokenizationKey={tokenizationKey}
-                        checkoutKey={checkoutKey}
-                        autoshipOn={autoship !== null}
-                    />
+                    <BuyBooks me={me} card={card} address={address} payment={payment} checkoutKey={checkoutKey} autoshipOn={autoship !== null} />
                 </div>
 
                 <Card>
@@ -231,14 +222,14 @@ function BuyBooks({
     me,
     card,
     address,
-    tokenizationKey,
+    payment,
     checkoutKey,
     autoshipOn,
 }: {
     me: MemberStatusInfo;
     card: string | null;
     address: Address | null;
-    tokenizationKey: string | null;
+    payment: PaymentConfig;
     checkoutKey: string;
     autoshipOn: boolean;
 }) {
@@ -316,7 +307,7 @@ function BuyBooks({
                             <input type="checkbox" checked={useSaved} onChange={(e) => setUseSaved(e.target.checked)} /> Use my saved card ({card})
                         </label>
                     )}
-                    {!useSaved && <CardFields ref={cardRef} tokenizationKey={tokenizationKey} />}
+                    {!useSaved && <CardFields ref={cardRef} payment={payment} />}
                     {!(autoship && covered) && <OrderSummary quote={quote} loading={loading} />}
                     {errors.card && <p className="text-sm text-red-600">{errors.card}</p>}
                     <Button type="submit" disabled={processing || (!quote && !(autoship && covered))} className="bg-[#0F7B6C] hover:bg-[#0c6a5d]">
@@ -329,7 +320,7 @@ function BuyBooks({
     );
 }
 
-function ChangeCard({ tokenizationKey, address, onDone }: { tokenizationKey: string | null; address: Address; onDone: () => void }) {
+function ChangeCard({ payment, address, onDone }: { payment: PaymentConfig; address: Address; onDone: () => void }) {
     const cardRef = useRef<CardFieldsHandle>(null);
     const [processing, setProcessing] = useState(false);
     const [error, setError] = useState<string | undefined>();
@@ -352,7 +343,7 @@ function ChangeCard({ tokenizationKey, address, onDone }: { tokenizationKey: str
 
     return (
         <div className="grid gap-3 rounded-lg border p-3">
-            <CardFields ref={cardRef} tokenizationKey={tokenizationKey} error={error} />
+            <CardFields ref={cardRef} payment={payment} error={error} />
             <Button onClick={save} disabled={processing} size="sm">
                 {processing && <LoaderCircle className="size-4 animate-spin" />} Save card
             </Button>

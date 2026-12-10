@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * @property int $id
  * @property int $member_id
+ * @property string $gateway
  * @property string $vault_id
  * @property string|null $brand
  * @property string|null $last4

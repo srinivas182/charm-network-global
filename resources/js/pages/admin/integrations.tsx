@@ -24,6 +24,7 @@ interface FieldDef {
     required: boolean;
     placeholder: string;
     default: string | null;
+    options: Record<string, string> | null;
 }
 
 interface FieldState {
@@ -68,6 +69,7 @@ interface EventRow {
 }
 
 interface Props {
+    choices: { cardGateway: 'nmi' | 'stripe'; payoutProvider: 'paymenture' | 'payquicker' };
     providers: ProviderRow[];
     shopifyScript: string;
     canManage: boolean;
@@ -105,7 +107,7 @@ function statusOf(p: ProviderRow): { label: string; tone: string } {
 }
 
 /** A15 · Integrations: set up each connection with its guide, test it, go live, and watch recent events. */
-export default function Integrations({ providers, shopifyScript, canManage, events, problems }: Props) {
+export default function Integrations({ choices, providers, shopifyScript, canManage, events, problems }: Props) {
     const { flash } = usePage<SharedData>().props;
     const failures = problems.printProblems + problems.taxFailed + problems.failedJobs + problems.failedEvents;
 
@@ -156,6 +158,8 @@ export default function Integrations({ providers, shopifyScript, canManage, even
                         );
                     })}
                 </div>
+
+                <ChoicesCard choices={choices} providers={providers} canManage={canManage} />
 
                 {failures > 0 && (
                     <Card className="border-amber-300 bg-amber-50">
@@ -287,7 +291,21 @@ function ProviderCard({ p, canManage, shopifyScript }: { p: ProviderRow; canMana
                                     {!f.required && <span className="text-muted-foreground text-xs font-normal">(optional)</span>}
                                     {saved?.saved && <Check className="size-3.5 text-emerald-600" aria-label="saved" />}
                                 </Label>
-                                {f.secret ? (
+                                {f.options ? (
+                                    <select
+                                        id={id}
+                                        disabled={!canManage}
+                                        className="border-input bg-background h-10 rounded-md border px-3 text-sm"
+                                        value={values[f.key] ?? saved?.value ?? f.default ?? ''}
+                                        onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))}
+                                    >
+                                        {Object.entries(f.options).map(([value, label]) => (
+                                            <option key={value} value={value}>
+                                                {label}
+                                            </option>
+                                        ))}
+                                    </select>
+                                ) : f.secret ? (
                                     <PasswordInput
                                         id={id}
                                         autoComplete="off"
@@ -484,6 +502,111 @@ function ProviderCard({ p, canManage, shopifyScript }: { p: ProviderRow; canMana
                     )}
                 </aside>
             </CardContent>
+        </Card>
+    );
+}
+
+const choiceMeta = {
+    card_gateway: {
+        title: 'Card payments use',
+        note: 'New card payments (joins, Books, a changed card) go to this gateway. Cards already saved keep renewing with the gateway that saved them, and refunds always go back to the original gateway.',
+        options: [
+            ['nmi', 'NMI (1Merchant)', 'Your merchant account; recommended for live payments.'],
+            ['stripe', 'Stripe', 'Optional, mainly for testing.'],
+        ],
+    },
+    payout_provider: {
+        title: 'Payouts go through',
+        note: 'Members link an account at this provider in their wallet, and payout batches are sent here.',
+        options: [
+            ['paymenture', 'Paymenture', 'The provider named in the specification.'],
+            ['payquicker', 'PayQuicker', 'An alternative payout provider.'],
+        ],
+    },
+} as const;
+
+/** The two "which provider" choices, each confirmed with a reason and an SMS code. */
+function ChoicesCard({ choices, providers, canManage }: { choices: Props['choices']; providers: ProviderRow[]; canManage: boolean }) {
+    const { errors } = usePage<{ errors: Record<string, string> }>().props;
+    const [pending, setPending] = useState<{ what: keyof typeof choiceMeta; value: string } | null>(null);
+    const [reason, setReason] = useState('');
+    const [code, setCode] = useState('');
+    const current = { card_gateway: choices.cardGateway, payout_provider: choices.payoutProvider };
+    const ready = (provider: string) => {
+        const p = providers.find((x) => x.provider === provider);
+
+        return p ? p.modes[p.activeMode].complete : false;
+    };
+
+    return (
+        <Card>
+            <CardContent className="grid gap-6 pt-6 md:grid-cols-2">
+                {(Object.keys(choiceMeta) as (keyof typeof choiceMeta)[]).map((what) => (
+                    <div key={what} className="grid content-start gap-2">
+                        <p className="font-semibold">{choiceMeta[what].title}</p>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                            {choiceMeta[what].options.map(([value, label, note]) => {
+                                const selected = current[what] === value;
+
+                                return (
+                                    <button
+                                        key={value}
+                                        disabled={!canManage || selected}
+                                        onClick={() => {
+                                            setPending({ what, value });
+                                            setCode('');
+                                        }}
+                                        className={cn(
+                                            'rounded-lg border p-3 text-left text-sm transition',
+                                            selected ? 'border-[#0F7B6C] bg-[#0F7B6C]/5 ring-2 ring-[#0F7B6C]/30' : 'hover:border-foreground/30',
+                                        )}
+                                    >
+                                        <span className="flex items-center gap-2 font-medium">
+                                            {label}
+                                            {selected && <Badge className="bg-[#0F7B6C]">In use</Badge>}
+                                        </span>
+                                        <span className="text-muted-foreground block text-xs">{note}</span>
+                                        {!ready(value) && <span className="mt-1 block text-xs text-amber-700">Keys not saved yet</span>}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                        <p className="text-muted-foreground text-xs">{choiceMeta[what].note}</p>
+                    </div>
+                ))}
+            </CardContent>
+            {pending && (
+                <CardContent className="grid gap-3 border-t pt-4 md:grid-cols-2">
+                    <div className="grid content-start gap-2">
+                        <p className="text-sm font-medium">
+                            Switch “{choiceMeta[pending.what].title.toLowerCase()}” to{' '}
+                            {choiceMeta[pending.what].options.find((o) => o[0] === pending.value)?.[1]}
+                        </p>
+                        <Input placeholder="Reason" value={reason} onChange={(e) => setReason(e.target.value)} />
+                        <InputError message={errors.value ?? errors.reason} />
+                    </div>
+                    <div className="grid content-start gap-2">
+                        <SmsConfirm endpoint="/admin/confirm-code" code={code} onCode={setCode} error={errors.code} />
+                        <div className="flex gap-2">
+                            <Button
+                                disabled={code.length !== 6 || reason.trim().length < 5}
+                                onClick={() =>
+                                    router.post(
+                                        '/admin/integrations/choose',
+                                        { what: pending.what, value: pending.value, reason, code },
+                                        { preserveScroll: true, onSuccess: () => setPending(null) },
+                                    )
+                                }
+                            >
+                                Confirm switch
+                            </Button>
+                            <Button variant="ghost" onClick={() => setPending(null)}>
+                                Cancel
+                            </Button>
+                        </div>
+                    </div>
+                </CardContent>
+            )}
         </Card>
     );
 }

@@ -15,6 +15,8 @@ export interface PlanRules {
     clothing_unqualified_upline: 'roll_up' | 'company';
     clothing_mid_cycle_method: 'difference' | 'full' | 'standalone';
     restart_purchase_pays: boolean;
+    payout_minimum_cents: number;
+    kyc_required_for_payout: boolean;
     autoship_retry_days: number[];
     autoship_reminder_days: number;
     restart_reminder_days: number[];
@@ -95,6 +97,8 @@ export function PlanRulesCard({ rules, canChange }: { rules: PlanRules; canChang
                 clothing_unqualified_upline: form.clothing_unqualified_upline,
                 clothing_mid_cycle_method: form.clothing_mid_cycle_method,
                 restart_purchase_pays: form.restart_purchase_pays,
+                payout_minimum_cents: form.payout_minimum_cents,
+                kyc_required_for_payout: form.kyc_required_for_payout,
                 autoship_retry_days: days(form.retry),
                 autoship_reminder_days: form.autoship_reminder_days,
                 restart_reminder_days: days(form.reminders),
@@ -229,6 +233,31 @@ export function PlanRulesCard({ rules, canChange }: { rules: PlanRules; canChang
                         <Input id="restart" value={form.reminders} disabled={!canChange} onChange={(e) => set('reminders', e.target.value)} />
                         <InputError message={errors.restart_reminder_days} />
                     </div>
+                    <div className="grid gap-1.5">
+                        <Label htmlFor="payout-min">Smallest payout (cents)</Label>
+                        <Input
+                            id="payout-min"
+                            type="number"
+                            min={1}
+                            value={form.payout_minimum_cents}
+                            disabled={!canChange}
+                            onChange={(e) => set('payout_minimum_cents', Number(e.target.value))}
+                        />
+                        <p className="text-muted-foreground text-xs">100 = $1.00. Smaller released balances wait for the next batch.</p>
+                    </div>
+                    <label className="flex items-start gap-2 text-sm">
+                        <input
+                            type="checkbox"
+                            className="mt-1"
+                            checked={form.kyc_required_for_payout}
+                            disabled={!canChange}
+                            onChange={(e) => set('kyc_required_for_payout', e.target.checked)}
+                        />
+                        <span>
+                            Require an approved ID check (KYC) before payouts
+                            <span className="text-muted-foreground block text-xs">An approved W-9 or W-8BEN is always required.</span>
+                        </span>
+                    </label>
                     <div className="grid gap-1.5">
                         <Label htmlFor="assign">Shopify manual assignment limit (days)</Label>
                         <Input

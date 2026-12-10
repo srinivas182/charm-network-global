@@ -11,19 +11,27 @@ namespace App\Domain\Integrations;
 enum Provider: string
 {
     case Nmi = 'nmi';
+    case Stripe = 'stripe';
+    case Paymenture = 'paymenture';
+    case PayQuicker = 'payquicker';
     case Avalara = 'avalara';
     case Lulu = 'lulu';
     case Shopify = 'shopify';
     case Twilio = 'twilio';
+    case Email = 'email';
 
     public function label(): string
     {
         return match ($this) {
             self::Nmi => 'NMI (1Merchant) card payments',
+            self::Stripe => 'Stripe card payments (optional)',
+            self::Paymenture => 'Paymenture payouts',
+            self::PayQuicker => 'PayQuicker payouts',
             self::Avalara => 'Avalara sales tax',
             self::Lulu => 'Lulu print and ship',
             self::Shopify => 'Shopify clothing store',
             self::Twilio => 'Twilio SMS codes',
+            self::Email => 'Email sending',
         };
     }
 }

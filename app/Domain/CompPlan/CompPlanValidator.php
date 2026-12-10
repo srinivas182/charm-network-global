@@ -79,8 +79,14 @@ final class CompPlanValidator
             'clothing_mid_cycle_method' => CompPlan::MID_CYCLE_METHODS,
         ];
 
-        if (array_key_exists('restart_purchase_pays', $rules) && ! is_bool($rules['restart_purchase_pays'])) {
-            throw new InvalidArgumentException('rules.restart_purchase_pays must be true or false.');
+        foreach (['restart_purchase_pays', 'kyc_required_for_payout'] as $flag) {
+            if (array_key_exists($flag, $rules) && ! is_bool($rules[$flag])) {
+                throw new InvalidArgumentException("rules.{$flag} must be true or false.");
+            }
+        }
+
+        if (array_key_exists('payout_minimum_cents', $rules) && (! is_int($rules['payout_minimum_cents']) || $rules['payout_minimum_cents'] < 1)) {
+            throw new InvalidArgumentException('rules.payout_minimum_cents must be at least 1 cent.');
         }
 
         foreach ($choices as $key => $allowed) {

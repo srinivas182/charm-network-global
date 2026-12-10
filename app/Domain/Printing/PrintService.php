@@ -14,4 +14,7 @@ interface PrintService
 {
     /** Creates the print job and returns its id at the printer. */
     public function createJob(Order $order, Product $product): string;
+
+    /** Asks the printer to cancel a job; false when it is too late (already printing or shipped). */
+    public function cancel(string $jobId): bool;
 }

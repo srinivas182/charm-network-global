@@ -29,6 +29,28 @@ final class NmiGateway implements ConnectionTester, PaymentGateway
 
     public function __construct(private readonly Http $http, private readonly IntegrationVault $vault) {}
 
+    public function name(): string
+    {
+        return 'nmi';
+    }
+
+    public function refund(string $transactionId, Money $amount, string $orderReference): ChargeResult
+    {
+        return $this->send(['type' => 'refund', 'transactionid' => $transactionId, 'amount' => $amount->toDecimal(), 'orderid' => $orderReference]);
+    }
+
+    /** NMI webhooks: header "Webhook-Signature: t=<nonce>,s=<signature>", HMAC-SHA256 of "<nonce>.<body>" with the signing key. */
+    public function signatureIsValid(string $body, string $header): bool
+    {
+        $key = $this->vault->config(Provider::Nmi)?->get('webhook_signing_key') ?? '';
+
+        if ($key === '' || preg_match('/t=([^,]+),s=([0-9a-f]+)/i', $header, $m) !== 1) {
+            return false;
+        }
+
+        return hash_equals(hash_hmac('sha256', $m[1].'.'.$body, $key), strtolower($m[2]));
+    }
+
     public function tokenizationKey(): string
     {
         return $this->config()->get('tokenization_key');

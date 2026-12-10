@@ -10,6 +10,8 @@ use App\Domain\Integrations\IntegrationCatalog;
 use App\Domain\Integrations\IntegrationVault;
 use App\Domain\Integrations\Mode;
 use App\Domain\Integrations\Provider;
+use App\Domain\Payments\PaymentGateways;
+use App\Domain\Payouts\PayoutProviders;
 use App\Domain\Printing\LuluClient;
 use App\Domain\Shopify\ShopifyClient;
 use App\Http\Auth\StepUpCode;
@@ -44,11 +46,17 @@ final class IntegrationsController
         $providers = array_map(fn (Provider $p): array => $this->vault->summary($p) + [
             'fieldDefs' => array_map(fn ($f): array => $f->toArray(), IntegrationCatalog::fields($p)),
             'guide' => IntegrationCatalog::guide($p),
-            'webhooks' => array_map(fn (array $w): array => $w + ['url' => route($w['route'])], IntegrationCatalog::webhooks($p)),
+            'webhooks' => array_map(fn (array $w): array => $w + ['url' => route($w['route'], $w['params'] ?? [])], IntegrationCatalog::webhooks($p)),
         ], Provider::cases());
+
+        $gateways = app(PaymentGateways::class);
 
         return Inertia::render('admin/integrations', [
             'providers' => $providers,
+            'choices' => [
+                'cardGateway' => $gateways->chosen(),
+                'payoutProvider' => app(PayoutProviders::class)->chosen(),
+            ],
             'shopifyScript' => IntegrationCatalog::shopifyScript(),
             'canManage' => Gate::allows('integrations.manage'),
             'events' => WebhookEvent::query()->latest('id')->limit(25)->get(['id', 'provider', 'type', 'status', 'attempts', 'last_error', 'created_at'])
@@ -87,6 +95,10 @@ final class IntegrationsController
         }
 
         $changed = $this->vault->save($provider, $mode, (array) ($data['values'] ?? []), $user);
+
+        if ($provider === Provider::Email && $changed !== []) {
+            Artisan::call('queue:restart'); // workers pick up the new email settings
+        }
 
         return back()->with('status', $changed === [] ? 'Nothing changed.' : 'Saved. Now select Test connection.');
     }
@@ -138,6 +150,29 @@ final class IntegrationsController
         $this->audit->record('integration.webhooks_registered', $provider->value, null, [], $this->user($request));
 
         return back()->with('status', 'Webhooks registered. '.$provider->label().' will now send updates.');
+    }
+
+    /** Chooses which gateway takes new card payments, or which provider sends payouts. */
+    public function choose(Request $request, StepUpCode $stepUp): RedirectResponse
+    {
+        $data = $request->validate([
+            'what' => ['required', Rule::in(['card_gateway', 'payout_provider'])],
+            'value' => ['required', 'string', 'max:20'],
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+            'code' => ['required', 'string', 'max:12'],
+        ]);
+        $user = $this->user($request);
+        $stepUp->verify($user, $data['code']);
+
+        try {
+            $data['what'] === 'card_gateway'
+                ? app(PaymentGateways::class)->choose((string) $data['value'], (string) $data['reason'], $user)
+                : app(PayoutProviders::class)->choose((string) $data['value'], (string) $data['reason'], $user);
+        } catch (\InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['value' => $e->getMessage()]);
+        }
+
+        return back()->with('status', $data['what'] === 'card_gateway' ? 'New card payments now use '.strtoupper((string) $data['value']).'. Saved cards keep renewing with their own gateway.' : 'Payouts now go through '.ucfirst((string) $data['value']).'.');
     }
 
     /** Re-runs work that failed once the cause is fixed. Retrying never creates duplicates. */

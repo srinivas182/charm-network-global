@@ -75,6 +75,13 @@ final class LuluClient implements ConnectionTester, PrintService
         return (string) $response->json('id');
     }
 
+    public function cancel(string $jobId): bool
+    {
+        $response = $this->client($this->config())->put('/print-jobs/'.rawurlencode($jobId).'/status/', ['name' => 'CANCELED']);
+
+        return $response->successful();
+    }
+
     public function registerWebhook(string $url): void
     {
         $response = $this->client($this->config())->post('/webhooks/', ['topics' => ['PRINT_JOB_STATUS_CHANGED'], 'url' => $url]);

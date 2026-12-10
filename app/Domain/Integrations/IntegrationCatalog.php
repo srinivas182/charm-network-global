@@ -22,7 +22,24 @@ final class IntegrationCatalog
             Provider::Nmi => [
                 new Field('security_key', 'Private security key (API)', 'NMI portal → Settings → Security Keys → Add a New Private Key, tick "API", then copy the key. It is shown in full only once.', secret: true, placeholder: '32 letters and numbers'),
                 new Field('tokenization_key', 'Public tokenization key', 'NMI portal → Settings → Security Keys → Add a New Public Key → choose "Tokenization". This key is safe to show in the browser; it only lets the secure card fields work.', placeholder: 'xxxxxx-xxxxxx-xxxxxx-xxxxxx'),
-                new Field('webhook_signing_key', 'Webhook signing key', 'NMI portal → Settings → Webhooks → copy the Signing Key. Optional now; used from Week 4 for refunds and chargebacks.', secret: true, required: false),
+                new Field('webhook_signing_key', 'Webhook signing key', 'NMI portal → Settings → Webhooks → copy the Signing Key. Needed so refunds, voids and chargebacks made in the NMI portal reach the platform.', secret: true, required: false),
+            ],
+            Provider::Stripe => [
+                new Field('publishable_key', 'Publishable key', 'Stripe Dashboard → Developers → API keys → "Publishable key" (starts with pk_test_ in test mode, pk_live_ in live mode). Safe to show in the browser.', placeholder: 'pk_test_…'),
+                new Field('secret_key', 'Secret key', 'Same page → "Secret key" → Reveal, then copy (sk_test_… or sk_live_…). Never share it.', secret: true, placeholder: 'sk_test_…'),
+                new Field('webhook_secret', 'Webhook signing secret', 'Developers → Webhooks → your CNG endpoint → "Signing secret" (whsec_…). Needed for refunds and disputes made in Stripe.', secret: true, required: false, placeholder: 'whsec_…'),
+            ],
+            Provider::Paymenture => self::payoutFields('Paymenture'),
+            Provider::PayQuicker => self::payoutFields('PayQuicker'),
+            Provider::Email => [
+                new Field('service', 'Email provider', 'Choose your provider. The guide on the right shows the server and login to use for each.', default: 'postmark', options: ['postmark' => 'Postmark', 'sendgrid' => 'SendGrid', 'ses' => 'Amazon SES', 'mailgun' => 'Mailgun', 'smtp' => 'Other (SMTP login from your provider)']),
+                new Field('host', 'SMTP server', 'Postmark: smtp.postmarkapp.com · SendGrid: smtp.sendgrid.net · Amazon SES: email-smtp.<region>.amazonaws.com · Mailgun: smtp.mailgun.org (EU: smtp.eu.mailgun.org).', placeholder: 'smtp.postmarkapp.com'),
+                new Field('port', 'Port', 'Use 587 (with TLS) unless your provider says otherwise.', default: '587'),
+                new Field('username', 'SMTP username', 'Postmark: your Server API token · SendGrid: the word apikey · Amazon SES: the SMTP username created in SES · Mailgun: the SMTP login (e.g. postmaster@mg.your-domain).'),
+                new Field('password', 'SMTP password', 'Postmark: the same Server API token · SendGrid: your API key · Amazon SES: the SMTP password from SES (not your AWS access key) · Mailgun: the SMTP password.', secret: true),
+                new Field('encryption', 'Encryption', 'TLS for port 587, SSL for port 465.', default: 'tls', options: ['tls' => 'TLS (port 587)', 'ssl' => 'SSL (port 465)', 'none' => 'None (not recommended)']),
+                new Field('from_address', 'Send from (email)', 'An address on a domain you have verified with the provider, e.g. hello@charmnetworkglobal.com. Test emails are sent here too.', placeholder: 'hello@charmnetworkglobal.com'),
+                new Field('from_name', 'Send from (name)', 'The name members see, e.g. Charm Network Global.', default: 'Charm Network Global'),
             ],
             Provider::Avalara => [
                 new Field('account_id', 'Account ID', 'AvaTax portal → Settings → License and API keys. The Account ID is the 10-digit number at the top.', placeholder: '1100012345'),
@@ -54,6 +71,19 @@ final class IntegrationCatalog
         };
     }
 
+    /** @return list<Field> */
+    private static function payoutFields(string $name): array
+    {
+        return [
+            new Field('api_base_url', 'API address', "The sandbox or live API address {$name} gives you with your API credentials (starts with https://).", placeholder: 'https://…'),
+            new Field('client_id', 'Client ID / API key', "From {$name}'s administrator portal or your account manager, under API or integration settings.", placeholder: ''),
+            new Field('client_secret', 'Client secret', 'Shown with the client ID. Copy it straight into this box.', secret: true),
+            new Field('program_id', 'Program / funding account ID', "The {$name} program (or funding account) that CNG funds and pays members from.", required: false),
+            new Field('webhook_secret', 'Webhook signing secret', "Used to check payout status updates really come from {$name}.", secret: true, required: false),
+            new Field('portal_url', 'Member portal address', "Where members sign in to {$name} to see and withdraw their money. Shown as a button in the wallet.", required: false, placeholder: 'https://…'),
+        ];
+    }
+
     /**
      * The guide shown beside the form.
      *
@@ -75,6 +105,35 @@ final class IntegrationCatalog
                 'links' => [['label' => 'NMI merchant portal', 'url' => 'https://secure.nmi.com/merchants/login.php']],
                 'sandbox' => 'Test account keys. No real money moves.',
                 'live' => 'Live keys from your 1Merchant / NMI account. Real cards are charged.',
+            ],
+            Provider::Stripe => [
+                'intro' => 'Stripe is offered as an optional card gateway, mainly for testing. Choose which gateway takes new card payments at the top of this page. Cards saved with one gateway always renew with that same gateway.',
+                'steps' => [
+                    ['title' => 'Open Stripe in test mode', 'body' => ['Sign in at dashboard.stripe.com with CNG\'s Stripe account (or create one).', 'Switch on "Test mode" at the top right. Test mode never moves real money.']],
+                    ['title' => 'Copy the API keys', 'body' => ['Developers → API keys.', 'Copy the Publishable key (pk_test_…) and, after selecting Reveal, the Secret key (sk_test_…) into the boxes here.']],
+                    ['title' => 'Add the webhook', 'body' => ['Developers → Webhooks → Add endpoint. Paste the webhook address shown below.', 'Choose the events charge.refunded and charge.dispute.created, then save.', 'Copy the endpoint\'s Signing secret (whsec_…) into "Webhook signing secret".']],
+                    ['title' => 'Save and test', 'body' => ['Select Save, then Test connection.', 'In test mode, pay with card 4242 4242 4242 4242, any future expiry date and any 3-digit code.']],
+                    ['title' => 'Use Stripe for new card payments', 'body' => ['At the top of this page, under "Card payments use", choose Stripe and confirm with the SMS code.']],
+                    ['title' => 'Going live (optional)', 'body' => ['Activate the Stripe account, repeat steps 2–3 with live keys (pk_live_ / sk_live_) on the Live tab, then select Go live.']],
+                ],
+                'links' => [['label' => 'Stripe API keys', 'url' => 'https://dashboard.stripe.com/test/apikeys'], ['label' => 'Stripe webhooks', 'url' => 'https://dashboard.stripe.com/test/webhooks']],
+                'sandbox' => 'Stripe test mode keys (pk_test_ / sk_test_). No real money moves.',
+                'live' => 'Stripe live keys (pk_live_ / sk_live_). Real cards are charged.',
+            ],
+            Provider::Paymenture => self::payoutGuide('Paymenture'),
+            Provider::PayQuicker => self::payoutGuide('PayQuicker'),
+            Provider::Email => [
+                'intro' => 'Every email the platform sends (sign-in alerts, receipts, auto-ship reminders, payout notices) goes through this provider. Until it is set up here, the server\'s own mail settings are used, so password resets always work.',
+                'steps' => [
+                    ['title' => 'Postmark', 'body' => ['Servers → your server → API Tokens → copy the Server API token.', 'Use it as both SMTP username and password, with server smtp.postmarkapp.com, port 587, TLS.', 'Sender Signatures → add and verify charmnetworkglobal.com (add the DKIM and Return-Path records it shows to your domain).']],
+                    ['title' => 'SendGrid', 'body' => ['Settings → API Keys → Create API Key with "Mail Send" access, and copy it.', 'Username: apikey · password: the API key · server smtp.sendgrid.net · port 587 · TLS.', 'Settings → Sender Authentication → authenticate your domain (add the DNS records shown).']],
+                    ['title' => 'Amazon SES', 'body' => ['SES console → SMTP settings → Create SMTP credentials. These are different from your AWS access keys.', 'Server: the SMTP endpoint shown there (email-smtp.<region>.amazonaws.com) · port 587 · TLS.', 'Verify your domain under Identities, and request production access so you can email any member.']],
+                    ['title' => 'Mailgun', 'body' => ['Sending → Domain settings → SMTP credentials → create a login and password.', 'Server: smtp.mailgun.org (EU accounts: smtp.eu.mailgun.org) · port 587 · TLS.', 'Add the DNS records Mailgun shows for your domain and wait for it to verify.']],
+                    ['title' => 'Save and send a test email', 'body' => ['Choose the provider, fill in the boxes, select Save, then Test connection. A test email is sent to the "Send from" address.', 'Then select Go live on the Live tab when you switch over for launch.']],
+                ],
+                'links' => [['label' => 'Postmark', 'url' => 'https://account.postmarkapp.com'], ['label' => 'SendGrid', 'url' => 'https://app.sendgrid.com'], ['label' => 'Amazon SES', 'url' => 'https://console.aws.amazon.com/ses/'], ['label' => 'Mailgun', 'url' => 'https://app.mailgun.com']],
+                'sandbox' => 'A test sender, e.g. Postmark\'s test server or a SendGrid key used only for testing.',
+                'live' => 'The sender used for every member email.',
             ],
             Provider::Avalara => [
                 'intro' => 'Avalara AvaTax works out the sales tax on each Books order from the shipping address, and records the sale for your tax returns. Membership fees are not sent to Avalara.',
@@ -133,10 +192,32 @@ final class IntegrationCatalog
         };
     }
 
-    /** @return list<array{label: string, route: string, note: string}> */
+    /** @return array{intro: string, steps: list<array{title: string, body: list<string>}>, links: list<array{label: string, url: string}>, sandbox: string, live: string} */
+    private static function payoutGuide(string $name): array
+    {
+        return [
+            'intro' => "{$name} pays members their released commissions. CNG funds the {$name} program, the platform sends each approved payout batch, and members withdraw from their own {$name} account. Choose which payout provider is used at the top of this page.",
+            'steps' => [
+                ['title' => 'Ask for API access and a sandbox', 'body' => ["Ask your {$name} account manager for API credentials for a sandbox (test) program and, later, the live program.", 'Also ask for their API documentation and send it to MCS: the final connection step is completed from it.']],
+                ['title' => 'Copy the credentials', 'body' => ['Enter the API address, client ID and client secret they give you.', 'Add the program or funding account ID that CNG funds.']],
+                ['title' => 'Webhook and member portal', 'body' => ["Give {$name} the webhook address shown below so payout updates come back automatically, and copy their signing secret here.", 'Enter the member portal address: members see a button to it in their wallet.']],
+                ['title' => 'Fund the program before each batch', 'body' => ['Escrow & payouts shows the total of each batch. Transfer that amount to the program, then approve the batch with the funding reference and an SMS code.']],
+                ['title' => 'Test, then go live', 'body' => ['Select Save, then Test connection. When the live program is ready, repeat on the Live tab and select Go live.']],
+            ],
+            'links' => [],
+            'sandbox' => "{$name} sandbox program: payouts are simulated.",
+            'live' => "{$name} live program: members are paid real money.",
+        ];
+    }
+
+    /** @return list<array{label: string, route: string, note: string, params?: array<string, string>}> */
     public static function webhooks(Provider $provider): array
     {
         return match ($provider) {
+            Provider::Stripe => [['label' => 'Stripe webhook address', 'route' => 'webhooks.stripe', 'note' => 'Add it in Stripe (step 3) for refunds and disputes.']],
+            Provider::Nmi => [['label' => 'NMI webhook address', 'route' => 'webhooks.nmi', 'note' => 'Add it in NMI → Settings → Webhooks for refunds, voids and chargebacks made in the NMI portal.']],
+            Provider::Paymenture => [['label' => 'Paymenture webhook address', 'route' => 'webhooks.payouts', 'params' => ['provider' => 'paymenture'], 'note' => 'Give this to Paymenture for payout status updates.']],
+            Provider::PayQuicker => [['label' => 'PayQuicker webhook address', 'route' => 'webhooks.payouts', 'params' => ['provider' => 'payquicker'], 'note' => 'Give this to PayQuicker for payout status updates.']],
             Provider::Lulu => [['label' => 'Lulu status updates', 'route' => 'webhooks.lulu', 'note' => 'Registered for you by "Register webhook".']],
             Provider::Shopify => [['label' => 'Shopify order updates', 'route' => 'webhooks.shopify', 'note' => 'Registered for you by "Register webhooks".']],
             default => [],

@@ -8,10 +8,10 @@ use App\Domain\Commissions\LedgerFeeWallet;
 use App\Domain\Integrations\IntegrationNotConfigured;
 use App\Domain\Integrations\IntegrationVault;
 use App\Domain\Integrations\Provider;
+use App\Domain\Mail\EmailSettings;
 use App\Domain\Members\SponsorResolver;
-use App\Domain\Payments\FakeGateway;
-use App\Domain\Payments\Nmi\NmiGateway;
 use App\Domain\Payments\PaymentGateway;
+use App\Domain\Payments\PaymentGateways;
 use App\Domain\Printing\FakePrint;
 use App\Domain\Printing\LuluClient;
 use App\Domain\Printing\PrintService;
@@ -52,7 +52,8 @@ class AppServiceProvider extends ServiceProvider
 
         // Each outside service uses CNG's saved keys. Outside production, a stand-in is used until
         // they are saved, so the whole flow can be demonstrated; production refuses to fake.
-        $this->app->bind(PaymentGateway::class, fn ($app): PaymentGateway => $this->provider($app, Provider::Nmi, NmiGateway::class, FakeGateway::class));
+        // New card payments use the gateway CNG chooses on A15 (NMI or Stripe).
+        $this->app->bind(PaymentGateway::class, fn ($app): PaymentGateway => $app->make(PaymentGateways::class)->active());
         $this->app->bind(TaxService::class, fn ($app): TaxService => $this->provider($app, Provider::Avalara, AvalaraTax::class, ZeroTax::class));
         $this->app->bind(PrintService::class, fn ($app): PrintService => $this->provider($app, Provider::Lulu, LuluClient::class, FakePrint::class));
 
@@ -110,6 +111,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Email uses the provider saved on A15 when there is one.
+        $this->app->resolving('mail.manager', fn ($manager, $app) => $app->make(EmailSettings::class)->apply());
+
         // Dates are immutable everywhere, so a business date can never be changed by accident.
         Date::use(CarbonImmutable::class);
 

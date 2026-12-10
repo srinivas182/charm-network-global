@@ -83,6 +83,20 @@ final class AvalaraTax implements ConnectionTester, TaxService
         return (string) $response->json('code', $order->reference);
     }
 
+    public function void(Order $order): void
+    {
+        $config = $this->config();
+        $code = rawurlencode((string) ($order->tax_document_code ?? $order->reference));
+        $company = rawurlencode($config->get('company_code'));
+
+        $response = $this->client($config)->timeout(20)->post("/api/v2/companies/{$company}/transactions/{$code}/void", ['code' => 'DocVoided']);
+
+        // Already voided, or never committed: nothing left to undo.
+        if (! $response->successful() && $response->status() !== 404 && ! str_contains($response->body(), 'CannotModifyLockedTransaction')) {
+            $response->throw();
+        }
+    }
+
     public function test(IntegrationConfig $config): TestResult
     {
         try {

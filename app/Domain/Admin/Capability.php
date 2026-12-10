@@ -39,7 +39,7 @@ enum Capability: string
             self::ViewOrders => 'View Books and Shopify orders',
             self::RefundOrders => 'Refund orders',
             self::ViewLedger => 'View the commission ledger',
-            self::ManagePayouts => 'Fund Paymenture and manage payouts',
+            self::ManagePayouts => 'Fund and send payouts (Paymenture or PayQuicker)',
             self::SetOverrides => 'Set member overrides',
             self::ViewCompPlan => 'View comp plan settings',
             self::ChangeCompPlan => 'Change comp plan settings',

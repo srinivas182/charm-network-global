@@ -16,4 +16,9 @@ final class FakePrint implements PrintService
     {
         return 'fake-'.$order->reference;
     }
+
+    public function cancel(string $jobId): bool
+    {
+        return true;
+    }
 }

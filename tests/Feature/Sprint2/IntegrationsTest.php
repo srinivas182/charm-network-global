@@ -26,12 +26,12 @@ it('shows every provider with its step-by-step guide and field tips, never the s
 
     $this->get('/admin/integrations')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('admin/integrations')
-        ->has('providers', 5)
+        ->has('providers', 9)
         ->where('providers.0.provider', 'nmi')
         ->where('providers.0.modes.sandbox.fields.security_key', ['saved' => true, 'hint' => '•••• 5678'])
         ->where('providers.0.modes.sandbox.fields.tokenization_key.value', 'my-public-key')
         ->has('providers.0.guide.steps', 6)
-        ->has('providers.3.webhooks', 1)
+        ->where('providers.6.provider', 'shopify')->has('providers.6.webhooks', 1)
         ->where('providers.0.fieldDefs.0.tip', fn (string $tip) => str_contains($tip, 'Settings → Security Keys'))
     );
 

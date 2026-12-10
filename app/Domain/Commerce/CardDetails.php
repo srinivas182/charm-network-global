@@ -30,12 +30,13 @@ final readonly class CardDetails
         return new self((string) $data['token'], $s('brand'), $s('last4'), $s('expiry'));
     }
 
-    public function saveFor(int $memberId, string $vaultId): PaymentMethod
+    public function saveFor(int $memberId, string $vaultId, string $gateway): PaymentMethod
     {
         PaymentMethod::query()->where('member_id', $memberId)->update(['is_default' => false]);
 
         return PaymentMethod::create([
             'member_id' => $memberId,
+            'gateway' => $gateway,
             'vault_id' => $vaultId,
             'brand' => $this->brand,
             'last4' => $this->last4,

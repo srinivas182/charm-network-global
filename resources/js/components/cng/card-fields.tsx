@@ -1,6 +1,6 @@
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
-import { type CardResult } from '@/types/commerce';
+import { type CardResult, type PaymentConfig } from '@/types/commerce';
 import { Lock } from 'lucide-react';
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 
@@ -14,9 +14,24 @@ interface CollectJs {
     startPaymentRequest: () => void;
 }
 
+interface StripeCardElement {
+    mount: (selector: string) => void;
+    destroy: () => void;
+    on: (event: 'change' | 'ready', handler: (e: { error?: { message: string } }) => void) => void;
+}
+
+interface StripeJs {
+    elements: () => { create: (type: 'card', options?: Record<string, unknown>) => StripeCardElement };
+    createPaymentMethod: (options: { type: 'card'; card: StripeCardElement }) => Promise<{
+        paymentMethod?: { id: string; card?: { brand?: string; last4?: string; exp_month?: number; exp_year?: number } };
+        error?: { message: string };
+    }>;
+}
+
 declare global {
     interface Window {
         CollectJS?: CollectJs;
+        Stripe?: (key: string) => StripeJs;
     }
 }
 
@@ -26,12 +41,13 @@ export interface CardFieldsHandle {
 }
 
 interface Props {
-    /** NMI public tokenization key; null = test card form (outside production, before NMI is set up). */
-    tokenizationKey: string | null;
+    /** The chosen gateway and its public key; gateway "test" = test card form (outside production, before keys are saved). */
+    payment: PaymentConfig;
     error?: string;
 }
 
 const SCRIPT_URL = 'https://secure.nmi.com/token/Collect.js';
+const STRIPE_URL = 'https://js.stripe.com/v3/';
 
 const testCards = [
     { token: 'fake-ok', label: 'Test card — approved', last4: '4242' },
@@ -40,11 +56,14 @@ const testCards = [
 ];
 
 /**
- * Card entry. With NMI set up, the number, expiry and CVV boxes are secure fields hosted by
- * NMI (Collect.js): card numbers never touch CNG's servers. Before that, outside production,
- * a clearly labelled test card picker stands in.
+ * Card entry. With NMI, the number, expiry and CVV boxes are secure fields hosted by NMI
+ * (Collect.js); with Stripe, a Stripe Elements card box. Either way card numbers never touch
+ * CNG's servers. Before keys are saved, outside production, a test card picker stands in.
  */
-const CardFields = forwardRef<CardFieldsHandle, Props>(function CardFields({ tokenizationKey, error }, ref) {
+const CardFields = forwardRef<CardFieldsHandle, Props>(function CardFields({ payment, error }, ref) {
+    const tokenizationKey = payment.gateway === 'nmi' ? payment.publicKey : null;
+    const stripeKey = payment.gateway === 'stripe' ? payment.publicKey : null;
+    const stripe = useRef<{ js: StripeJs; card: StripeCardElement } | null>(null);
     const pending = useRef<{ resolve: (r: CardResult) => void; reject: (e: Error) => void } | null>(null);
     const [ready, setReady] = useState(false);
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -103,8 +122,63 @@ const CardFields = forwardRef<CardFieldsHandle, Props>(function CardFields({ tok
         return () => script.removeEventListener('load', configure);
     }, [tokenizationKey]);
 
+    useEffect(() => {
+        if (!stripeKey) {
+            return;
+        }
+
+        let card: StripeCardElement | null = null;
+        const mount = () => {
+            if (!window.Stripe) {
+                return;
+            }
+            const js = window.Stripe(stripeKey);
+            card = js.elements().create('card', { hidePostalCode: true, style: { base: { fontSize: '16px' } } });
+            card.mount('#cng-stripe-card');
+            card.on('ready', () => setReady(true));
+            card.on('change', (e) => setFieldErrors({ card: e.error?.message ?? '' }));
+            stripe.current = { js, card };
+        };
+
+        const existing = document.querySelector<HTMLScriptElement>(`script[src="${STRIPE_URL}"]`);
+
+        if (existing && window.Stripe) {
+            mount();
+        } else {
+            const script = existing ?? document.createElement('script');
+            script.src = STRIPE_URL;
+            script.addEventListener('load', mount);
+            if (!existing) {
+                document.head.appendChild(script);
+            }
+        }
+
+        return () => {
+            card?.destroy();
+            stripe.current = null;
+        };
+    }, [stripeKey]);
+
     useImperativeHandle(ref, () => ({
-        tokenize: () => {
+        tokenize: async () => {
+            if (stripeKey) {
+                if (!stripe.current || !ready) {
+                    throw new Error('The secure card form is still loading. Please wait a moment.');
+                }
+                const r = await stripe.current.js.createPaymentMethod({ type: 'card', card: stripe.current.card });
+                if (r.error || !r.paymentMethod) {
+                    throw new Error(r.error?.message ?? 'Please check your card details.');
+                }
+                const c = r.paymentMethod.card;
+
+                return {
+                    token: r.paymentMethod.id,
+                    brand: c?.brand ?? null,
+                    last4: c?.last4 ?? null,
+                    expiry: c?.exp_month && c?.exp_year ? `${String(c.exp_month).padStart(2, '0')}/${String(c.exp_year).slice(-2)}` : null,
+                };
+            }
+
             if (!tokenizationKey) {
                 const card = testCards.find((c) => c.token === testCard) ?? testCards[0];
 
@@ -121,6 +195,21 @@ const CardFields = forwardRef<CardFieldsHandle, Props>(function CardFields({ tok
             });
         },
     }));
+
+    if (stripeKey) {
+        return (
+            <div className="grid gap-1.5">
+                <Label htmlFor="cng-stripe-card">Card</Label>
+                <div id="cng-stripe-card" className="border-input bg-background rounded-md border px-3 py-3" />
+                {fieldErrors.card && <p className="text-sm text-red-600">{fieldErrors.card}</p>}
+                <p className={cn('text-muted-foreground flex items-center gap-1.5 text-xs', !ready && 'animate-pulse')}>
+                    <Lock className="size-3.5" />{' '}
+                    {ready ? 'Secure card field by Stripe. Your card number never reaches CNG.' : 'Loading secure card field…'}
+                </p>
+                {error && <p className="text-sm text-red-600">{error}</p>}
+            </div>
+        );
+    }
 
     if (!tokenizationKey) {
         return (

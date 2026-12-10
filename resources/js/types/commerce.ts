@@ -112,3 +112,10 @@ export interface DeflationMeter {
     bracketCents: number;
     nextBoundaryCents: number;
 }
+
+/** Which card form to show: NMI secure fields, Stripe Elements, or the test card picker. */
+export interface PaymentConfig {
+    gateway: 'nmi' | 'stripe' | 'test';
+    publicKey: string | null;
+    ready: boolean;
+}
