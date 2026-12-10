@@ -17,6 +17,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $member_id
  * @property string $provider
  * @property string $account_ref
+ * @property string|null $provider_token
+ * @property string|null $provider_error
  * @property CarbonImmutable $confirmed_at
  * @property CarbonImmutable|null $replaced_at
  * @property-read Member $member

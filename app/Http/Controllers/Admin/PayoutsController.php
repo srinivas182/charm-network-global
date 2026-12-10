@@ -9,9 +9,11 @@ use App\Domain\Integrations\IntegrationNotConfigured;
 use App\Domain\Payouts\Payout;
 use App\Domain\Payouts\PayoutBatch;
 use App\Domain\Payouts\PayoutProviders;
+use App\Domain\Payouts\PayoutResult;
 use App\Domain\Payouts\PayoutService;
 use App\Http\Auth\StepUpCode;
 use App\Models\User;
+use App\Support\Audit\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -58,6 +60,8 @@ final class PayoutsController
                 ])->all(),
             ],
             'blocked' => Cache::get('payouts.blocked', []),
+            'needsCheck' => Payout::query()->with('member.user:id,name')->where('status', Payout::SENT)->whereNotNull('failure')->latest('id')->limit(50)->get()
+                ->map(fn (Payout $p): array => ['id' => $p->id, 'memberId' => $p->member_id, 'name' => $p->member->user->name, 'cents' => $p->amount_cents, 'note' => (string) $p->failure])->all(),
             'batches' => PayoutBatch::query()->where('status', '!=', PayoutBatch::DRAFT)->withCount([
                 'payouts as paid_count' => fn ($q) => $q->where('status', Payout::PAID),
                 'payouts as failed_count' => fn ($q) => $q->where('status', Payout::FAILED),
@@ -102,5 +106,24 @@ final class PayoutsController
         }
 
         return back()->with('status', "Batch {$batch->id} approved: {$batch->count} payout(s) are being sent.");
+    }
+
+    /** A payout left "to check": finance confirms in the provider's portal whether it was paid. */
+    public function resolve(Request $request, Payout $payout, PayoutService $payouts, StepUpCode $stepUp, AuditLogger $audit): RedirectResponse
+    {
+        $data = $request->validate([
+            'outcome' => ['required', 'in:paid,failed'],
+            'reason' => ['required', 'string', 'min:5', 'max:300'],
+            'code' => ['required', 'string', 'max:12'],
+        ]);
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+        abort_unless($payout->status === Payout::SENT && $payout->failure !== null, 404);
+        $stepUp->verify($user, (string) $data['code']);
+
+        $payouts->settle($payout, new PayoutResult($data['outcome'] === 'paid' ? 'paid' : 'failed', $payout->provider_ref, 'Checked by finance: '.$data['reason']));
+        $audit->record('payouts.resolved', $payout->member, (string) $data['reason'], ['payout' => $payout->id, 'outcome' => $data['outcome']], $user);
+
+        return back()->with('status', $data['outcome'] === 'paid' ? 'Recorded as paid.' : 'Recorded as not paid: the money is back in the member\'s wallet.');
     }
 }

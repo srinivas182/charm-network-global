@@ -45,7 +45,7 @@ Each provider follows the same steps:
 | 4 | NMI (1Merchant) | A $1 live charge on a CNG card, then refund it on A8 |
 | 5 | Lulu | Order one real book to CNG's office |
 | 6 | Shopify | Register the webhooks; place and refund one real order; check A5 |
-| 7 | Paymenture or PayQuicker | **Blocked until the API documents arrive.** Members can still link accounts, and payouts wait in the draft batch. The first payout batch is 13 days after the first sales at the earliest. |
+| 7 | PayQuicker (or Paymenture) | PayQuicker: send one $1 payout to a staff member and see it COMPLETED on A7 after the hourly sync. Paymenture stays blocked until its API documents arrive. The first payout batch is 13 days after the first sales at the earliest. |
 | 8 | Zendesk, Mailchimp | Open a test ticket; opt a test member in and out |
 
 Then run `php artisan cng:go-live-check`. Every ✗ must be fixed. The optional "!" items are noted.
