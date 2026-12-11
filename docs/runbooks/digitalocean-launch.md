@@ -23,11 +23,31 @@ Everything lives in `/opt/cng` on the server:
 | `release.sh`, `rollback.sh`, `backup.sh` | Release, go back one release, database dump |
 | `backups/`, `releases.log`, `certs/`, `nginx/` | Dumps, release history, origin certificate, Cloudflare ranges |
 
-## 1. Once: a plain Ubuntu droplet
+## 1. Once: free the droplet for Docker
 
-The droplet must be plain Ubuntu 24.04 (not the CloudPanel image). DigitalOcean → droplet →
-**Destroy → Rebuild Droplet** → **Ubuntu 24.04 (LTS) x64** → Rebuild. The IP stays the same.
-On your PC, forget the old server identity: `ssh-keygen -R 167.172.225.103`.
+The `web` container needs ports 80 and 443. Use **1a** for a new droplet, or **1b** for a droplet that was
+created from the CloudPanel image (no rebuild needed).
+
+### 1a. Plain Ubuntu 24.04
+
+Nothing to do. (To start clean: DigitalOcean → droplet → **Destroy → Rebuild Droplet** → **Ubuntu 24.04
+(LTS) x64**; the IP stays, then `ssh-keygen -R 167.172.225.103` on your PC.)
+
+### 1b. Droplet with CloudPanel (over SSH, e.g. from PowerShell: `ssh root@167.172.225.103`)
+
+Stop and switch off CloudPanel's web server, database, Redis, PHP and panel services. They stay installed;
+the list is saved so they can be switched back on.
+
+```bash
+systemctl list-unit-files --type=service --no-legend | awk '{print $1}' \
+  | grep -E '^(nginx|mariadb|mysql|redis-server|varnish|proftpd|php[0-9.]+-fpm|clp[a-z0-9-]*)\.service$' \
+  | tee /root/cloudpanel-services.txt | xargs -r systemctl disable --now
+ss -ltnp '( sport = :80 or sport = :443 )'; free -h
+```
+
+The `ss` line must print only its header (nothing listening on 80/443). The CloudPanel admin page on
+port 8443 stops working; the platform does not use it.
+To switch CloudPanel back on later: `systemctl stop docker; xargs -r systemctl enable --now < /root/cloudpanel-services.txt`.
 
 ## 2. Once: let GitHub reach the droplet (5 minutes)
 
