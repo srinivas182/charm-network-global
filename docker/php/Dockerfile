@@ -46,6 +46,7 @@ RUN composer dump-autoload --no-dev --optimize --classmap-authoritative --no-int
     && mkdir -p storage/app/public storage/app/private storage/framework/cache/data \
                 storage/framework/sessions storage/framework/views storage/logs \
     && ln -sfn ../storage/app/public public/storage \
+    && install -d -o www-data -g www-data /var/www/.config \
     && chown -R www-data:www-data storage bootstrap/cache \
     && install -m 755 docker/php/entrypoint.sh /usr/local/bin/cng-entrypoint
 USER www-data

@@ -8,6 +8,7 @@ name: cng
 x-app: &app
   image: ${IMAGE}-app:${CNG_TAG}
   restart: unless-stopped
+  init: true          # passes stop signals to PHP, so containers stop in seconds
   volumes:
     - ./app.env:/var/www/html/.env:ro
     - storage:/var/www/html/storage
@@ -25,7 +26,7 @@ services:
   horizon:
     <<: *app
     command: php artisan horizon
-    stop_grace_period: 90s
+    stop_grace_period: 60s   # lets running jobs finish
 
   scheduler:
     <<: *app

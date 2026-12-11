@@ -64,7 +64,16 @@ jobs:
           grep -q "Release first is live and healthy" /tmp/first.log
       - name: Second release (upgrade path with backup)
         run: |
+          # Probe the site every second during the upgrade to measure how long it is unavailable.
+          touch /tmp/probe.on
+          ( fails=0; while [ -f /tmp/probe.on ]; do
+              curl -fsk --max-time 2 --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/health" >/dev/null 2>&1 || fails=$((fails+1))
+              sleep 1
+            done; echo "$fails" > /tmp/probe.fails ) &
           sudo -u deploy env NO_PULL=1 /opt/cng/release.sh second 2>&1 | tee /tmp/second.log
+          rm -f /tmp/probe.on; wait
+          echo "Seconds unavailable during the upgrade: $(cat /tmp/probe.fails)"
+          test "$(cat /tmp/probe.fails)" -le 10
           grep -q "Backup written" /tmp/second.log
           grep -q "Release second is live and healthy" /tmp/second.log
           if grep -q "One-time link" /tmp/second.log; then echo "Owner created twice"; exit 1; fi

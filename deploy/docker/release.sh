@@ -5,8 +5,9 @@
 #  1. pull the release's images (skipped with NO_PULL=1 when they were built on this machine)
 #  2. start the database and Redis; first time only: phone-notification keys
 #  3. back up the database (not on the first install), run pending migrations, create the Owner if missing
-#  4. switch the app, Horizon, scheduler and web containers to the new images and check /health
-#  5. if the check fails, go back to the previous images
+#  4. switch the app and web containers to the new images (a few seconds) and check /health;
+#     if the check fails, go back to the previous images
+#  5. then let Horizon finish its running jobs and switch Horizon and the scheduler
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 
@@ -57,11 +58,15 @@ echo "==> Migrations"
 
 echo "==> Switching to $TAG"
 set_setting compose.env CNG_TAG "$TAG"
-./dc up -d --remove-orphans
+./dc up -d --no-deps app web
 
 DOMAIN="$(grep -E '^DOMAIN=' compose.env | cut -d= -f2-)"
 for _ in $(seq 1 20); do
   if curl -fsS -k --max-time 5 --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/health" >/dev/null 2>&1; then
+    echo "==> Queue workers and scheduler"
+    ./dc exec -T horizon php artisan horizon:terminate >/dev/null 2>&1 || true
+    ./dc up -d --no-deps horizon scheduler
+    ./dc up -d --remove-orphans
     echo "$(date -u +%FT%TZ) $TAG live" >> releases.log
     echo "Release $TAG is live and healthy."
     docker image prune -af --filter "until=336h" >/dev/null 2>&1 || true   # unused images older than 14 days
@@ -75,6 +80,6 @@ echo "Health check failed. Recent app log:"
 if [ -n "$PREVIOUS" ] && [ "$PREVIOUS" != none ] && [ "$PREVIOUS" != "$TAG" ]; then
   echo "Going back to $PREVIOUS."
   set_setting compose.env CNG_TAG "$PREVIOUS"
-  ./dc up -d --remove-orphans
+  ./dc up -d --no-deps app web
 fi
 exit 1
