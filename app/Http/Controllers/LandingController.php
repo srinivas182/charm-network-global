@@ -102,8 +102,7 @@ final class LandingController
     private function website(Request $request, SitePage $page): Response
     {
         $sponsor = $this->sponsorFromCookie($request) ?? $this->sponsors->root();
-        /** @var array<string, mixed> $content */
-        $content = $page->published;
+        $content = $page->published ?? [];
 
         return Inertia::render('site/page', $this->website->page($page, $content, $sponsor, $this->sponsorFromCookie($request) !== null))
             ->withViewData(['meta' => $this->website->meta($page, $content, $page->url())]);

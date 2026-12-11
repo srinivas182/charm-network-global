@@ -200,9 +200,7 @@ final class WebsiteEditor
         $texts = [];
         foreach (['en', 'es'] as $locale) {
             if (is_array($draft[$locale])) {
-                /** @var list<array{id: string, type: string, data: array<string, mixed>}> $blocks */
-                $blocks = $draft[$locale]['blocks'];
-                foreach (Blocks::texts($blocks) as $field => $text) {
+                foreach (Blocks::texts($draft[$locale]['blocks'] ?? []) as $field => $text) {
                     $texts["{$field} · {$locale}"] = $text;
                 }
             }
