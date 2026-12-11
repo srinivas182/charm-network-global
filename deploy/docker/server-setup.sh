@@ -26,8 +26,18 @@ export DEBIAN_FRONTEND=noninteractive
 
 . /etc/os-release
 case "$VERSION_ID" in 22.04|24.04) ;; *) echo "Ubuntu 22.04 or 24.04 expected, found $PRETTY_NAME"; exit 1 ;; esac
-if [ -d /home/clp ] || command -v clpctl >/dev/null 2>&1; then
-  echo "This droplet runs CloudPanel. Rebuild it with plain Ubuntu 24.04 first (see the launch runbook)."; exit 1
+# The web container needs ports 80 and 443. On a droplet made from the CloudPanel image, stop and disable
+# CloudPanel's services first (runbook, "Droplet with CloudPanel"); they stay installed and can be re-enabled.
+BUSY="$(ss -Hltnp '( sport = :80 or sport = :443 )' 2>/dev/null | grep -v docker-proxy || true)"
+if [ -n "$BUSY" ]; then
+  echo "Ports 80/443 are in use by another web server:"; printf '%s\n' "$BUSY"
+  if [ -d /home/clp ]; then echo "This droplet runs CloudPanel: stop its services first (runbook, section 1b)."; fi
+  exit 1
+fi
+if [ -d /home/clp ]; then
+  for svc in mariadb mysql redis-server varnish; do
+    if systemctl is-active --quiet "$svc" 2>/dev/null; then echo "Note: CloudPanel's $svc is still running and using memory (runbook, section 1b)."; fi
+  done
 fi
 
 echo "==> Packages"
