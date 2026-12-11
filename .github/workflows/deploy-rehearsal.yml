@@ -80,7 +80,11 @@ jobs:
         run: |
           set -x
           curl -fsS -k --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/health"; echo
-          test "$(curl -s -k --resolve "$DOMAIN:443:127.0.0.1" -o /dev/null -w '%{http_code}' "https://$DOMAIN/")" = 200
+          for path in / /login /join /forgot-password "/reset-password/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef?email=owner%40example.com"; do
+            code="$(curl -s -k --resolve "$DOMAIN:443:127.0.0.1" -c /tmp/jar -b /tmp/jar -o /dev/null -w '%{http_code}' "https://$DOMAIN$path")"
+            echo "$path $code"; test "$code" = 200
+          done
+          sudo -u deploy /opt/cng/dc logs web 2>&1 | grep -i "too big header" && exit 1 || true
           curl -s -k --resolve "$DOMAIN:443:127.0.0.1" -o /dev/null -D - "https://$DOMAIN/build/manifest.json" | head -1
           test "$(curl -s -k --resolve "www.$DOMAIN:443:127.0.0.1" -o /dev/null -w '%{redirect_url}' "https://www.$DOMAIN/")" = "https://$DOMAIN/"
           test "$(curl -s --resolve "$DOMAIN:80:127.0.0.1" -o /dev/null -w '%{redirect_url}' "http://$DOMAIN/join")" = "https://$DOMAIN/join"
