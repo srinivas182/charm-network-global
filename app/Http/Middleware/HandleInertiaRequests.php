@@ -53,6 +53,8 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $user === null ? null : $user->only(['id', 'name', 'email', 'email_verified_at']),
                 'isAdmin' => $user instanceof User && $user->isStaff(),
+                // Staff role name for the "Viewing as" switch and the role badge (e.g. Owner).
+                'staffRole' => $user instanceof User && $user->isStaff() ? $user->staffRole?->name : null,
                 'capabilities' => $user instanceof User && $user->isStaff()
                     ? array_values(array_filter(Capability::values(), fn (string $c): bool => $user->hasCapability(Capability::from($c))))
                     : [],

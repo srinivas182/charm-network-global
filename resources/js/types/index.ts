@@ -3,6 +3,7 @@ import { LucideIcon } from 'lucide-react';
 export interface Auth {
     user: User;
     isAdmin: boolean;
+    staffRole: string | null;
     capabilities: string[];
     member: { id: number; status: MemberStatus; link: string; country: string | null; fx: Fx | null } | null;
 }
