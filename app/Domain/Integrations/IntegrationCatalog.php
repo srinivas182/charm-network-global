@@ -84,15 +84,15 @@ final class IntegrationCatalog
                 new Field('shipping_level', 'Shipping speed', 'MAIL (cheapest), PRIORITY_MAIL, GROUND, EXPEDITED or EXPRESS. Members pay the flat shipping in the comp plan whatever you choose.', default: 'MAIL'),
             ],
             Provider::Shopify => [
-                new Field('shop_domain', 'Store address (myshopify.com)', 'Shopify admin → Settings → Domains. Use the address that ends in .myshopify.com, not billyisaac.shop.', placeholder: 'billy-isaac.myshopify.com'),
+                new Field('shop_domain', 'Store address (myshopify.com)', 'Shopify admin → Settings → Domains. Use the address that ends in .myshopify.com, not billyisaac.shop.', placeholder: 'billy-isaac.myshopify.com', pattern: '/^(https?:\/\/)?[a-z0-9][a-z0-9-]*\.myshopify\.com\/?$/i', patternHint: 'Use the store address that ends in .myshopify.com (Shopify admin → Settings → Domains), not billyisaac.shop.'),
                 new Field('client_id', 'Client ID', 'dev.shopify.com → Apps → CNG Platform → Settings → copy "Client ID".'),
                 new Field('client_secret', 'Client secret', 'Same page → reveal and copy "Client secret". It also proves that order updates really come from Shopify.', secret: true),
             ],
             Provider::Twilio => [
-                new Field('account_sid', 'Account SID', 'console.twilio.com → Account Dashboard → Account Info → "Account SID" (starts with AC).', placeholder: 'AC…'),
+                new Field('account_sid', 'Account SID', 'console.twilio.com → Account Dashboard → Account Info → "Account SID" (starts with AC).', placeholder: 'AC…', pattern: '/^AC[0-9a-f]{32}$/i', patternHint: 'The Account SID starts with AC followed by 32 letters and numbers.'),
                 new Field('auth_token', 'Auth token', 'Same box → "Auth Token" → Show, then copy.', secret: true),
-                new Field('messaging_service_sid', 'Messaging service SID (alerts)', 'Optional, for account texts (alerts). console.twilio.com → Messaging → Services → your service → "Messaging Service SID" (starts with MG). US numbers need A2P 10DLC registration first.', required: false, placeholder: 'MG…'),
-                new Field('verify_service_sid', 'Verify service SID', 'console.twilio.com → Verify → Services → your service (e.g. "Charm Network Global") → "Service SID" (starts with VA).', placeholder: 'VA…'),
+                new Field('messaging_service_sid', 'Messaging service SID (alerts)', 'Optional, for account texts (alerts). console.twilio.com → Messaging → Services → your service → "Messaging Service SID" (starts with MG). US numbers need A2P 10DLC registration first.', required: false, placeholder: 'MG…', pattern: '/^MG[0-9a-f]{32}$/i', patternHint: 'A Messaging Service SID starts with MG. A value starting with SK is an API key, which the platform does not use. Leave this box empty if you have no messaging service.'),
+                new Field('verify_service_sid', 'Verify service SID', 'console.twilio.com → Verify → Services → your service (e.g. "Charm Network Global") → "Service SID" (starts with VA).', placeholder: 'VA…', pattern: '/^VA[0-9a-f]{32}$/i', patternHint: 'The Verify service SID starts with VA. Open Verify → Services in the Twilio console and copy the Service SID.'),
             ],
         };
     }
