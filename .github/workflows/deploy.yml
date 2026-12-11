@@ -1,15 +1,16 @@
-# Deploy to CNG's DigitalOcean droplet (single server behind Cloudflare).
+# Deploy to CNG's DigitalOcean droplet (Docker, one server behind Cloudflare).
 #
 # Run it from GitHub: Actions → Deploy → Run workflow.
 #   ref        the branch or tag to release (default main; only green, merged code)
 #   provision  tick for the first run, or to change server settings (Twilio, email, certificate)
 #
-# The release is built here (PHP dependencies and front end), copied to the server and switched on
-# with deploy/activate.sh, which backs up the database, migrates and checks /health (rolling back
-# if the check fails). The server never needs access to this private repository.
+# Builds the "app" and "web" images, pushes them to GitHub's private container registry
+# (ghcr.io/<owner>/<repo>-app|web:<commit>), then on the server /opt/cng/release.sh pulls them,
+# backs up the database, migrates, switches the containers and checks /health (going back to the
+# previous images if the check fails). The server never needs access to this repository.
 #
 # Secrets (Settings → Secrets and variables → Actions):
-#   DEPLOY_SSH_KEY                  private key whose public half is in root's and deploy's authorized_keys
+#   DEPLOY_SSH_KEY                  private key whose public half is in root's authorized_keys
 #   OWNER_NAME, OWNER_EMAIL, OWNER_PHONE
 #   TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_VERIFY_SERVICE_SID
 #   MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD   (optional until email is chosen)
@@ -42,46 +43,60 @@ env:
 
 jobs:
   build:
-    name: Build release
+    name: Build images
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      image: ${{ steps.meta.outputs.image }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref }}
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.4'
-          extensions: gd, exif, intl, bcmath, redis
-          tools: composer:v2
-      - name: PHP dependencies (production only)
-        run: composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader --classmap-authoritative
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-      - name: Front end
-        run: npm ci --no-audit --no-fund && npm run build
-      - name: Package
+      - id: meta
         run: |
-          rm -rf node_modules tests .git .github storage/logs/* .env
-          tar --exclude='./release.tar.gz' -czf /tmp/release.tar.gz .
-          mv /tmp/release.tar.gz release.tar.gz
-          ls -lh release.tar.gz
-      - uses: actions/upload-artifact@v4
+          echo "tag=$(git rev-parse --short=12 HEAD)" >> "$GITHUB_OUTPUT"
+          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
         with:
-          name: release
-          path: release.tar.gz
-          retention-days: 7
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: App image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/php/Dockerfile
+          target: app
+          push: true
+          tags: ${{ steps.meta.outputs.image }}-app:${{ steps.meta.outputs.tag }}
+          cache-from: type=gha,scope=app
+          cache-to: type=gha,scope=app,mode=max
+      - name: Web image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/php/Dockerfile
+          target: web
+          push: true
+          tags: ${{ steps.meta.outputs.image }}-web:${{ steps.meta.outputs.tag }}
+          cache-from: type=gha,scope=app
 
   deploy:
     name: Deploy to charmnetworkglobal.com
     needs: build
     runs-on: ubuntu-latest
     environment: production
+    permissions:
+      contents: read
+      packages: read
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
         with:
-          name: release
+          ref: ${{ inputs.ref }}
       - name: SSH key
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
@@ -123,20 +138,22 @@ jobs:
               printf '%s=%q\n' "$v" "${!v}"
             done
           } > provision.env
-          mkdir -p x && tar -xzf release.tar.gz -C x ./deploy/provision.sh
           scp -q provision.env root@cng:/root/cng-provision.env
-          scp -q x/deploy/provision.sh root@cng:/root/cng-provision.sh
+          scp -q deploy/docker/server-setup.sh root@cng:/root/cng-server-setup.sh
           rm -f provision.env
-          ssh root@cng 'bash /root/cng-provision.sh && rm -f /root/cng-provision.sh'
+          ssh root@cng 'bash /root/cng-server-setup.sh && rm -f /root/cng-server-setup.sh'
 
       - name: Release
         env:
-          REF: ${{ inputs.ref }}
+          TAG: ${{ needs.build.outputs.tag }}
+          IMAGE: ${{ needs.build.outputs.image }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
         run: |
-          LABEL="$(printf '%s' "$REF" | tr -c 'a-zA-Z0-9-' '-' | cut -c1-12)-${GITHUB_RUN_NUMBER}"
-          scp -q release.tar.gz deploy@cng:/tmp/cng-release.tar.gz
-          # shellcheck disable=SC2029  # LABEL is meant to expand here, before it is sent
-          ssh deploy@cng "rm -rf /tmp/cng-activate && mkdir -p /tmp/cng-activate && tar -xzf /tmp/cng-release.tar.gz -C /tmp/cng-activate ./deploy/activate.sh ./deploy/backup.sh ./deploy/rollback.sh && bash /tmp/cng-activate/deploy/activate.sh /tmp/cng-release.tar.gz '$LABEL'"
+          scp -q deploy/docker/compose.yml deploy/docker/dc deploy/docker/release.sh deploy/docker/backup.sh deploy/docker/rollback.sh deploy@cng:/opt/cng/
+          # The registry token (valid only while this job runs) goes over stdin, never on a command line.
+          # shellcheck disable=SC2029  # values are meant to expand here, before they are sent
+          printf '%s\n' "$REGISTRY_TOKEN" | ssh deploy@cng "chmod +x /opt/cng/*.sh /opt/cng/dc && REGISTRY_USER='$ACTOR' IMAGE='$IMAGE' /opt/cng/release.sh '$TAG'"
 
       - name: Check through Cloudflare
         run: |

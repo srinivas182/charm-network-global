@@ -1,0 +1,69 @@
+# Production web server (the nginx image fills in ${CNG_DOMAIN} at start).
+# /etc/nginx/cng/cloudflare.conf is written by deploy/docker/server-setup.sh: Cloudflare's address ranges
+# for real visitor IPs, and $cng_allowed, which lets only Cloudflare (and this server) reach the site.
+include /etc/nginx/cng/cloudflare.conf;
+
+server_tokens off;
+client_max_body_size 14m;
+resolver 127.0.0.11 valid=10s ipv6=off;
+
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    server_name _;
+    if ($cng_allowed = 0) { return 444; }
+    location = /nginx-health { access_log off; return 200 "ok\n"; }
+    location / { return 301 https://${CNG_DOMAIN}$request_uri; }
+}
+
+server {
+    listen 443 ssl default_server;
+    listen [::]:443 ssl default_server;
+    http2 on;
+    server_name _;
+    ssl_certificate /etc/nginx/certs/origin.pem;
+    ssl_certificate_key /etc/nginx/certs/origin.key;
+    if ($cng_allowed = 0) { return 444; }
+    return 301 https://${CNG_DOMAIN}$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name ${CNG_DOMAIN};
+    ssl_certificate /etc/nginx/certs/origin.pem;
+    ssl_certificate_key /etc/nginx/certs/origin.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    if ($cng_allowed = 0) { return 444; }
+
+    root /var/www/html/public;
+    index index.php;
+    charset utf-8;
+
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml text/plain;
+
+    location /build/ { expires 1y; add_header Cache-Control "public, immutable"; try_files $uri =404; }
+    location / { try_files $uri $uri/ /index.php?$query_string; }
+    location = /favicon.ico { access_log off; log_not_found off; }
+    location = /robots.txt  { access_log off; log_not_found off; }
+
+    location ~ \.php$ {
+        try_files $uri =404;
+        set $php_upstream app:9000;
+        fastcgi_pass $php_upstream;
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+        fastcgi_param DOCUMENT_ROOT $document_root;
+        fastcgi_param HTTPS on;
+        fastcgi_read_timeout 60;
+        fastcgi_hide_header X-Powered-By;
+    }
+
+    location ~ /\.(?!well-known).* { deny all; }
+}

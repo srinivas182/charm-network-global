@@ -1,12 +1,14 @@
-# Rehearses the production setup on a fresh Ubuntu machine whenever the deploy scripts change:
-# builds the release exactly like "Deploy", runs deploy/provision.sh and deploy/activate.sh on the
-# runner itself, then checks /health, the first-install Owner link and a second (upgrade) release.
+# Rehearses the Docker production setup on a fresh Ubuntu machine whenever the deploy files change:
+# builds the app and web images like "Deploy", runs server-setup.sh and release.sh on the runner,
+# then checks /health, the first-install Owner link, a second (upgrade) release and a rollback.
 name: Deploy rehearsal
 
 on:
   pull_request:
     paths:
       - 'deploy/**'
+      - 'docker/**'
+      - '.dockerignore'
       - '.github/workflows/deploy*.yml'
       - 'app/Console/Commands/InstallPlatform.php'
   workflow_dispatch:
@@ -17,31 +19,28 @@ permissions:
 jobs:
   rehearse:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
+    env:
+      IMAGE: local/cng
+      DOMAIN: charmnetworkglobal.com
     steps:
       - uses: actions/checkout@v4
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.4'
-          extensions: gd, exif, intl, bcmath, redis
-          tools: composer:v2
-      - run: composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader --classmap-authoritative
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-      - run: npm ci --no-audit --no-fund && npm run build
-      - name: Package (same as Deploy)
+      - uses: docker/setup-buildx-action@v3
+      - name: Build images (same as Deploy)
         run: |
-          cp deploy/provision.sh /tmp/provision.sh
-          rm -rf node_modules tests .git .github storage/logs/* .env
-          tar -czf /tmp/release.tar.gz .
+          docker buildx build --load -f docker/php/Dockerfile --target app -t "$IMAGE-app:first" .
+          docker buildx build --load -f docker/php/Dockerfile --target web -t "$IMAGE-web:first" .
+          docker tag "$IMAGE-app:first" "$IMAGE-app:second"
+          docker tag "$IMAGE-web:first" "$IMAGE-web:second"
+          docker images | grep local/cng
+      - name: Local development image still builds
+        run: docker buildx build -f docker/php/Dockerfile --target dev -t local/cng-dev .
       - name: Set up the server
         run: |
           ssh-keygen -q -t ed25519 -N '' -f /tmp/k
           umask 077
           cat > /tmp/cng-provision.env <<ENV
-          DOMAIN=charmnetworkglobal.com
+          DOMAIN=$DOMAIN
           DEPLOY_PUBKEY='$(cat /tmp/k.pub)'
           OWNER_NAME='William Isaac Mills'
           OWNER_EMAIL=owner@example.com
@@ -49,32 +48,61 @@ jobs:
           TWILIO_ACCOUNT_SID=ACtest
           TWILIO_AUTH_TOKEN=test
           TWILIO_VERIFY_SERVICE_SID=VAtest
-          MYSQL_ROOT_PASSWORD=root
+          MAIL_PASSWORD='p\$ss "quoted"'
           SKIP_FIREWALL=1
           ENV
           sudo mv /tmp/cng-provision.env /root/cng-provision.env
-          sudo systemctl disable --now apache2 2>/dev/null || true   # the runner has Apache on port 80; a droplet does not
-          sudo bash /tmp/provision.sh
+          sudo systemctl disable --now apache2 nginx mysql 2>/dev/null || true   # the runner has web servers on 80/443; a droplet does not
+          sudo bash deploy/docker/server-setup.sh
+          sudo install -o deploy -g deploy -m 755 deploy/docker/compose.yml deploy/docker/dc deploy/docker/release.sh deploy/docker/backup.sh deploy/docker/rollback.sh /opt/cng/
+          sudo ls -la /opt/cng
       - name: First release
         run: |
-          sudo install -o deploy -g deploy -m 600 /tmp/release.tar.gz /tmp/cng-release.tar.gz
-          sudo -u deploy bash -c 'mkdir -p /tmp/a && tar -xzf /tmp/cng-release.tar.gz -C /tmp/a ./deploy/activate.sh ./deploy/backup.sh ./deploy/rollback.sh && bash /tmp/a/deploy/activate.sh /tmp/cng-release.tar.gz first' | tee /tmp/first.log
+          sudo -u deploy env NO_PULL=1 IMAGE="$IMAGE" /opt/cng/release.sh first 2>&1 | tee /tmp/first.log
           grep -q "One-time link to set the Owner password" /tmp/first.log
-          grep -q "is live and healthy" /tmp/first.log
+          grep -q "Created phone notification keys" /tmp/first.log
+          grep -q "Release first is live and healthy" /tmp/first.log
       - name: Second release (upgrade path with backup)
         run: |
-          sleep 1
-          sudo install -o deploy -g deploy -m 600 /tmp/release.tar.gz /tmp/cng-release.tar.gz
-          sudo -u deploy bash -c 'bash /tmp/a/deploy/activate.sh /tmp/cng-release.tar.gz second' | tee /tmp/second.log
+          # Probe the site every second during the upgrade to measure how long it is unavailable.
+          touch /tmp/probe.on
+          ( fails=0; while [ -f /tmp/probe.on ]; do
+              curl -fsk --max-time 2 --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/health" >/dev/null 2>&1 || fails=$((fails+1))
+              sleep 1
+            done; echo "$fails" > /tmp/probe.fails ) &
+          sudo -u deploy env NO_PULL=1 /opt/cng/release.sh second 2>&1 | tee /tmp/second.log
+          rm -f /tmp/probe.on; wait
+          echo "Seconds unavailable during the upgrade: $(cat /tmp/probe.fails)"
+          test "$(cat /tmp/probe.fails)" -le 10
           grep -q "Backup written" /tmp/second.log
-          grep -q "is live and healthy" /tmp/second.log
-          ! grep -q "One-time link" /tmp/second.log
+          grep -q "Release second is live and healthy" /tmp/second.log
+          if grep -q "One-time link" /tmp/second.log; then echo "Owner created twice"; exit 1; fi
+          if grep -q "Created phone notification keys" /tmp/second.log; then echo "Keys replaced"; exit 1; fi
       - name: Checks
         run: |
-          curl -fsS -k --resolve charmnetworkglobal.com:443:127.0.0.1 https://charmnetworkglobal.com/health
-          curl -fsS -k --resolve charmnetworkglobal.com:443:127.0.0.1 -o /dev/null -w "home %{http_code}\n" https://charmnetworkglobal.com/
-          curl -fsS -k --resolve www.charmnetworkglobal.com:443:127.0.0.1 -o /dev/null -w "www %{http_code} -> %{redirect_url}\n" https://www.charmnetworkglobal.com/
-          sudo supervisorctl status
-          sudo -u deploy php /var/www/cng/current/artisan cng:go-live-check || true
-          find /var/www/cng/releases -mindepth 1 -maxdepth 1 -type d | wc -l
-          sudo test "$(stat -c %a /var/www/cng/shared/.env)" = 600
+          set -x
+          curl -fsS -k --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/health"; echo
+          test "$(curl -s -k --resolve "$DOMAIN:443:127.0.0.1" -o /dev/null -w '%{http_code}' "https://$DOMAIN/")" = 200
+          curl -s -k --resolve "$DOMAIN:443:127.0.0.1" -o /dev/null -D - "https://$DOMAIN/build/manifest.json" | head -1
+          test "$(curl -s -k --resolve "www.$DOMAIN:443:127.0.0.1" -o /dev/null -w '%{redirect_url}' "https://www.$DOMAIN/")" = "https://$DOMAIN/"
+          test "$(curl -s --resolve "$DOMAIN:80:127.0.0.1" -o /dev/null -w '%{redirect_url}' "http://$DOMAIN/join")" = "https://$DOMAIN/join"
+          sudo -u deploy /opt/cng/dc ps
+          test "$(sudo -u deploy /opt/cng/dc ps --status running -q | wc -l)" = 6
+          sudo -u deploy /opt/cng/dc exec -T app php artisan cng:go-live-check || true
+          sudo -u deploy /opt/cng/dc exec -T app php artisan horizon:status
+          sudo -u deploy /opt/cng/dc exec -T app php -r 'echo ini_get("opcache.validate_timestamps") === "0" ? "opcache ok\n" : exit(1);'
+          # shellcheck disable=SC2016  # a literal dollar sign in the expected password
+          sudo -u deploy /opt/cng/dc exec -T app php artisan tinker --execute='echo config("mail.mailers.smtp.password");' | grep -F 'p$ss "quoted"'
+          sudo test "$(sudo stat -c %a /opt/cng/app.env)" = 640
+          sudo test "$(sudo stat -c %a /opt/cng/compose.env)" = 600
+          sudo ls /opt/cng/backups | grep -q before-second
+          cat /opt/cng/releases.log 2>/dev/null || sudo cat /opt/cng/releases.log
+      - name: Rollback
+        run: |
+          sudo -u deploy /opt/cng/rollback.sh | tee /tmp/rollback.log
+          grep -q "Rolled back to first" /tmp/rollback.log
+          sleep 5
+          curl -fsS -k --retry 5 --retry-delay 3 --retry-all-errors --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/health"; echo
+      - name: Logs on failure
+        if: failure()
+        run: sudo -u deploy /opt/cng/dc logs --tail 80 || true

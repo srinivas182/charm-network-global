@@ -1,20 +1,38 @@
-# Launch on DigitalOcean (charmnetworkglobal.com)
+# Launch on DigitalOcean (charmnetworkglobal.com) — Docker
 
-One droplet (`167.172.225.103`) behind Cloudflare. GitHub builds each release and deploys it;
-the server never needs access to the private repository.
+One droplet (`167.172.225.103`, plain **Ubuntu 24.04**, no control panel) behind Cloudflare.
+GitHub builds the images after CI is green, pushes them to GitHub's private container registry, and the
+server pulls and switches to them. The server never needs access to the repository.
 
-| Part | On the droplet |
+| Container | What it runs |
 |---|---|
-| Web | nginx + PHP 8.4-FPM, HTTPS from Cloudflare only (firewall) |
-| Data | MySQL 8 (local), nightly dump to `/var/www/cng/backups` plus a dump before every release |
-| Queue, cache, sessions | Redis (local, password, not reachable from outside) |
-| Background work | Horizon under Supervisor; the Laravel scheduler from cron |
-| Safety | SSH keys only, fail2ban, unattended security updates, 2 GB swap |
+| `web` | nginx: HTTPS from Cloudflare only, static files, passes PHP to `app` |
+| `app` | PHP 8.4-FPM with the code and built front end inside the image |
+| `horizon` | Queue workers (same image as `app`) |
+| `scheduler` | `php artisan schedule:work` (same image) |
+| `mysql` | MySQL 8.4, data in the `cng_mysql` volume; dump before every release and nightly |
+| `redis` | Cache, sessions and queues, password protected, not reachable from outside |
 
-## 1. Once: let GitHub reach the droplet (5 minutes)
+Everything lives in `/opt/cng` on the server:
 
-1. DigitalOcean → your droplet → **Access → Launch Droplet Console** (logs you in as root).
-2. Paste these lines and press Enter:
+| File | Purpose |
+|---|---|
+| `compose.yml`, `dc` | The stack, and a `docker compose` shortcut that uses the right files |
+| `compose.env` | Image name, current release tag, database and Redis passwords (private) |
+| `app.env` | Laravel settings, mounted read-only as the app's `.env` |
+| `release.sh`, `rollback.sh`, `backup.sh` | Release, go back one release, database dump |
+| `backups/`, `releases.log`, `certs/`, `nginx/` | Dumps, release history, origin certificate, Cloudflare ranges |
+
+## 1. Once: a plain Ubuntu droplet
+
+The droplet must be plain Ubuntu 24.04 (not the CloudPanel image). DigitalOcean → droplet →
+**Destroy → Rebuild Droplet** → **Ubuntu 24.04 (LTS) x64** → Rebuild. The IP stays the same.
+On your PC, forget the old server identity: `ssh-keygen -R 167.172.225.103`.
+
+## 2. Once: let GitHub reach the droplet (5 minutes)
+
+1. Sign in as root (`ssh root@167.172.225.103`, or DigitalOcean → droplet → **Access → Launch Droplet Console**).
+2. Paste:
 
    ```bash
    ssh-keygen -q -t ed25519 -N '' -C github-actions-deploy -f /root/cng_deploy
@@ -23,11 +41,11 @@ the server never needs access to the private repository.
    ```
 
 3. Copy everything printed, from `-----BEGIN OPENSSH PRIVATE KEY-----` to `-----END OPENSSH PRIVATE KEY-----`.
-4. In GitHub, open the repository → **Settings → Secrets and variables → Actions → New repository
-   secret**. Name: `DEPLOY_SSH_KEY`. Paste the key and save.
-5. Back in the console, delete the copy on the server: `rm /root/cng_deploy`
+4. GitHub → repository → **Settings → Secrets and variables → Actions → New repository secret**.
+   Name `DEPLOY_SSH_KEY`, paste the key, save.
+5. Delete the server's copy: `rm /root/cng_deploy`
 
-## 2. Once: the other secrets (same GitHub screen)
+## 3. Once: the other secrets (same GitHub screen)
 
 | Secret | What to enter | Needed |
 |---|---|---|
@@ -37,42 +55,55 @@ the server never needs access to the private repository.
 | `TWILIO_ACCOUNT_SID` | Twilio Console → Account info | yes |
 | `TWILIO_AUTH_TOKEN` | Twilio Console → Account info | yes |
 | `TWILIO_VERIFY_SERVICE_SID` | Twilio → Verify → Services → create "Charm Network Global" → Service SID (starts with VA) | yes |
-| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | SMTP details of the email service (Postmark, SendGrid, Brevo, Amazon SES…) | before members join |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | SMTP details of the email service | before members join |
 | `SENTRY_DSN` | Error monitoring (sentry.io project DSN) | recommended |
 | `ORIGIN_CERT`, `ORIGIN_KEY` | Cloudflare → SSL/TLS → Origin Server → Create certificate (15 years) | recommended |
 
-Without email, the first deploy prints a one-time link to set William's password in the
-GitHub run log (only people with access to the repository can see it). It expires in 60 minutes.
+Without email, the first release prints a one-time link to set William's password in the GitHub run
+log (only people with access to the repository can see it). It expires in 60 minutes.
 
-## 3. Cloudflare settings
+## 4. Cloudflare settings
 
 - DNS: `charmnetworkglobal.com` and `www` as **A records to 167.172.225.103, proxied (orange cloud)**.
-- SSL/TLS mode: **Full (strict)** if you added the Origin Certificate; otherwise **Full**. Never Flexible.
-- SSL/TLS → Edge Certificates: **Always Use HTTPS** on, minimum TLS 1.2.
-- The server only accepts web traffic from Cloudflare, so the orange cloud must stay on.
-- Email DNS: add the SPF, DKIM and DMARC records your email service gives you, so sign-in and
-  order emails don't go to spam.
+- SSL/TLS mode: **Full (strict)** with the Origin Certificate; otherwise **Full**. Never Flexible.
+- Edge Certificates: **Always Use HTTPS** on, minimum TLS 1.2.
+- The site answers only requests that come through Cloudflare, so the orange cloud must stay on.
+- Email DNS: the SPF, DKIM and DMARC records your email service gives you.
 
-## 4. Deploy
+## 5. Deploy
 
 GitHub → **Actions → Deploy → Run workflow**:
 
-- First time: `ref` = `main`, tick **provision**. This takes about 8 minutes: it sets up the
-  server, then releases.
-- Later releases: leave provision unticked (about 3 minutes). Tick it again only to change Twilio,
-  email, Sentry or the certificate.
+- First time: `ref` = `main`, tick **provision** (about 10 minutes: installs Docker, sets up the server,
+  builds and releases).
+- Later releases: leave provision unticked. Tick it again only to change Twilio, email, Sentry or the certificate.
 
-Each release backs up the database and runs only new migrations. It checks `/health` and goes back
-to the previous release by itself if the check fails.
+Each release backs up the database, runs only new migrations, switches the containers (a few seconds)
+and checks `/health`; if the check fails it goes back to the previous images by itself.
 
-To go back one release by hand: in the droplet console, `sudo -u deploy /var/www/cng/current/deploy/rollback.sh`.
+## 6. After the first deploy
 
-## 5. After the first deploy
-
-1. Open the link from the run log (or the email) and set William's password, then sign in at
+1. Open the link from the run log (or the email), set William's password, sign in at
    https://charmnetworkglobal.com/login with the SMS code.
-2. Super Admin → **Integrations**: email, NMI (1Merchant), Avalara, Lulu, Shopify, PayQuicker. Use
-   sandbox keys first, then go live one at a time (cut-over runbook, section 2).
-3. Run the go-live check from the droplet console:
-   `sudo -u deploy php /var/www/cng/current/artisan cng:go-live-check`.
-4. Decide what happens to the old WordPress site, which the domain no longer shows.
+2. Super Admin → **Integrations**: email, NMI (1Merchant), Avalara, Lulu, Shopify, PayQuicker. Sandbox
+   keys first, then live one at a time (cut-over runbook, section 2).
+3. Go-live check: `ssh deploy@167.172.225.103` (with the same key) or as root `su - deploy`, then
+   `/opt/cng/dc exec app php artisan cng:go-live-check`.
+4. Turn on DigitalOcean droplet **Backups** (weekly snapshots, the off-server copy).
+5. Resize to 4 GB before real member traffic (droplet → Resize; the IP stays).
+
+## Day-to-day for developers (as the `deploy` user)
+
+| Task | Command |
+|---|---|
+| What is running | `/opt/cng/dc ps` |
+| Logs | `/opt/cng/dc logs -f app` (or `web`, `horizon`, `scheduler`, `mysql`) |
+| Artisan | `/opt/cng/dc exec app php artisan <command>` |
+| Database shell | `/opt/cng/dc exec mysql sh -c 'mysql -u cng -p"$MYSQL_PASSWORD" cng'` |
+| Backup now | `/opt/cng/backup.sh manual` |
+| Restore a dump | `gunzip -c /opt/cng/backups/<file>.sql.gz \| /opt/cng/dc exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u cng cng'` |
+| Go back one release | `/opt/cng/rollback.sh` (migrations are reversed deliberately: `… php artisan migrate:rollback --step=N`) |
+| Restart everything | `/opt/cng/dc restart` |
+| Change a setting | edit `/opt/cng/app.env`, then `/opt/cng/dc up -d --force-recreate app horizon scheduler` (or re-run Deploy with provision) |
+
+Local development uses the same Dockerfile (`target: dev`) with `docker compose up -d` (README).

@@ -1,18 +1,18 @@
 # Local development: `docker compose up -d`, then see README "Run locally".
 services:
   app:
-    build: { context: ., dockerfile: docker/php/Dockerfile }
+    build: { context: ., dockerfile: docker/php/Dockerfile, target: dev }
     volumes: [".:/var/www/html"]
     depends_on: [mysql, redis]
 
   horizon:
-    build: { context: ., dockerfile: docker/php/Dockerfile }
+    build: { context: ., dockerfile: docker/php/Dockerfile, target: dev }
     command: php artisan horizon
     volumes: [".:/var/www/html"]
     depends_on: [mysql, redis]
 
   scheduler:
-    build: { context: ., dockerfile: docker/php/Dockerfile }
+    build: { context: ., dockerfile: docker/php/Dockerfile, target: dev }
     command: php artisan schedule:work
     volumes: [".:/var/www/html"]
     depends_on: [mysql, redis]
