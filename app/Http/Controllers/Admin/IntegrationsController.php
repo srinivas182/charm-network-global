@@ -87,10 +87,14 @@ final class IntegrationsController
         $user = $this->user($request);
 
         $rules = ['code' => ['nullable', 'string', 'max:12']];
+        $messages = [];
         foreach (IntegrationCatalog::fields($provider) as $field) {
-            $rules["values.{$field->key}"] = ['nullable', 'string', 'max:500'];
+            $rules["values.{$field->key}"] = ['nullable', 'string', 'max:500', ...($field->pattern !== null ? ['regex:'.$field->pattern] : [])];
+            if ($field->pattern !== null) {
+                $messages["values.{$field->key}.regex"] = $field->patternHint;
+            }
         }
-        $data = $request->validate($rules);
+        $data = $request->validate($rules, $messages);
 
         // Changing the live keys that are in use needs a fresh SMS code.
         if ($mode === Mode::Live && $this->vault->mode($provider) === Mode::Live) {

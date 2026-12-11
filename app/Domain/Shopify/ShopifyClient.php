@@ -154,9 +154,15 @@ final class ShopifyClient implements ConnectionTester
         if (! $response->successful() || ! is_string($token)) {
             $error = (string) ($response->json('error') ?? '');
 
-            throw new RuntimeException($error === 'shop_not_permitted'
-                ? 'Shopify refused: the app must be created in the same Shopify organisation as the store (see step 1).'
-                : 'Shopify did not accept the client ID and secret, or the app is not installed on this store yet.');
+            throw new RuntimeException(match ($error) {
+                'shop_not_permitted' => 'Shopify refused: the app must be created in the same Shopify organisation as the store (see step 1).',
+                'app_not_installed' => 'Shopify says the app is not installed on '.$this->domain($config).'. In dev.shopify.com, open the app, select Install app and choose this store (see step 3).',
+                'application_cannot_be_found' => 'Shopify could not find an app with this client ID. Copy the Client ID from the app\'s Settings in dev.shopify.com (not the number in the web address).',
+                'invalid_client' => 'Shopify did not accept the client secret. Copy it again from the app\'s Settings in dev.shopify.com.',
+                default => $response->status() === 404
+                    ? 'No Shopify store was found at '.$this->domain($config).'. Check the .myshopify.com address in Shopify admin → Settings → Domains.'
+                    : 'Shopify did not accept the keys'.($error !== '' ? ' ('.$error.')' : ' (HTTP '.$response->status().')').'. Check the client ID and secret, and that the app is installed on this store.',
+            });
         }
 
         $this->cache->put($key, $token, max(60, (int) $response->json('expires_in', 86399) - 300));
