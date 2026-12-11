@@ -141,7 +141,7 @@ it('lets compliance staff build and publish, and keeps others out', function () 
 
 it('links the statement on the join step and the landing page', function () {
     expect(file_get_contents(resource_path('js/pages/join/plan.tsx')))->toContain("href: '/income-disclosure'")
-        ->and(file_get_contents(resource_path('js/pages/welcome.tsx')))->toContain('href="/income-disclosure"')
+        ->and(file_get_contents(resource_path('js/components/cng/cms/blocks.tsx')))->toContain('href="/income-disclosure"')
         ->and(file_get_contents(resource_path('js/pages/share.tsx')))->toContain('href="/income-disclosure"');
 });
 

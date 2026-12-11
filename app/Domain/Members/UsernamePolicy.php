@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Members;
 
+use App\Domain\Website\SitePage;
+
 /**
  * Rules for friendly sponsor links (charmnetworkglobal.com/jane).
  * A member chooses their link name once; it can never be reused by anyone else.
@@ -42,6 +44,10 @@ final class UsernamePolicy
 
         if (Member::query()->where('username', $username)->exists()) {
             return 'That name is already taken.';
+        }
+
+        if (SitePage::query()->where('slug', $username)->exists()) {
+            return 'That name is used by a page of the website. Please choose another.';
         }
 
         return null;

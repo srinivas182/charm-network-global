@@ -2,7 +2,7 @@ import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { __ } from '@/lib/i18n';
-import { adminNavFor, backOfficeFor, memberNav } from '@/lib/navigation';
+import { ADMIN_GROUPS, adminNavFor, backOfficeFor, memberNav } from '@/lib/navigation';
 import { type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
 import AppLogo from './app-logo';
@@ -27,10 +27,14 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent className="cng-scroll">
-                <NavMain
-                    items={area === 'admin' ? adminNavFor(capabilities) : memberNav}
-                    label={area === 'admin' ? __('Super Admin') : __('Back office')}
-                />
+                {area === 'admin' ? (
+                    ADMIN_GROUPS.map((group) => {
+                        const items = adminNavFor(capabilities).filter((i) => i.group === group);
+                        return items.length > 0 && <NavMain key={group} items={items} label={__(group)} />;
+                    })
+                ) : (
+                    <NavMain items={memberNav} label={__('Back office')} />
+                )}
             </SidebarContent>
 
             <SidebarFooter>

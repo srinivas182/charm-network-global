@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Domain\CompPlan\CompPlanRepository;
 use App\Domain\Growth\LinkVisits;
 use App\Domain\Members\Member;
 use App\Domain\Members\SponsorResolver;
 use App\Domain\Sites\MemberSite;
+use App\Domain\Website\SitePage;
 use App\Http\Presenters\SitePresenter;
+use App\Http\Presenters\WebsitePresenter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
@@ -25,7 +26,7 @@ final class LandingController
 {
     public const COOKIE = 'cng_sponsor';
 
-    public function __construct(private readonly SponsorResolver $sponsors, private readonly CompPlanRepository $plans) {}
+    public function __construct(private readonly SponsorResolver $sponsors, private readonly WebsitePresenter $website) {}
 
     public function home(Request $request): Response
     {
@@ -34,6 +35,12 @@ final class LandingController
 
     public function sponsor(Request $request, string $ref): Response|RedirectResponse
     {
+        // A page of the corporate website (A26) wins over a member link with the same name.
+        $page = SitePage::query()->where('slug', $ref)->whereNotNull('published')->where('kind', '!=', 'home')->first();
+        if ($page !== null) {
+            return $this->website($request, $page);
+        }
+
         $sponsor = $this->sponsors->find($ref);
 
         if ($sponsor === null) {
@@ -85,15 +92,20 @@ final class LandingController
                 ]]);
         }
 
-        return Inertia::render('welcome', [
-            'sponsor' => [
-                'id' => $sponsor->id,
-                'name' => $sponsor->user->name,
-                'isRoot' => $sponsor->isRoot(),
-                'viaLink' => $hasLink,
-            ],
-            'shopUrl' => rtrim((string) config('cng.shop_url'), '/').'/?ref='.$sponsor->linkSlug(),
-            'prices' => $this->plans->current()->publicPrices(),
-        ]);
+        $home = SitePage::query()->where('kind', 'home')->first();
+        abort_if($home === null || $home->published === null, 404);
+
+        return Inertia::render('site/page', $this->website->page($home, $home->published, $sponsor, $hasLink))
+            ->withViewData(['meta' => $this->website->meta($home, $home->published, url('/'))]);
+    }
+
+    private function website(Request $request, SitePage $page): Response
+    {
+        $sponsor = $this->sponsorFromCookie($request) ?? $this->sponsors->root();
+        /** @var array<string, mixed> $content */
+        $content = $page->published;
+
+        return Inertia::render('site/page', $this->website->page($page, $content, $sponsor, $this->sponsorFromCookie($request) !== null))
+            ->withViewData(['meta' => $this->website->meta($page, $content, $page->url())]);
     }
 }

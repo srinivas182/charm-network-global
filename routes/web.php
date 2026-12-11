@@ -28,6 +28,8 @@ use App\Http\Controllers\Admin\ShopifyOrdersController;
 use App\Http\Controllers\Admin\SiteReviewController;
 use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Admin\TaxController;
+use App\Http\Controllers\Admin\WebsiteController as AdminWebsiteController;
+use App\Http\Controllers\BlogController;
 use App\Http\Controllers\CertificateController;
 use App\Http\Controllers\DevelopersController;
 use App\Http\Controllers\HealthController;
@@ -72,6 +74,11 @@ use Illuminate\Support\Facades\Route;
 
 // D0 · Public landing page (sponsor from a remembered link, otherwise root 3333).
 Route::get('/', [LandingController::class, 'home'])->name('home');
+// Corporate website (Sprint 23d): blog, RSS and sitemap. Website pages themselves resolve in LandingController.
+Route::get('blog', [BlogController::class, 'index'])->name('blog');
+Route::get('blog/feed', [BlogController::class, 'feed'])->middleware('throttle:60,1')->name('blog.feed');
+Route::get('blog/{slug}', [BlogController::class, 'show'])->where('slug', '[a-z0-9-]{2,60}')->name('blog.post');
+Route::get('sitemap.xml', [BlogController::class, 'sitemap'])->middleware('throttle:30,1')->name('sitemap');
 
 // Load balancer and uptime monitoring.
 Route::get('health', HealthController::class)->name('health');
@@ -411,6 +418,29 @@ Route::middleware(['auth', 'can:access-admin', 'admin.idle'])->prefix('admin')->
         Route::post('cases/{case}/decide', [RiskController::class, 'decide'])->middleware('throttle:30,1')->name('.decide');
         Route::post('scan', [RiskController::class, 'scan'])->middleware('throttle:6,1')->name('.scan');
         Route::put('settings', [RiskController::class, 'settings'])->middleware('throttle:10,1')->name('.settings');
+    });
+
+    // A26 · Website builder, blog and picture library (Sprint 23).
+    Route::middleware('can:website.manage')->prefix('website')->name('website')->group(function () {
+        Route::get('/', [AdminWebsiteController::class, 'index']);
+        Route::get('slug-check', [AdminWebsiteController::class, 'slugCheck'])->middleware('throttle:120,1')->name('.slug-check');
+        Route::post('pages', [AdminWebsiteController::class, 'storePage'])->middleware('throttle:30,1')->name('.pages.store');
+        Route::get('pages/{page}', [AdminWebsiteController::class, 'page'])->name('.page');
+        Route::put('pages/{page}', [AdminWebsiteController::class, 'updatePage'])->middleware('throttle:60,1')->name('.page.update');
+        Route::post('pages/{page}/publish', [AdminWebsiteController::class, 'publishPage'])->middleware('throttle:30,1')->name('.page.publish');
+        Route::post('pages/{page}/unpublish', [AdminWebsiteController::class, 'unpublishPage'])->middleware('throttle:30,1')->name('.page.unpublish');
+        Route::post('pages/{page}/discard', [AdminWebsiteController::class, 'discardPage'])->middleware('throttle:30,1')->name('.page.discard');
+        Route::post('pages/{page}/reviewed', [AdminWebsiteController::class, 'reviewedPage'])->middleware('throttle:30,1')->name('.page.reviewed');
+        Route::delete('pages/{page}', [AdminWebsiteController::class, 'destroyPage'])->middleware('throttle:30,1')->name('.page.destroy');
+        Route::get('pages/{page}/preview', [AdminWebsiteController::class, 'previewPage'])->name('.page.preview');
+        Route::post('posts', [AdminWebsiteController::class, 'storePost'])->middleware('throttle:30,1')->name('.posts.store');
+        Route::get('posts/{post}', [AdminWebsiteController::class, 'post'])->name('.post');
+        Route::put('posts/{post}', [AdminWebsiteController::class, 'updatePost'])->middleware('throttle:60,1')->name('.post.update');
+        Route::post('posts/{post}/unpublish', [AdminWebsiteController::class, 'unpublishPost'])->middleware('throttle:30,1')->name('.post.unpublish');
+        Route::delete('posts/{post}', [AdminWebsiteController::class, 'destroyPost'])->middleware('throttle:30,1')->name('.post.destroy');
+        Route::post('media', [AdminWebsiteController::class, 'upload'])->middleware('throttle:60,1')->name('.media.store');
+        Route::put('media/{media}', [AdminWebsiteController::class, 'describe'])->middleware('throttle:60,1')->name('.media.update');
+        Route::delete('media/{media}', [AdminWebsiteController::class, 'destroyMedia'])->middleware('throttle:30,1')->name('.media.destroy');
     });
 
     Route::middleware('can:audit_log.view')->group(function () {
