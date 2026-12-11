@@ -194,3 +194,26 @@
     outline: 2px solid var(--brand-crimson);
     outline-offset: 2px;
 }
+
+/* Slim, theme-coloured scrollbars (sidebar menus, long panels) instead of the browser's white bar. */
+@layer utilities {
+    .cng-scroll {
+        scrollbar-width: thin;
+        scrollbar-color: color-mix(in oklab, currentColor 22%, transparent) transparent;
+        scrollbar-gutter: stable;
+    }
+    .cng-scroll::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+    }
+    .cng-scroll::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    .cng-scroll::-webkit-scrollbar-thumb {
+        background: color-mix(in oklab, currentColor 22%, transparent);
+        border-radius: 9999px;
+    }
+    .cng-scroll:hover::-webkit-scrollbar-thumb {
+        background: color-mix(in oklab, currentColor 38%, transparent);
+    }
+}
