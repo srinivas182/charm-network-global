@@ -107,7 +107,7 @@ it('sends a first website to review, publishes it when approved, then publishes 
 
     $this->actingAs($m->user)->post('/website/publish')->assertRedirect();
     expect($site->fresh()->status)->toBe(MemberSite::IN_REVIEW);
-    $this->get('/'.$m->linkSlug())->assertInertia(fn ($p) => $p->component('welcome')); // nothing live yet
+    $this->get('/'.$m->linkSlug())->assertInertia(fn ($p) => $p->component('site/page')); // nothing live yet
 
     approveSite($site);
     expect($site->fresh()->status)->toBe(MemberSite::PUBLISHED)
@@ -147,7 +147,7 @@ it('lets staff take a website offline, and the link falls back to the company pa
     $this->actingAs(staff('support'))->post("/admin/sites/{$site->id}/decide", ['action' => 'unpublish', 'reason' => 'Complaint received'])->assertRedirect();
     expect($site->fresh()->status)->toBe(MemberSite::UNPUBLISHED)->and($site->fresh()->approved_once)->toBeFalse();
     $this->flushSession();
-    $this->get('/'.$m->linkSlug())->assertInertia(fn ($p) => $p->component('welcome'));
+    $this->get('/'.$m->linkSlug())->assertInertia(fn ($p) => $p->component('site/page'));
 
     $this->actingAs(staff('finance'))->get('/admin/sites')->assertForbidden();
     $this->actingAs($m->user)->get('/admin/sites')->assertForbidden();
@@ -162,7 +162,7 @@ it('shows a cancelled member\'s visitors the company page instead of their websi
 
     $this->flushSession();
     $this->get('/'.$m->linkSlug())->assertRedirect(route('home'));
-    $this->get('/')->assertInertia(fn ($p) => $p->component('welcome'));
+    $this->get('/')->assertInertia(fn ($p) => $p->component('site/page'));
 });
 
 it('crops photos square, strips hidden data, and keeps new photos private until reviewed', function () {

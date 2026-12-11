@@ -22,6 +22,7 @@ import {
     MessageCircleQuestion,
     MessageSquareText,
     Network,
+    PanelsTopLeft,
     PartyPopper,
     Receipt,
     RotateCcw,
@@ -67,31 +68,53 @@ export const memberNav: NavItem[] = [
 ];
 
 export const adminNav: NavItem[] = [
-    { title: 'Overview', url: '/admin', capability: 'dashboard.view', icon: Gauge, code: 'A1' },
-    { title: 'Members', url: '/admin/members', capability: 'members.view', icon: Users, code: 'A2' },
-    { title: 'Genealogy', url: '/admin/genealogy', capability: 'members.view', icon: Network, code: 'A3' },
-    { title: 'Books orders & Lulu', url: '/admin/books-orders', capability: 'orders.view', icon: BookOpen, code: 'A4' },
-    { title: 'Shopify clothing orders', url: '/admin/shopify-orders', capability: 'orders.view', icon: ShoppingBag, code: 'A5' },
-    { title: 'Commission ledger', url: '/admin/ledger', capability: 'ledger.view', icon: BadgeDollarSign, code: 'A6' },
-    { title: 'Escrow & payouts', url: '/admin/payouts', capability: 'payouts.manage', icon: Wallet, code: 'A7' },
-    { title: 'Refunds & clawbacks', url: '/admin/refunds', capability: 'orders.refund', icon: RotateCcw, code: 'A8' },
-    { title: 'Member overrides', url: '/admin/overrides', capability: 'overrides.set', icon: SlidersHorizontal, code: 'A9' },
-    { title: 'Comp plan settings', url: '/admin/comp-plan', capability: 'comp_plan.view', icon: Settings2, code: 'A10' },
-    { title: 'KYC & retail logs', url: '/admin/kyc', capability: 'kyc.review', icon: FileCheck2, code: 'A11' },
-    { title: 'Tax: Avalara & 1099', url: '/admin/tax', capability: 'tax.view', icon: Scale, code: 'A12' },
-    { title: 'Privacy requests', url: '/admin/privacy', capability: 'privacy.manage', icon: KeyRound, code: 'A13' },
-    { title: 'Staff roles', url: '/admin/staff', capability: 'staff.manage', icon: UserCog, code: 'A14' },
-    { title: 'Integrations health', url: '/admin/integrations', capability: 'integrations.view', icon: HeartPulse, code: 'A15' },
-    { title: 'Audit log', url: '/admin/audit-log', capability: 'audit_log.view', icon: FileSearch, code: 'A16' },
-    { title: 'Risk review', url: '/admin/risk', capability: 'risk.review', icon: ShieldAlert, code: 'A17' },
-    { title: 'Income disclosure', url: '/admin/income-disclosure', capability: 'income_disclosure.manage', icon: BarChart3, code: 'A18' },
-    { title: 'Member websites', url: '/admin/sites', capability: 'sites.review', icon: Globe, code: 'A19' },
-    { title: 'Academy', url: '/admin/academy', capability: 'academy.manage', icon: GraduationCap, code: 'A20' },
-    { title: 'Recognition', url: '/admin/recognition', capability: 'recognition.manage', icon: PartyPopper, code: 'A21' },
-    { title: 'Communications', url: '/admin/comms', capability: 'comms.manage', icon: Megaphone, code: 'A22' },
-    { title: 'Help center', url: '/admin/help', capability: 'help.manage', icon: MessageCircleQuestion, code: 'A23' },
-    { title: 'API & webhooks', url: '/admin/api', capability: 'api.manage', icon: Webhook, code: 'A24' },
-    { title: 'Countries', url: '/admin/countries', capability: 'markets.manage', icon: Globe2, code: 'A25' },
+    { title: 'Overview', url: '/admin', capability: 'dashboard.view', icon: Gauge, code: 'A1', group: 'Overview' },
+    { title: 'Members', url: '/admin/members', capability: 'members.view', icon: Users, code: 'A2', group: 'Members & orders' },
+    { title: 'Genealogy', url: '/admin/genealogy', capability: 'members.view', icon: Network, code: 'A3', group: 'Members & orders' },
+    { title: 'Books orders & Lulu', url: '/admin/books-orders', capability: 'orders.view', icon: BookOpen, code: 'A4', group: 'Members & orders' },
+    {
+        title: 'Shopify clothing orders',
+        url: '/admin/shopify-orders',
+        capability: 'orders.view',
+        icon: ShoppingBag,
+        code: 'A5',
+        group: 'Members & orders',
+    },
+    { title: 'Commission ledger', url: '/admin/ledger', capability: 'ledger.view', icon: BadgeDollarSign, code: 'A6', group: 'Money' },
+    { title: 'Escrow & payouts', url: '/admin/payouts', capability: 'payouts.manage', icon: Wallet, code: 'A7', group: 'Money' },
+    { title: 'Refunds & clawbacks', url: '/admin/refunds', capability: 'orders.refund', icon: RotateCcw, code: 'A8', group: 'Money' },
+    {
+        title: 'Member overrides',
+        url: '/admin/overrides',
+        capability: 'overrides.set',
+        icon: SlidersHorizontal,
+        code: 'A9',
+        group: 'Members & orders',
+    },
+    { title: 'Comp plan settings', url: '/admin/comp-plan', capability: 'comp_plan.view', icon: Settings2, code: 'A10', group: 'Money' },
+    { title: 'KYC & retail logs', url: '/admin/kyc', capability: 'kyc.review', icon: FileCheck2, code: 'A11', group: 'Compliance' },
+    { title: 'Tax: Avalara & 1099', url: '/admin/tax', capability: 'tax.view', icon: Scale, code: 'A12', group: 'Money' },
+    { title: 'Privacy requests', url: '/admin/privacy', capability: 'privacy.manage', icon: KeyRound, code: 'A13', group: 'Compliance' },
+    { title: 'Staff roles', url: '/admin/staff', capability: 'staff.manage', icon: UserCog, code: 'A14', group: 'Platform' },
+    { title: 'Integrations health', url: '/admin/integrations', capability: 'integrations.view', icon: HeartPulse, code: 'A15', group: 'Platform' },
+    { title: 'Audit log', url: '/admin/audit-log', capability: 'audit_log.view', icon: FileSearch, code: 'A16', group: 'Compliance' },
+    { title: 'Risk review', url: '/admin/risk', capability: 'risk.review', icon: ShieldAlert, code: 'A17', group: 'Compliance' },
+    {
+        title: 'Income disclosure',
+        url: '/admin/income-disclosure',
+        capability: 'income_disclosure.manage',
+        icon: BarChart3,
+        code: 'A18',
+        group: 'Compliance',
+    },
+    { title: 'Member websites', url: '/admin/sites', capability: 'sites.review', icon: Globe, code: 'A19', group: 'Website & growth' },
+    { title: 'Academy', url: '/admin/academy', capability: 'academy.manage', icon: GraduationCap, code: 'A20', group: 'Website & growth' },
+    { title: 'Recognition', url: '/admin/recognition', capability: 'recognition.manage', icon: PartyPopper, code: 'A21', group: 'Website & growth' },
+    { title: 'Communications', url: '/admin/comms', capability: 'comms.manage', icon: Megaphone, code: 'A22', group: 'Website & growth' },
+    { title: 'Help center', url: '/admin/help', capability: 'help.manage', icon: MessageCircleQuestion, code: 'A23', group: 'Website & growth' },
+    { title: 'API & webhooks', url: '/admin/api', capability: 'api.manage', icon: Webhook, code: 'A24', group: 'Platform' },
+    { title: 'Countries', url: '/admin/countries', capability: 'markets.manage', icon: Globe2, code: 'A25', group: 'Platform' },
+    { title: 'Website & blog', url: '/admin/website', capability: 'website.manage', icon: PanelsTopLeft, code: 'A26', group: 'Website & growth' },
 ];
 
 export type BackOffice = 'member' | 'admin';
@@ -109,3 +132,6 @@ export function isActive(itemUrl: string, currentUrl: string): boolean {
     const path = currentUrl.split('?')[0];
     return path === itemUrl;
 }
+
+/** The order of the Super Admin menu sections. */
+export const ADMIN_GROUPS = ['Overview', 'Members & orders', 'Money', 'Website & growth', 'Compliance', 'Platform'];

@@ -75,6 +75,8 @@ export interface NavItem {
     code?: string;
     /** Staff capability needed to see this item (Super Admin menu). */
     capability?: string;
+    /** Menu section heading (Super Admin menu). */
+    group?: string;
 }
 
 export interface SharedData {

@@ -11,7 +11,7 @@ it('shows the sponsor on their ID link and remembers it', function () {
     $this->get('/'.$this->jane->id)
         ->assertOk()
         ->assertCookie('cng_sponsor', (string) $this->jane->id, encrypted: false)
-        ->assertInertia(fn (Assert $page) => $page->component('welcome')->where('sponsor.name', 'Jane Member')->where('sponsor.viaLink', true));
+        ->assertInertia(fn (Assert $page) => $page->component('site/page')->where('sponsor.name', 'Jane Member')->where('sponsor.viaLink', true));
 });
 
 it('works with the friendly link name', function () {

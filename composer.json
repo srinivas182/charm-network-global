@@ -20,6 +20,7 @@
         "laravel/pennant": "^1.28",
         "laravel/tinker": "^2.10.1",
         "sentry/sentry-laravel": "^4.31",
+        "symfony/html-sanitizer": "^7",
         "tightenco/ziggy": "^2.4"
     },
     "require-dev": {

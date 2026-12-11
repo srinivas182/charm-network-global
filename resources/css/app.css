@@ -217,3 +217,62 @@
         background: color-mix(in oklab, currentColor 38%, transparent);
     }
 }
+
+/* Rich text written in the website builder (headings, lists, links, quotes). */
+@layer components {
+    .cng-prose {
+        line-height: 1.75;
+        color: color-mix(in oklab, currentColor 88%, transparent);
+    }
+    .cng-prose > * + * {
+        margin-top: 1em;
+    }
+    .cng-prose h2 {
+        margin-top: 2em;
+        font-size: 1.5rem;
+        line-height: 1.3;
+        font-weight: 650;
+        letter-spacing: -0.01em;
+        color: currentColor;
+    }
+    .cng-prose h3 {
+        margin-top: 1.6em;
+        font-size: 1.2rem;
+        font-weight: 600;
+    }
+    .cng-prose h4 {
+        margin-top: 1.4em;
+        font-weight: 600;
+    }
+    .cng-prose ul {
+        list-style: disc;
+        padding-left: 1.4em;
+    }
+    .cng-prose ol {
+        list-style: decimal;
+        padding-left: 1.4em;
+    }
+    .cng-prose li + li {
+        margin-top: 0.4em;
+    }
+    .cng-prose a {
+        color: #990000;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+    .cng-prose blockquote {
+        border-left: 3px solid #990000;
+        padding-left: 1em;
+        font-style: italic;
+    }
+    .cng-prose strong {
+        font-weight: 650;
+    }
+    .cng-prose hr {
+        border-color: color-mix(in oklab, currentColor 15%, transparent);
+        margin: 2em 0;
+    }
+    .cng-prose > :first-child {
+        margin-top: 0;
+    }
+}
