@@ -17,11 +17,11 @@ The platform goes live with members joining fresh. Moving existing distributors 
    - `APP_URL` uses https.
    - Set `APP_ENV=production` and `APP_DEBUG=false`.
 3. **Release:**
-   - `deploy/deploy.sh <tag>`. It backs up the database, migrates and restarts the workers.
-   - For the first install only, run `php artisan cng:install`. It creates the Owner account, root member 3333 and comp plan v30.
+   - GitHub → Actions → **Deploy** (see `docs/runbooks/digitalocean-launch.md`). It backs up the database, migrates and switches the containers.
+   - The first release runs `php artisan cng:install` by itself. It creates the Owner account, root member 3333 and comp plan v30.
 4. **Scheduler and queue:**
-   - the cron line `* * * * * php artisan schedule:run`;
-   - Horizon under Supervisor.
+   - the `scheduler` container (`php artisan schedule:work`);
+   - the `horizon` container.
    - The readiness card on A15 turns green for both within 5 minutes.
 5. **Monitoring:**
    - Sentry DSN set;
@@ -73,8 +73,8 @@ CNG confirms the following:
 
 ## 5. Rollback
 
-- **A bad release:** run `deploy/rollback.sh`. It points the server at the previous release within a minute. If that release added migrations, reverse them deliberately with `php artisan migrate:rollback --step=N`. Every migration has a tested `down()`.
-- **Bad data:** restore from the dump that `deploy/backup.sh` wrote before the release, or from the managed database's point-in-time recovery.
+- **A bad release:** run `/opt/cng/rollback.sh`. It switches the server back to the previous release's images within a minute. If that release added migrations, reverse them deliberately with `php artisan migrate:rollback --step=N`. Every migration has a tested `down()`.
+- **Bad data:** restore from the dump that `/opt/cng/backup.sh` wrote before the release (in `/opt/cng/backups`), or from the droplet backups.
 - **A provider problem:** switch it back to Sandbox on A15, or move card payments to the other gateway. Saved cards keep working on their own gateway. Members see a "try again shortly" message and are not charged.
 - **Stop sign-ups without downtime:** set the join pages to maintenance with `php artisan down --except=…`. Members already signed in keep working.
 
