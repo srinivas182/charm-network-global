@@ -276,3 +276,28 @@
         margin-top: 0;
     }
 }
+
+/* Phones: wide tables in the back offices scroll sideways instead of pushing the page wider. */
+@media (max-width: 767px) {
+    #main-content table {
+        display: block;
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    #main-content table th,
+    #main-content table td {
+        white-space: nowrap;
+    }
+    #main-content table {
+        min-width: 0;
+    }
+}
+
+/* Phones: a grid with no column setting gets one column that can shrink, so a long dropdown option
+   or a wide card never makes the page wider than the screen. */
+@media (max-width: 639px) {
+    .grid:not([class*=' grid-cols-']):not([class^='grid-cols-']) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

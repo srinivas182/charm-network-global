@@ -1452,5 +1452,22 @@
     "Money": "Dinero",
     "Website & growth": "Sitio web y crecimiento",
     "Compliance": "Cumplimiento",
-    "Website & blog": "Sitio web y blog"
+    "Website & blog": "Sitio web y blog",
+    "Enter their member ID or link name so they are your sponsor.": "Escribe su ID de miembro o nombre de enlace para que sea tu patrocinador.",
+    "Find": "Buscar",
+    "No sponsor? Just continue: you will join Charm Network Global directly.": "¿Sin patrocinador? Continúa: te unirás directamente a Charm Network Global.",
+    "Sponsor ID or link name": "ID o nombre de enlace del patrocinador",
+    "We could not find a member with that ID or link name.": "No encontramos a ningún miembro con ese ID o nombre de enlace.",
+    "Who referred you?": "¿Quién te invitó?",
+    "Yes, this is my sponsor": "Sí, es mi patrocinador",
+    "Your sponsor": "Tu patrocinador",
+    "e.g. 3417 or jane": "p. ej. 3417 o jane",
+    "You already came through a member’s link, so they are your sponsor.": "Llegaste por el enlace de un miembro, así que esa persona es tu patrocinador.",
+    "Your sponsor is :name.": "Tu patrocinador es :name.",
+    "Quick menu": "Menú rápido",
+    "Home": "Inicio",
+    "Team": "Equipo",
+    "Wallet": "Billetera",
+    "More": "Más",
+    "Website": "Sitio web"
 }

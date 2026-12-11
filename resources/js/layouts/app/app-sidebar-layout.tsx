@@ -3,6 +3,7 @@ import { AppShell } from '@/components/app-shell';
 import { AppSidebar } from '@/components/app-sidebar';
 import { AppSidebarHeader } from '@/components/app-sidebar-header';
 import HelpButton from '@/components/cng/help-button';
+import MobileTabBar from '@/components/cng/mobile-tab-bar';
 import { __ } from '@/lib/i18n';
 import { type BreadcrumbItem } from '@/types';
 
@@ -18,11 +19,12 @@ export default function AppSidebarLayout({ children, breadcrumbs = [] }: { child
             <AppSidebar />
             <AppContent variant="sidebar">
                 <AppSidebarHeader breadcrumbs={breadcrumbs} />
-                <div id="main-content" tabIndex={-1} className="flex flex-1 flex-col outline-none">
+                <div id="main-content" tabIndex={-1} className="flex min-w-0 flex-1 flex-col pb-20 outline-none md:pb-0">
                     {children}
                 </div>
             </AppContent>
             <HelpButton />
+            <MobileTabBar />
         </AppShell>
     );
 }

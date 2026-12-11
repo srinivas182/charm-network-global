@@ -1,4 +1,5 @@
 import JoinLayout from '@/components/cng/join-layout';
+import SponsorCard from '@/components/cng/sponsor-card';
 import InputError from '@/components/input-error';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
@@ -22,7 +23,7 @@ type AccountForm = {
 
 /** D1 · Step 1 — account details and an optional friendly link name. */
 export default function JoinAccount({ sponsor, closedCountries }: { sponsor: SponsorSummary; closedCountries: { code: string; name: string }[] }) {
-    const { flash, markets } = usePage<SharedData>().props;
+    const { flash, markets, errors: pageErrors } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const [waiting, setWaiting] = useState(false);
     const { data, setData, post, processing, errors } = useForm<AccountForm>({
         name: '',
@@ -53,11 +54,12 @@ export default function JoinAccount({ sponsor, closedCountries }: { sponsor: Spo
                 </div>
             }
         >
-            {flash.status && <p className="mb-4 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">{flash.status}</p>}
+            {flash.status && <p className="mb-4 rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{flash.status}</p>}
             {waiting ? (
                 <Waitlist countries={closedCountries} onBack={() => setWaiting(false)} />
             ) : (
                 <form onSubmit={submit} className="grid gap-5">
+                    <SponsorCard sponsor={sponsor} error={pageErrors.ref} />
                     <div className="grid gap-2">
                         <Label htmlFor="name">{__('Full name')}</Label>
                         <Input id="name" autoComplete="name" required autoFocus value={data.name} onChange={(e) => setData('name', e.target.value)} />

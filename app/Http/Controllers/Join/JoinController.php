@@ -10,6 +10,7 @@ use App\Domain\CompPlan\CompPlanRepository;
 use App\Domain\Enrollment\EnrollmentDraft;
 use App\Domain\Enrollment\EnrollmentService;
 use App\Domain\Enrollment\JoinCheckout;
+use App\Domain\Growth\LinkVisits;
 use App\Domain\Integrations\IntegrationNotConfigured;
 use App\Domain\Markets\CountryCatalog;
 use App\Domain\Markets\Markets;
@@ -31,6 +32,7 @@ use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -63,8 +65,10 @@ final class JoinController
             return redirect()->route('join.'.$draft->step);
         }
 
+        $remembered = $this->sponsors->find(LandingController::rememberedSponsorId($request));
+
         return Inertia::render('join/account', [
-            'sponsor' => $this->sponsorProps($this->sponsors->resolveOrRoot(LandingController::rememberedSponsorId($request))),
+            'sponsor' => $this->sponsorProps($remembered ?? $this->sponsors->root()) + ['viaLink' => $remembered !== null],
             'closedCountries' => collect(CountryCatalog::codes())->reject(fn (string $c): bool => CountryCatalog::isSanctioned($c) || in_array($c, app(Markets::class)->openCodes(), true))
                 ->map(fn (string $c): array => ['code' => $c, 'name' => CountryCatalog::name($c, app()->getLocale())])->sortBy('name')->values()->all(),
         ]);
@@ -340,6 +344,53 @@ final class JoinController
         $sponsor->loadMissing('user:id,name');
 
         return ['id' => $sponsor->id, 'name' => $sponsor->user->name, 'isRoot' => $sponsor->isRoot()];
+    }
+
+    /**
+     * "Who referred you?" for visitors who came without a personal link: finds a member by ID or
+     * link name. Only the first name and last initial are shown, so the lookup cannot list members.
+     */
+    public function lookupSponsor(Request $request): JsonResponse
+    {
+        $ref = mb_substr(trim((string) $request->query('ref', '')), 0, 30);
+        $member = $this->sponsors->find(ltrim($ref, '@/'));
+        if ($member === null || $member->isRoot()) {
+            return response()->json(['sponsor' => null]);
+        }
+        $member->loadMissing('user:id,name');
+
+        return response()->json(['sponsor' => ['id' => $member->id, 'name' => self::shortName($member->user->name)]]);
+    }
+
+    /** Confirms the sponsor found above (only while no personal link has been used: first link wins). */
+    public function chooseSponsor(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['ref' => ['required', 'string', 'max:30']]);
+
+        if (LandingController::rememberedSponsorId($request) !== null && $this->sponsors->find(LandingController::rememberedSponsorId($request)) !== null) {
+            return back()->withErrors(['ref' => __('You already came through a member’s link, so they are your sponsor.')]);
+        }
+
+        $member = $this->sponsors->find(ltrim(trim($data['ref']), '@/'));
+        if ($member === null || $member->isRoot()) {
+            return back()->withErrors(['ref' => __('We could not find a member with that ID or link name.')]);
+        }
+
+        Cookie::queue(Cookie::make(LandingController::COOKIE, (string) $member->id, 60 * 24 * (int) config('cng.sponsor_cookie_days'), httpOnly: true, sameSite: 'lax'));
+        app(LinkVisits::class)->record($member->id);
+        $member->loadMissing('user:id,name');
+
+        return redirect()->route('join')->with('status', __('Your sponsor is :name.', ['name' => self::shortName($member->user->name)]));
+    }
+
+    /** "Jane Doe" → "Jane D." */
+    private static function shortName(string $name): string
+    {
+        $parts = preg_split('/\s+/', trim($name)) ?: [];
+        $first = $parts[0] ?? '';
+        $last = count($parts) > 1 ? mb_substr((string) end($parts), 0, 1).'.' : '';
+
+        return trim($first.' '.$last);
     }
 
     /** Someone in a country CNG has not opened yet asks to be told when it opens. */
