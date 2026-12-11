@@ -62,6 +62,10 @@ server {
         fastcgi_param DOCUMENT_ROOT $document_root;
         fastcgi_param HTTPS on;
         fastcgi_read_timeout 60;
+        # Pages send encrypted session/XSRF cookies and asset preload links: more than nginx's 4 KB default.
+        fastcgi_buffer_size 32k;
+        fastcgi_buffers 16 16k;
+        fastcgi_busy_buffers_size 64k;
         fastcgi_hide_header X-Powered-By;
     }
 
