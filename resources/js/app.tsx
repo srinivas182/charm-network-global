@@ -4,6 +4,7 @@ import { createInertiaApp } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
 import { route as routeFn } from 'ziggy-js';
+import ActionFeedback from './components/cng/action-feedback';
 import { initializeTheme } from './hooks/use-appearance';
 import { setDictionary } from './lib/i18n';
 import { registerServiceWorker } from './lib/pwa';
@@ -27,13 +28,18 @@ createInertiaApp({
                     setDictionary((pageProps as { translations?: Record<string, string> }).translations);
                     document.documentElement.lang = (pageProps as { locale?: string }).locale ?? 'en';
 
-                    return <Component key={key} {...pageProps} />;
+                    return (
+                        <>
+                            <Component key={key} {...pageProps} />
+                            <ActionFeedback />
+                        </>
+                    );
                 }}
             </App>,
         );
     },
     progress: {
-        color: '#4B5563',
+        color: '#990000',
     },
 });
 

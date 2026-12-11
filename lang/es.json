@@ -1404,5 +1404,15 @@
     "Real-time commissions": "Comisiones en tiempo real",
     "See every sale, rank and payout the moment it happens.": "Ve cada venta, rango y pago en el momento en que ocurre.",
     "English and Español": "English y Español",
-    "Your whole team works in the language they prefer.": "Todo tu equipo trabaja en el idioma que prefiere."
+    "Your whole team works in the language they prefer.": "Todo tu equipo trabaja en el idioma que prefiere.",
+    "Verification email sent.": "Correo de verificación enviado.",
+    "Code sent.": "Código enviado.",
+    "Saved.": "Guardado.",
+    "Password changed.": "Contraseña cambiada.",
+    "Not saved. Please check the highlighted fields.": "No se guardó. Revisa los campos marcados.",
+    "Your session expired. Refresh the page and try again.": "Tu sesión expiró. Actualiza la página e inténtalo de nuevo.",
+    "Too many attempts. Please wait a minute and try again.": "Demasiados intentos. Espera un minuto e inténtalo de nuevo.",
+    "You do not have permission to do that.": "No tienes permiso para hacer eso.",
+    "Something went wrong. Please try again; if it keeps happening, contact support.": "Algo salió mal. Inténtalo de nuevo; si sigue pasando, contacta a soporte.",
+    "Could not reach the server. Check your connection and try again.": "No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo."
 }
