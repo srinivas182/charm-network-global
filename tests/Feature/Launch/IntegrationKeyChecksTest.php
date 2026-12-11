@@ -54,7 +54,7 @@ it('refuses a Shopify store address that is not the .myshopify.com one', functio
         ->assertSessionHasNoErrors();
 });
 
-it('tells CNG exactly why Shopify refused the keys', function (int $status, array $body, string $expected) {
+it('tells CNG exactly why Shopify refused the keys', function (int $status, array|string $body, string $expected) {
     Http::fake(['b9fyjp-wa.myshopify.com/admin/oauth/access_token' => Http::response($body, $status)]);
     $vault = app(IntegrationVault::class);
     $vault->save(Provider::Shopify, Mode::Sandbox, ['shop_domain' => 'b9fyjp-wa.myshopify.com', 'client_id' => 'cid', 'client_secret' => 'sec'], owner());
@@ -66,5 +66,7 @@ it('tells CNG exactly why Shopify refused the keys', function (int $status, arra
     'wrong secret' => [401, ['error' => 'invalid_client'], 'did not accept the client secret'],
     'other organisation' => [400, ['error' => 'shop_not_permitted'], 'same Shopify organisation'],
     'no such store' => [404, [], 'No Shopify store was found'],
-    'anything else' => [500, ['error' => 'server_error'], '(server_error)'],
+    'anything else' => [500, ['error' => 'server_error'], 'HTTP 500, server_error'],
+    'details only in errors' => [400, ['errors' => 'Oauth error invalid_request: app is not available for this shop'], 'Shopify said: “Oauth error invalid_request: app is not available for this shop”'],
+    'an HTML page' => [400, '<html><body><h1>Bad request</h1></body></html>', 'Shopify said: “Bad request”'],
 ]);

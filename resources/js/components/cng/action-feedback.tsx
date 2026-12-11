@@ -34,7 +34,11 @@ export default function ActionFeedback() {
             if (current === 'get') return;
             const flash = (event.detail.page.props as { flash?: { status?: string | null } }).flash;
             const message = messageFor(flash?.status);
-            if (message) toast.success(__(message));
+            if (message) {
+                // A status that reports a failure (e.g. "Not connected: …") is shown as an error, not a success.
+                if (/^(Not connected|Failed|Could not|Not saved)\b/.test(message)) toast.error(__(message));
+                else toast.success(__(message));
+            }
         });
 
         const offError = router.on('error', () => {
