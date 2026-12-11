@@ -1,6 +1,7 @@
 # Deploy to CNG's DigitalOcean droplet (Docker, one server behind Cloudflare).
 #
-# Run it from GitHub: Actions → Deploy → Run workflow.
+# Runs by itself after every merge to main (code reaches main only with CI green), or by hand:
+# Actions → Deploy → Run workflow.
 #   ref        the branch or tag to release (default main; only green, merged code)
 #   provision  tick for the first run, or to change server settings (Twilio, email, certificate)
 #
@@ -19,6 +20,11 @@
 name: Deploy
 
 on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
   workflow_dispatch:
     inputs:
       ref:
@@ -54,7 +60,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ inputs.ref || github.sha }}
       - id: meta
         run: |
           echo "tag=$(git rev-parse --short=12 HEAD)" >> "$GITHUB_OUTPUT"
@@ -96,7 +102,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ inputs.ref || github.sha }}
       - name: SSH key
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
@@ -153,6 +159,7 @@ jobs:
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ACTOR: ${{ github.actor }}
         run: |
+          ssh -o BatchMode=yes deploy@cng true 2>/dev/null || { echo "::error::The server is not set up yet: run Deploy once by hand with provision ticked."; exit 1; }
           scp -q deploy/docker/compose.yml deploy/docker/dc deploy/docker/release.sh deploy/docker/backup.sh deploy/docker/rollback.sh deploy@cng:/opt/cng/
           # The registry token (valid only while this job runs) goes over stdin, never on a command line.
           # shellcheck disable=SC2029  # values are meant to expand here, before they are sent

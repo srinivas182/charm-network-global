@@ -45,9 +45,6 @@ jobs:
           OWNER_NAME='William Isaac Mills'
           OWNER_EMAIL=owner@example.com
           OWNER_PHONE=+13055550100
-          TWILIO_ACCOUNT_SID=ACtest
-          TWILIO_AUTH_TOKEN=test
-          TWILIO_VERIFY_SERVICE_SID=VAtest
           MAIL_PASSWORD='p\$ss "quoted"'
           SKIP_FIREWALL=1
           ENV
@@ -61,6 +58,7 @@ jobs:
           sudo -u deploy env NO_PULL=1 IMAGE="$IMAGE" /opt/cng/release.sh first 2>&1 | tee /tmp/first.log
           grep -q "One-time link to set the Owner password" /tmp/first.log
           grep -q "Created phone notification keys" /tmp/first.log
+          grep -q "Test mode is on: every sign-in code is 123456" /tmp/first.log
           grep -q "Release first is live and healthy" /tmp/first.log
       - name: Second release (upgrade path with backup)
         run: |

@@ -47,6 +47,14 @@ if [ -z "$(app_value VAPID_PUBLIC_KEY)" ]; then
   echo "Created phone notification keys."
 fi
 
+# Pre-launch test mode (every SMS code is 123456) while no Twilio keys are in the server settings.
+if ! grep -qE '^CNG_TEST_SIGN_IN=' app.env; then
+  if [ -z "$(app_value TWILIO_ACCOUNT_SID)" ]; then set_setting app.env CNG_TEST_SIGN_IN true; else set_setting app.env CNG_TEST_SIGN_IN false; fi
+fi
+if [ "$(app_value CNG_TEST_SIGN_IN)" = true ]; then
+  echo "Test mode is on: every sign-in code is 123456 (add the Twilio secrets and run Deploy with provision to turn it off)."
+fi
+
 FIRST=0
 "${NEW[@]}" run --rm --no-deps -T app php artisan migrate:status >/dev/null 2>&1 || FIRST=1
 if [ "$FIRST" = 0 ]; then ./backup.sh "before-$TAG"; fi

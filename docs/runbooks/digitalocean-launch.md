@@ -96,7 +96,14 @@ GitHub → **Actions → Deploy → Run workflow**:
 
 - First time: `ref` = `main`, tick **provision** (about 10 minutes: installs Docker, sets up the server,
   builds and releases).
-- Later releases: leave provision unticked. Tick it again only to change Twilio, email, Sentry or the certificate.
+- Later releases happen by themselves: every merge to `main` (only possible with CI green) builds and
+  deploys. Run it by hand with provision ticked only to change Twilio, email, Sentry or the certificate.
+
+**Test mode before launch.** While the Twilio secrets are missing, every SMS code (sign-in, joining,
+confirmations) is **123456** and the code screens say so, so QA can sign in with email and password.
+Accounts are then protected by their password only: use strong passwords and keep providers in Sandbox.
+The go-live check fails while test mode is on. To end it: add the three `TWILIO_*` secrets, then run Deploy by hand with provision
+ticked (it switches test mode off when the Twilio secrets are present).
 
 Each release backs up the database, runs only new migrations, switches the containers (a few seconds)
 and checks `/health`; if the check fails it goes back to the previous images by itself.

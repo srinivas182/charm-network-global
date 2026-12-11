@@ -20,6 +20,10 @@ return [
     // All prices and payouts are in this currency, stored as integer cents (ADR-0002).
     'currency' => env('CNG_CURRENCY', 'USD'),
 
+    // Test mode before launch: every SMS code (sign-in, joining, confirmations) is 123456 and the code
+    // screens say so. On while the Twilio secrets are missing; the go-live check fails while it is on.
+    'test_sign_in' => (bool) env('CNG_TEST_SIGN_IN', false),
+
     // Root member: visitors without a sponsor link are placed under this ID.
     'root_member_id' => (int) env('CNG_ROOT_MEMBER_ID', 3333),
 

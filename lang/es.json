@@ -368,7 +368,6 @@
     "List": "Lista",
     "Loading secure card fields…": "Cargando campos seguros de tarjeta…",
     "Loading secure card field…": "Cargando campo seguro de tarjeta…",
-    "Local test mode — your code is": "Modo de prueba local — tu código es",
     "Log in": "Iniciar sesión",
     "Log out": "Cerrar sesión",
     "Manage your profile and account settings": "Administra tu perfil y la configuración de tu cuenta",
@@ -1396,5 +1395,6 @@
     "Hello :name,": "Hola, :name:",
     "You asked us to tell you when Charm Network Global opens in :country. It is open now.": "Nos pediste que te avisáramos cuando Charm Network Global abriera en :country. Ya está abierto.",
     "This is the only message we send about it. We have removed your details from the waiting list.": "Es el único mensaje que te enviamos sobre esto. Hemos borrado tus datos de la lista de espera.",
-    "Shipping (international)": "Envío (internacional)"
+    "Shipping (international)": "Envío (internacional)",
+    "Test mode — your code is": "Modo de prueba — tu código es"
 }

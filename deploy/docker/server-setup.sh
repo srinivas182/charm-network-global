@@ -133,6 +133,8 @@ CNG_OWNER_EMAIL=$(q "${OWNER_EMAIL:-}")
 CNG_OWNER_PHONE=$(q "${OWNER_PHONE:-}")
 CNG_SHOP_URL=https://billyisaac.shop
 
+# Pre-launch test mode (every SMS code is 123456) while the Twilio secrets are missing.
+CNG_TEST_SIGN_IN=$([ -n "${TWILIO_ACCOUNT_SID:-}" ] && echo false || echo true)
 TWILIO_DRIVER=twilio
 TWILIO_ACCOUNT_SID=$(q "${TWILIO_ACCOUNT_SID:-}")
 TWILIO_AUTH_TOKEN=$(q "${TWILIO_AUTH_TOKEN:-}")
