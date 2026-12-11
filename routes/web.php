@@ -3,6 +3,7 @@
 use App\Domain\Members\UsernamePolicy;
 use App\Http\Controllers\Admin\AcademyController as AdminAcademyController;
 use App\Http\Controllers\Admin\ApiController as AdminApiController;
+use App\Http\Controllers\Admin\AssistantController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\BooksOrdersController;
 use App\Http\Controllers\Admin\CommsController;
@@ -421,6 +422,10 @@ Route::middleware(['auth', 'can:access-admin', 'admin.idle'])->prefix('admin')->
         Route::post('scan', [RiskController::class, 'scan'])->middleware('throttle:6,1')->name('.scan');
         Route::put('settings', [RiskController::class, 'settings'])->middleware('throttle:10,1')->name('.settings');
     });
+
+    // A27 · Business assistant for staff (read-only answers from live figures).
+    Route::get('assistant/suggestions', [AssistantController::class, 'suggestions'])->name('assistant.suggestions');
+    Route::post('assistant', [AssistantController::class, 'ask'])->middleware('throttle:assistant')->name('assistant');
 
     // A26 · Website builder, blog and picture library (Sprint 23).
     Route::middleware('can:website.manage')->prefix('website')->name('website')->group(function () {

@@ -38,8 +38,7 @@ final class BlogController
     public function show(Request $request, string $slug): Response
     {
         $post = BlogPost::query()->where('slug', $slug)->whereNotNull('published')->where('published_at', '<=', now())->firstOrFail();
-        /** @var array<string, mixed> $content */
-        $content = $post->published;
+        $content = $post->published ?? [];
         $version = Content::forLocale($content, App::getLocale());
 
         return Inertia::render('site/post', $this->chrome($request) + [

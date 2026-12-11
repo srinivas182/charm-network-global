@@ -1,3 +1,4 @@
+import AdminAssistant from '@/components/cng/admin-assistant';
 import HelpChat from '@/components/cng/help-chat';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { __ } from '@/lib/i18n';
@@ -9,7 +10,8 @@ import { MessageCircleQuestion } from 'lucide-react';
 export default function HelpButton() {
     const { auth } = usePage<SharedData>().props;
     const url = usePage().url;
-    if (!auth.member || url.startsWith('/help') || url.startsWith('/admin')) return null;
+    if (url.startsWith('/admin')) return auth.isAdmin ? <AdminAssistant /> : null;
+    if (!auth.member || url.startsWith('/help')) return null;
 
     return (
         <Sheet>

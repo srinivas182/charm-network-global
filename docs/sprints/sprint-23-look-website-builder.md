@@ -27,4 +27,17 @@
 - Governing-law state in the Terms; refund windows beyond the 3-business-day cancellation.
 
 ## End-of-sprint review
-- 23a merged (#32). 23d: see PR. Screens checked at desktop and phone width.
+| # | Requirement | Result |
+|---|---|---|
+| 1 | Professional website with default content | ✓ Home, About, The Books, Opportunity, Contact; editable in A26 (#33) |
+| 2 | Sponsor details on sign-up | ✓ Sponsor card; "Who referred you?" lookup (first name + initial, rate-limited) (#34) |
+| 3 | Privacy, Terms, policies | ✓ 7 legal templates, marked for counsel review (TO BE CONFIRMED) (#33) |
+| 4 | Modern sign-in screens | ✓ Split brand layout for every sign-in screen (#32) |
+| 5 | Mobile friendly | ✓ Phone tab bar; all 59 pages fit 390 px (Playwright sweep) (#34) |
+| 6 | Professional Super Admin | ✓ Full-height frame, sticky top bar, slim scrollbars, grouped menu (#32, #33) |
+| 7 | Which view am I in | ✓ Back office ↔ Super Admin switch and role badge (#32) |
+| 8 | Drag-and-drop pages and blog | ✓ A26 builder, blog, RSS, sitemap, picture library (#33) |
+| 9 | Success/failure feedback | ✓ Toast after every action (#32) |
+| 10 | Admin business assistant | ✓ A27 "Ask": live figures by role, how-to answers, audited, read-only |
+
+Found and fixed along the way: newer Chrome returns a promise from scrollIntoView, which crashed an effect; inline type overrides replaced with real types.

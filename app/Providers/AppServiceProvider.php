@@ -152,6 +152,7 @@ class AppServiceProvider extends ServiceProvider
         // Each named limiter counts on its own, so one busy screen never uses up another's allowance.
         $by = fn (string $name, Request $request): string => $name.'|'.($request->user()?->getAuthIdentifier() ?? $request->ip());
         RateLimiter::for('waitlist', fn (Request $request): Limit => Limit::perMinute(5)->by($by('waitlist', $request)));
+        RateLimiter::for('assistant', fn (Request $request): Limit => Limit::perMinute(30)->by($by('assistant', $request)));
         RateLimiter::for('sponsor-lookup', fn (Request $request): Limit => Limit::perMinute(15)->by($by('sponsor-lookup', $request)));
         RateLimiter::for('help-ask', fn (Request $request): Limit => Limit::perMinute(20)->by($by('help-ask', $request)));
         RateLimiter::for('help-search', fn (Request $request): Limit => Limit::perMinute(60)->by($by('help-search', $request)));

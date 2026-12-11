@@ -192,17 +192,20 @@ final class Blocks
     }
 
     /**
-     * All visible words of a list of blocks, keyed by place (for the income-claim check).
+     * All visible words of a list of cleaned blocks, keyed by place (for the income-claim check).
      *
-     * @param  list<array{id: string, type: string, data: array<string, mixed>}>  $blocks
      * @return array<string, string>
      */
-    public static function texts(array $blocks): array
+    public static function texts(mixed $blocks): array
     {
         $texts = [];
-        foreach ($blocks as $i => $block) {
+        foreach (is_array($blocks) ? array_values($blocks) : [] as $i => $block) {
+            if (! is_array($block) || ! is_string($block['type'] ?? null) || ! isset(self::TYPES[$block['type']]) || ! is_array($block['data'] ?? null)) {
+                continue;
+            }
             $label = self::TYPES[$block['type']]['label'].' (block '.($i + 1).')';
-            array_walk_recursive($block['data'], function (mixed $v, int|string $k) use (&$texts, $label): void {
+            $data = $block['data'];
+            array_walk_recursive($data, function (mixed $v, int|string $k) use (&$texts, $label): void {
                 if (is_string($v) && $v !== '' && ! in_array($k, ['image', 'url', 'primary_url', 'secondary_url', 'button_url', 'style', 'side', 'width', 'icon'], true)) {
                     $texts[$label] = trim(($texts[$label] ?? '').' '.RichText::plain($v));
                 }
