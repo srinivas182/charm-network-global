@@ -17,6 +17,7 @@ use App\Domain\Printing\LuluClient;
 use App\Domain\Printing\PrintService;
 use App\Domain\Security\LogSmsVerifier;
 use App\Domain\Security\SmsVerifier;
+use App\Domain\Security\TestCodeSmsVerifier;
 use App\Domain\Security\TwilioVerifySmsVerifier;
 use App\Domain\Settings\TimeZoneSetting;
 use App\Domain\Tax\AvalaraTax;
@@ -66,6 +67,11 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(LogSmsVerifier::class);
 
         $this->app->scoped(SmsVerifier::class, function ($app): SmsVerifier {
+            // Pre-launch test mode: the code is always 123456 (the go-live check fails while it is on).
+            if (config('cng.test_sign_in')) {
+                return new TestCodeSmsVerifier;
+            }
+
             // Keys saved on A15 win; the server settings stay as the bootstrap so the Owner can always sign in.
             $saved = $app->make(IntegrationVault::class)->config(Provider::Twilio);
 

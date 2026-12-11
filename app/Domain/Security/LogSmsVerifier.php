@@ -34,9 +34,13 @@ final class LogSmsVerifier implements SmsVerifier
         return false;
     }
 
-    /** Local development only: the code that would have been texted, shown on screen. */
+    /** Shown on the code screens: the fixed code in pre-launch test mode, or (local development only) the code that would have been texted. */
     public static function localHint(string $phoneE164): ?string
     {
+        if (config('cng.test_sign_in')) {
+            return TestCodeSmsVerifier::CODE;
+        }
+
         if (! app()->environment('local') || config('services.twilio.driver') !== 'log') {
             return null;
         }
