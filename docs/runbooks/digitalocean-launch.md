@@ -72,9 +72,9 @@ To switch CloudPanel back on later: `systemctl stop docker; xargs -r systemctl e
 | `OWNER_NAME` | William Isaac Mills | yes |
 | `OWNER_EMAIL` | William's email, used to sign in | yes |
 | `OWNER_PHONE` | William's mobile with country code, e.g. +13055550100 (sign-in codes) | yes |
-| `TWILIO_ACCOUNT_SID` | Twilio Console → Account info | yes |
-| `TWILIO_AUTH_TOKEN` | Twilio Console → Account info | yes |
-| `TWILIO_VERIFY_SERVICE_SID` | Twilio → Verify → Services → create "Charm Network Global" → Service SID (starts with VA) | yes |
+| `TWILIO_ACCOUNT_SID` | Twilio Console → Account info | before anyone signs in |
+| `TWILIO_AUTH_TOKEN` | Twilio Console → Account info | before anyone signs in |
+| `TWILIO_VERIFY_SERVICE_SID` | Twilio → Verify → Services → create "Charm Network Global" → Service SID (starts with VA) | before anyone signs in |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | SMTP details of the email service | before members join |
 | `SENTRY_DSN` | Error monitoring (sentry.io project DSN) | recommended |
 | `ORIGIN_CERT`, `ORIGIN_KEY` | Cloudflare → SSL/TLS → Origin Server → Create certificate (15 years) | recommended |

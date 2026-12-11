@@ -12,7 +12,7 @@
 # Secrets (Settings → Secrets and variables → Actions):
 #   DEPLOY_SSH_KEY                  private key whose public half is in root's authorized_keys
 #   OWNER_NAME, OWNER_EMAIL, OWNER_PHONE
-#   TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_VERIFY_SERVICE_SID
+#   TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_VERIFY_SERVICE_SID   (needed before anyone can sign in)
 #   MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD   (optional until email is chosen)
 #   SENTRY_DSN, ORIGIN_CERT, ORIGIN_KEY, DEPLOY_KNOWN_HOSTS (optional)
 # Variable (optional): DEPLOY_HOST, else 167.172.225.103.
@@ -126,8 +126,11 @@ jobs:
           ORIGIN_CERT: ${{ secrets.ORIGIN_CERT }}
           ORIGIN_KEY: ${{ secrets.ORIGIN_KEY }}
         run: |
-          for v in OWNER_EMAIL OWNER_PHONE TWILIO_ACCOUNT_SID TWILIO_AUTH_TOKEN TWILIO_VERIFY_SERVICE_SID; do
-            [ -n "${!v}" ] || { echo "::error::Add the $v secret first (needed for the Owner to sign in)."; exit 1; }
+          for v in OWNER_EMAIL OWNER_PHONE; do
+            [ -n "${!v}" ] || { echo "::error::Add the $v secret first (the Owner's account)."; exit 1; }
+          done
+          for v in TWILIO_ACCOUNT_SID TWILIO_AUTH_TOKEN TWILIO_VERIFY_SERVICE_SID; do
+            [ -n "${!v}" ] || echo "::warning::$v is not set: the site goes live, but nobody can sign in (sign-in codes are sent by SMS) until the Twilio secrets are added and Deploy runs again with provision ticked."
           done
           # shellcheck disable=SC2034  # read below through ${!v}
           DEPLOY_PUBKEY="$(ssh-keygen -y -f ~/.ssh/id_deploy) github-actions-deploy"
