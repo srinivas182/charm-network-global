@@ -113,6 +113,8 @@ Route::middleware(['guest', 'throttle:30,1'])->prefix('join')->name('join')->gro
     Route::get('/', [JoinController::class, 'account']);
     Route::post('/', [JoinController::class, 'storeAccount'])->name('.account');
     Route::post('waitlist', [JoinController::class, 'waitlist'])->middleware('throttle:waitlist')->name('.waitlist');
+    Route::get('sponsor-lookup', [JoinController::class, 'lookupSponsor'])->middleware('throttle:sponsor-lookup')->name('.sponsor.lookup');
+    Route::post('sponsor', [JoinController::class, 'chooseSponsor'])->middleware('throttle:sponsor-lookup')->name('.sponsor');
     Route::get('phone', [JoinController::class, 'phone'])->name('.phone');
     Route::post('phone/send', [JoinController::class, 'sendPhoneCode'])->name('.phone.send');
     Route::post('phone/verify', [JoinController::class, 'verifyPhone'])->name('.phone.verify');

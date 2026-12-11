@@ -16,7 +16,7 @@ export default function HelpButton() {
             <SheetTrigger asChild>
                 <button
                     type="button"
-                    className="bg-primary text-primary-foreground fixed right-4 bottom-4 z-40 inline-flex items-center gap-2 rounded-full px-4 py-3 text-sm font-semibold shadow-lg hover:opacity-95 print:hidden"
+                    className="bg-primary text-primary-foreground fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 inline-flex items-center gap-2 rounded-full px-4 py-3 text-sm font-semibold shadow-lg hover:opacity-95 md:bottom-4 print:hidden"
                 >
                     <MessageCircleQuestion className="size-5" aria-hidden /> {__('Help')}
                 </button>

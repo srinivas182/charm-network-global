@@ -68,7 +68,7 @@ export default function Privacy({ filter, requests, kept, counts, retention }: P
                             </Button>
                         ))}
                     </div>
-                    <div className="flex items-center gap-2 text-sm">
+                    <div className="flex flex-wrap items-center gap-2 text-sm">
                         <span className="text-muted-foreground">Request by email or phone?</span>
                         <Input
                             className="h-9 w-32"

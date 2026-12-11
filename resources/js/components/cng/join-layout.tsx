@@ -24,13 +24,13 @@ export default function JoinLayout({ step, title, description, sponsor, children
         <div className="bg-background min-h-screen">
             <Head title={`Join · ${title}`} />
             <header className="bg-[#231F20] text-white">
-                <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
+                <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-4 sm:flex-nowrap sm:px-6">
                     <Link href="/" className="flex items-center gap-2 font-semibold">
-                        <BrandWordmark tone="light" className="h-12 sm:h-16" />
+                        <BrandWordmark tone="light" className="h-10 sm:h-16" />
                     </Link>
                     <LanguageSwitch className="ml-auto text-white [&_button]:text-white/80 [&_button[aria-pressed=true]]:bg-white/15 [&_button[aria-pressed=true]]:text-white [&_svg]:text-white/70" />
-                    {sponsor && (
-                        <p className="text-sm text-white/80">
+                    {sponsor && !sponsor.isRoot && (
+                        <p className="basis-full text-sm text-white/80 sm:basis-auto">
                             {__('Sponsor:')} <span className="font-semibold text-white">{sponsor.name}</span> {__('· ID')} {sponsor.id}
                         </p>
                     )}
@@ -60,7 +60,7 @@ export default function JoinLayout({ step, title, description, sponsor, children
                     })}
                 </ol>
 
-                <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+                <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
                     <main className="bg-card rounded-xl border p-5 shadow-xs sm:p-8">
                         <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
                         {description && <p className="text-muted-foreground mt-1">{description}</p>}
