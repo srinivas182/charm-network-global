@@ -14,6 +14,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory as Http;
+use Illuminate\Http\Client\Response;
 use RuntimeException;
 
 /**
@@ -161,7 +162,7 @@ final class ShopifyClient implements ConnectionTester
                 'invalid_client' => 'Shopify did not accept the client secret. Copy it again from the app\'s Settings in dev.shopify.com.',
                 default => $response->status() === 404
                     ? 'No Shopify store was found at '.$this->domain($config).'. Check the .myshopify.com address in Shopify admin → Settings → Domains.'
-                    : 'Shopify did not accept the keys'.($error !== '' ? ' ('.$error.')' : ' (HTTP '.$response->status().')').'. Check the client ID and secret, and that the app is installed on this store.',
+                    : 'Shopify did not accept the keys (HTTP '.$response->status().($error !== '' ? ', '.$error : '').'). Shopify said: “'.$this->reason($response).'”. Check the client ID and secret, and that the app is installed on this store.',
             });
         }
 
@@ -184,5 +185,20 @@ final class ShopifyClient implements ConnectionTester
     private function config(): IntegrationConfig
     {
         return $this->vault->config(Provider::Shopify) ?? throw IntegrationNotConfigured::for(Provider::Shopify);
+    }
+
+    /** Shopify's own explanation of a refused request, kept short and free of markup. */
+    private function reason(Response $response): string
+    {
+        $json = $response->json();
+        $text = match (true) {
+            is_array($json) && is_string($json['error_description'] ?? null) => $json['error_description'],
+            is_array($json) && is_string($json['errors'] ?? null) => $json['errors'],
+            is_array($json) && is_array($json['errors'] ?? null) => (string) json_encode($json['errors']),
+            default => $response->body(),
+        };
+        $text = trim((string) preg_replace('/\s+/', ' ', strip_tags($text)));
+
+        return $text === '' ? 'no details given' : mb_substr($text, 0, 200);
     }
 }
