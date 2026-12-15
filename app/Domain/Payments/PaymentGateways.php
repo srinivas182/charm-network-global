@@ -12,6 +12,7 @@ use App\Domain\Payments\Stripe\StripeGateway;
 use App\Domain\Settings\PlatformSetting;
 use App\Models\User;
 use App\Support\Audit\AuditLogger;
+use App\Support\TestMode;
 use Illuminate\Contracts\Container\Container;
 use InvalidArgumentException;
 
@@ -76,7 +77,7 @@ final class PaymentGateways
             return $this->container->make($name === 'stripe' ? StripeGateway::class : NmiGateway::class);
         }
 
-        if (! $this->container->make('app')->isProduction()) {
+        if (TestMode::standInsAllowed()) {
             return $this->container->make(FakeGateway::class);
         }
 

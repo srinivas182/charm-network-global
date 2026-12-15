@@ -26,6 +26,7 @@ use App\Domain\Tax\ZeroTax;
 use App\Http\Auth\DeviceRecognizer;
 use App\Models\User;
 use App\Support\Clock\PlatformClock;
+use App\Support\TestMode;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -52,8 +53,8 @@ class AppServiceProvider extends ServiceProvider
         // Provider keys entered on A15. Resolved per request/job, so a key change applies at once.
         $this->app->scoped(IntegrationVault::class);
 
-        // Each outside service uses CNG's saved keys. Outside production, a stand-in is used until
-        // they are saved, so the whole flow can be demonstrated; production refuses to fake.
+        // Each outside service uses CNG's saved keys. Until they are saved, a stand-in is used outside
+        // production and in pre-launch test mode (TestMode); otherwise production refuses to fake.
         // New card payments use the gateway CNG chooses on A15 (NMI or Stripe).
         $this->app->bind(PaymentGateway::class, fn ($app): PaymentGateway => $app->make(PaymentGateways::class)->active());
         $this->app->bind(TaxService::class, fn ($app): TaxService => $this->provider($app, Provider::Avalara, AvalaraTax::class, ZeroTax::class));
@@ -109,7 +110,7 @@ class AppServiceProvider extends ServiceProvider
             return $app->make($real);
         }
 
-        if ($app->isProduction()) {
+        if (! TestMode::standInsAllowed()) {
             throw IntegrationNotConfigured::for($provider);
         }
 

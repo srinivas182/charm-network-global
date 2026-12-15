@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Integrations\IntegrationNotConfigured;
 use App\Http\Middleware\AdminIdleTimeout;
 use App\Http\Middleware\AuthenticateApiKey;
 use App\Http\Middleware\EnsureAccountEnabled;
@@ -52,6 +53,16 @@ return Application::configure(basePath: dirname(__DIR__))
         Integration::handles($exceptions);
         // The API always answers in JSON, in its own error format.
         $exceptions->shouldRenderJsonWhen(fn ($request) => $request->is('api/*') || $request->expectsJson());
+        // A service whose keys are not saved yet (A15): say so plainly instead of a server error.
+        // JSON callers (e.g. the checkout total) get a validation-style error; pages go back with it.
+        $exceptions->render(function (IntegrationNotConfigured $e, $request) {
+            report($e);
+            $message = __('Checkout is not available yet: :reason', ['reason' => $e->getMessage()]);
+
+            return $request->expectsJson() && ! $request->is('api/*')
+                ? response()->json(['message' => $message, 'errors' => ['service' => [$message]]], 422)
+                : ($request->is('api/*') ? null : back()->withErrors(['service' => $message]));
+        });
         $exceptions->render(function (NotFoundHttpException $e, $request) {
             return $request->is('api/*') ? response()->json(['error' => ['code' => 'not_found', 'message' => 'No such endpoint or record.']], 404) : null;
         });

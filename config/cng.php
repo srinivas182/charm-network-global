@@ -24,6 +24,15 @@ return [
     // screens say so. On while the Twilio secrets are missing; the go-live check fails while it is on.
     'test_sign_in' => (bool) env('CNG_TEST_SIGN_IN', false),
 
+    /*
+     * Pre-launch test mode (CNG tests on the live site before go-live). While it is on, a service
+     * whose keys are not saved yet on A15 (Avalara, Lulu, card payments, payouts) uses its built-in
+     * test stand-in instead of refusing, so testing is never blocked: $0 tax, nothing printed, test
+     * cards only, test payouts. Saved keys always win. Defaults to the sign-in test mode; the
+     * Go-live check fails while it is on, and the database is reset before go-live.
+     */
+    'test_mode' => (bool) env('CNG_TEST_MODE', env('CNG_TEST_SIGN_IN', false)),
+
     // Root member: visitors without a sponsor link are placed under this ID.
     'root_member_id' => (int) env('CNG_ROOT_MEMBER_ID', 3333),
 

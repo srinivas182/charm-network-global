@@ -1,4 +1,4 @@
-import { firstError, postJson } from '@/lib/http';
+import { firstError, HttpError, postJson } from '@/lib/http';
 import { type Address, type Quote } from '@/types/commerce';
 import { useEffect, useState } from 'react';
 
@@ -30,7 +30,12 @@ export function useQuote(url: string, address: Address) {
             } catch (e) {
                 if (!cancelled) {
                     setQuote(null);
-                    setError(firstError(e, 'ship_to.postal_code') ?? 'We could not work out the total for this address.');
+                    setError(
+                        firstError(e, 'ship_to.postal_code') ??
+                            // Any other address problem (e.g. the country is not open) is shown as it is.
+                            (e instanceof HttpError ? Object.values(e.errors)[0]?.[0] : undefined) ??
+                            'We could not work out the total for this address.',
+                    );
                 }
             } finally {
                 if (!cancelled) {
