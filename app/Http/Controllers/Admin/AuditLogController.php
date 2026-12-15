@@ -52,10 +52,11 @@ final class AuditLogController
             if ($out === false) {
                 return;
             }
+            fwrite($out, "\xEF\xBB\xBF"); // UTF-8 marker so Excel shows names and accents correctly
             fputcsv($out, ['id', 'time_utc', 'action', 'actor_id', 'target_type', 'target_id', 'reason', 'details', 'ip']);
             $query->chunkById(1000, function ($rows) use ($out): void {
                 foreach ($rows as $e) {
-                    fputcsv($out, [$e->id, $e->created_at->toIso8601String(), $e->action, $e->actor_id, $e->target_type, $e->target_id, $e->reason, $e->meta === null ? '' : json_encode($e->meta), $e->ip]);
+                    fputcsv($out, [$e->id, $e->created_at->utc()->format('Y-m-d H:i:s'), $e->action, $e->actor_id, $e->target_type, $e->target_id, $e->reason, $e->meta === null ? '' : json_encode($e->meta), $e->ip]);
                 }
             });
             fclose($out);

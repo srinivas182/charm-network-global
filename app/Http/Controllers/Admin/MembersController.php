@@ -91,8 +91,13 @@ final class MembersController
         ]);
     }
 
+    /** Staff who may edit contact details see the full address (test observation); others see it masked. */
     private function maskEmail(string $email): string
     {
+        if (Gate::allows('members.edit_contact')) {
+            return $email;
+        }
+
         [$local, $domain] = array_pad(explode('@', $email, 2), 2, '');
 
         return Str::substr($local, 0, 1).'•••@'.$domain;

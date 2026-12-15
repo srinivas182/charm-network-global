@@ -59,7 +59,7 @@ it('lets staff search members by ID, name, email or phone', function () {
     $this->get('/admin/members?member='.$this->me->id)->assertInertia(fn (Assert $page) => $page
         ->where('selected.levels.1', 1)
         ->where('selected.sponsor.id', 3333)
-        ->where('selected.email', fn ($e) => str_contains($e, '•••@')));
+        ->where('selected.email', $this->me->user->email)); // support may edit contact details, so sees it in full
 });
 
 it('shows any member tree and upline on A3', function () {

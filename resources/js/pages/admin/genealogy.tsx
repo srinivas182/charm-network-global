@@ -11,7 +11,7 @@ import AppLayout from '@/layouts/app-layout';
 import { firstError, postJson } from '@/lib/http';
 import { type MemberNode, type MemberStatus, type SharedData } from '@/types';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { ArrowRightLeft, Search } from 'lucide-react';
+import { ArrowRightLeft, Search, X } from 'lucide-react';
 import { type FormEventHandler, useState } from 'react';
 
 interface Props {
@@ -71,6 +71,26 @@ export default function Genealogy({ member, levels, children, upline, canMove }:
                                 onChange={(e) => setFind(e.target.value.replace(/\D/g, ''))}
                             />
                         </form>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            disabled={!find.trim()}
+                            onClick={() => find.trim() && router.get('/admin/genealogy', { member: find.trim() })}
+                        >
+                            <Search /> Show
+                        </Button>
+                        {(find !== '' || new URLSearchParams(window.location.search).has('member')) && (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => {
+                                    setFind('');
+                                    router.get('/admin/genealogy');
+                                }}
+                            >
+                                <X /> Clear
+                            </Button>
+                        )}
                         <p className="text-muted-foreground text-sm">
                             Showing <strong className="text-foreground">{member.name}</strong> · ID {member.id} · team {member.teamSize}
                         </p>

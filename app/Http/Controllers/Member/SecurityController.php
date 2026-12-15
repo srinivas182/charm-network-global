@@ -52,7 +52,7 @@ final class SecurityController
 
         return Inertia::render('security', [
             'isMember' => $user->member !== null,
-            'sessions' => $sessions->list($user, $request->session()->getId()),
+            'sessions' => $sessions->list($user, SessionTracker::key($request->session())),
             'events' => AuditLog::query()->where('actor_id', $user->id)->whereIn('action', array_keys(self::EVENTS))->latest('id')->limit(15)->get()
                 ->map(fn (AuditLog $e): array => [
                     'id' => $e->id,
@@ -91,7 +91,7 @@ final class SecurityController
     public function endSessions(Request $request, SessionTracker $sessions): RedirectResponse
     {
         $data = $request->validate(['session' => ['nullable', 'integer']]);
-        $count = $sessions->revoke($this->user($request), $request->session()->getId(), isset($data['session']) ? (int) $data['session'] : null);
+        $count = $sessions->revoke($this->user($request), SessionTracker::key($request->session()), isset($data['session']) ? (int) $data['session'] : null);
 
         return back()->with('status', $count === 0 ? 'No other sessions to sign out.' : "Signed out {$count} other session(s).");
     }

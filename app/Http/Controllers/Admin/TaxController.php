@@ -101,6 +101,7 @@ final class TaxController
             if ($out === false) {
                 return;
             }
+            fwrite($out, "\xEF\xBB\xBF"); // UTF-8 marker so Excel shows names and accents correctly
             foreach ($rows as $row) {
                 fputcsv($out, $row);
             }

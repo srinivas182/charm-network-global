@@ -12,6 +12,7 @@ use App\Notifications\EventUpdate;
 use App\Support\Audit\AuditLogger;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -57,6 +58,27 @@ final class Events
         if (mb_strlen($title) < 4 || mb_strlen($description) < 10) {
             throw new InvalidArgumentException('Give the event a title and a short description.');
         }
+        // A double click (or a resent form) returns the event already created instead of a duplicate.
+        [$hostColumn, $hostId] = $host !== null ? ['host_member_id', $host->id] : ['host_user_id', $staff?->id];
+        $lock = Cache::lock('event-create:'.$hostColumn.':'.$hostId, 10);
+        $lock->block(5);
+        try {
+            $same = Event::query()->where('title', $title)->where('description', $description)->where('starts_at', $starts)
+                ->where($hostColumn, $hostId)
+                ->where('created_at', '>', now()->subMinutes(10))->first();
+            if ($same !== null) {
+                return $same;
+            }
+
+            return $this->store($host, $staff, $input, $kind, $starts, $url, $address, $title, $description);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /** @param  array<string, mixed>  $input */
+    private function store(?Member $host, ?User $staff, array $input, string $kind, CarbonImmutable $starts, string $url, string $address, string $title, string $description): Event
+    {
         $flags = $this->checker->check(['title' => $title, 'description' => $description]);
         $first = $host !== null && ! Event::query()->where('host_member_id', $host->id)->where('status', Event::PUBLISHED)->exists();
 

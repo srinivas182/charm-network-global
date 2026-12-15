@@ -72,54 +72,62 @@ export default function Sites({ status, counts, sites }: { status: string; count
                         {sites.data.length === 0 ? (
                             <p className="text-muted-foreground p-6 text-sm">Nothing here.</p>
                         ) : (
-                            <table className="w-full text-sm">
-                                <thead className="text-muted-foreground border-y text-left text-xs">
-                                    <tr>
-                                        <th className="px-4 py-2 font-medium">Member</th>
-                                        <th className="px-4 py-2 font-medium">Why it needs a look</th>
-                                        <th className="px-4 py-2 font-medium">Sent</th>
-                                        <th className="px-4 py-2 font-medium">Website</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {sites.data.map((s) => (
-                                        <tr key={s.id} className="border-b last:border-0">
-                                            <td className="px-4 py-3">
-                                                <Link href={`/admin/sites/${s.id}`} className="font-medium underline-offset-4 hover:underline">
-                                                    {s.name} #{s.memberId}
-                                                </Link>{' '}
-                                                <Badge variant="outline">{LABELS[s.status] ?? s.status}</Badge>
-                                            </td>
-                                            <td className="px-4 py-3">
-                                                {s.firstTime && <span className="mr-2">First website</span>}
-                                                {s.flags > 0 && (
-                                                    <span className="inline-flex items-center gap-1 text-amber-800">
-                                                        <AlertTriangle className="size-4" aria-hidden /> {s.flags} flagged phrase
-                                                        {s.flags > 1 ? 's' : ''}
-                                                    </span>
-                                                )}
-                                            </td>
-                                            <td className="px-4 py-3">
-                                                {s.submittedAt
-                                                    ? formatDateTime(s.submittedAt)
-                                                    : s.publishedAt
-                                                      ? `Live since ${formatDateTime(s.publishedAt)}`
-                                                      : '—'}
-                                            </td>
-                                            <td className="px-4 py-3">
-                                                <a
-                                                    href={s.link}
-                                                    target="_blank"
-                                                    rel="noreferrer"
-                                                    className="inline-flex items-center gap-1 underline underline-offset-4"
-                                                >
-                                                    Open <ExternalLink className="size-3.5" aria-hidden />
-                                                </a>
-                                            </td>
+                            <div className="overflow-x-auto">
+                                <table className="w-full min-w-[760px] text-sm">
+                                    <thead className="text-muted-foreground border-y text-left text-xs">
+                                        <tr>
+                                            <th className="px-4 py-2 font-medium">Member</th>
+                                            <th className="px-4 py-2 font-medium">Why it needs a look</th>
+                                            <th className="px-4 py-2 font-medium">Sent</th>
+                                            <th className="px-4 py-2 font-medium">Website</th>
+                                            <th className="px-4 py-2 font-medium" />
                                         </tr>
-                                    ))}
-                                </tbody>
-                            </table>
+                                    </thead>
+                                    <tbody>
+                                        {sites.data.map((s) => (
+                                            <tr key={s.id} className="border-b last:border-0">
+                                                <td className="px-4 py-3">
+                                                    <Link href={`/admin/sites/${s.id}`} className="font-medium underline-offset-4 hover:underline">
+                                                        {s.name} #{s.memberId}
+                                                    </Link>{' '}
+                                                    <Badge variant="outline">{LABELS[s.status] ?? s.status}</Badge>
+                                                </td>
+                                                <td className="px-4 py-3">
+                                                    {s.firstTime && <span className="mr-2">First website</span>}
+                                                    {s.flags > 0 && (
+                                                        <span className="inline-flex items-center gap-1 text-amber-800">
+                                                            <AlertTriangle className="size-4" aria-hidden /> {s.flags} flagged phrase
+                                                            {s.flags > 1 ? 's' : ''}
+                                                        </span>
+                                                    )}
+                                                </td>
+                                                <td className="px-4 py-3">
+                                                    {s.submittedAt
+                                                        ? formatDateTime(s.submittedAt)
+                                                        : s.publishedAt
+                                                          ? `Live since ${formatDateTime(s.publishedAt)}`
+                                                          : '—'}
+                                                </td>
+                                                <td className="px-4 py-3">
+                                                    <a
+                                                        href={s.link}
+                                                        target="_blank"
+                                                        rel="noreferrer"
+                                                        className="inline-flex items-center gap-1 underline underline-offset-4"
+                                                    >
+                                                        Open <ExternalLink className="size-3.5" aria-hidden />
+                                                    </a>
+                                                </td>
+                                                <td className="px-4 py-3 text-right">
+                                                    <Button asChild size="sm" variant={s.status === 'in_review' ? 'default' : 'outline'}>
+                                                        <Link href={`/admin/sites/${s.id}`}>{s.status === 'in_review' ? 'Review' : 'View'}</Link>
+                                                    </Button>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
                         )}
                         <div className="p-3">
                             <Pager page={sites} />

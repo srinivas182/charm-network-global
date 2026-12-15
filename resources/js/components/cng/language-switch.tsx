@@ -17,7 +17,7 @@ export default function LanguageSwitch({ className = '' }: { className?: string 
                     lang={code}
                     aria-pressed={locale === code}
                     onClick={() => locale !== code && router.post('/locale', { locale: code }, { preserveScroll: true })}
-                    className={`min-h-9 rounded-md px-2 text-sm pointer-coarse:min-h-11 ${locale === code ? 'bg-muted font-semibold' : 'text-muted-foreground hover:bg-muted'}`}
+                    className={`min-h-9 rounded-md px-2 text-sm pointer-coarse:min-h-11 ${locale === code ? 'bg-[#990000] font-semibold text-white' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
                 >
                     {name}
                 </button>

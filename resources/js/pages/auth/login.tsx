@@ -1,7 +1,7 @@
 import { __ } from '@/lib/i18n';
 import { Head, useForm } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
-import { FormEventHandler } from 'react';
+import { FormEventHandler, useEffect, useState } from 'react';
 
 import InputError from '@/components/input-error';
 import TextLink from '@/components/text-link';
@@ -30,6 +30,18 @@ export default function Login({ status, canResetPassword }: LoginProps) {
         remember: false,
     });
 
+    // "Too many attempts … in 14 seconds": count down live instead of a fixed number.
+    const lockedFor = Number(/(\d+)\s*(seconds|segundos)/.exec(errors.email ?? '')?.[1] ?? 0);
+    const [left, setLeft] = useState(0);
+    useEffect(() => {
+        setLeft(lockedFor);
+        if (lockedFor <= 0) return;
+        const timer = window.setInterval(() => setLeft((n) => (n <= 1 ? (window.clearInterval(timer), 0) : n - 1)), 1000);
+        return () => window.clearInterval(timer);
+    }, [lockedFor, errors.email]);
+    const emailError =
+        lockedFor > 0 ? (left > 0 ? (errors.email ?? '').replace(String(lockedFor), String(left)) : __('You can try again now.')) : errors.email;
+
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
         post(route('login'), {
@@ -38,25 +50,26 @@ export default function Login({ status, canResetPassword }: LoginProps) {
     };
 
     return (
-        <AuthLayout title={__('Sign in')} description={__('Enter your email and password. We will then text a code to your phone.')}>
+        <AuthLayout title={__('Sign in')} description={__('Enter your email or member ID and password. We will then text a code to your phone.')}>
             <Head title={__('Log in')} />
 
             <form className="flex flex-col gap-6" onSubmit={submit}>
                 <div className="grid gap-6">
                     <div className="grid gap-2">
-                        <Label htmlFor="email">{__('Email address')}</Label>
+                        <Label htmlFor="email">{__('Email or member ID')}</Label>
                         <Input
                             id="email"
-                            type="email"
+                            type="text"
+                            inputMode="email"
                             required
                             autoFocus
                             tabIndex={1}
-                            autoComplete="email"
+                            autoComplete="username"
                             value={data.email}
                             onChange={(e) => setData('email', e.target.value)}
-                            placeholder={__('email@example.com')}
+                            placeholder={__('email@example.com or 3417')}
                         />
-                        <InputError message={errors.email} />
+                        <InputError message={emailError} />
                     </div>
 
                     <div className="grid gap-2">
@@ -85,7 +98,7 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                         <Label htmlFor="remember">{__('Remember me')}</Label>
                     </div>
 
-                    <Button type="submit" className="mt-4 w-full" tabIndex={4} disabled={processing}>
+                    <Button type="submit" className="mt-4 w-full" tabIndex={4} disabled={processing || left > 0}>
                         {processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
                         {__('Continue')}
                     </Button>

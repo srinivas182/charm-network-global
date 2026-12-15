@@ -159,4 +159,13 @@ it('sends a leader\'s later events straight to the team, unless the wording is f
         ->and($events->create($leader, null, onlineEvent(['description' => 'Te cuento cómo dejé mi trabajo gracias a esto.']))->status)->toBe(Event::PENDING);
 });
 
+it('creates one event when the form is sent twice in a row (test observation)', function () {
+    [$leader] = sponsorLine(2);
+    $form = onlineEvent(); // a double click sends exactly the same form twice
+    $this->actingAs($leader->user)->post('/events', $form)->assertRedirect();
+    $this->actingAs($leader->user)->post('/events', $form)->assertRedirect();
+
+    expect(Event::query()->count())->toBe(1);
+});
+
 it('uses who-may-broadcast and in-person rules confirmed by CNG')->todo();

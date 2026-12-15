@@ -48,6 +48,8 @@ final class LedgerController
                 return;
             }
 
+            fwrite($out, "\xEF\xBB\xBF"); // UTF-8 marker so Excel shows names and accents correctly
+
             fputcsv($out, ['id', 'member_id', 'kind', 'source', 'source_ref', 'buyer_member_id', 'level', 'depth', 'bucket', 'rule_code', 'rule', 'gross', 'net', 'plan_version', 'earned_at_utc', 'release_at_utc', 'reverses_id']);
 
             $query->chunkById(1000, function ($rows) use ($out): void {
@@ -56,7 +58,7 @@ final class LedgerController
                     fputcsv($out, [
                         $e->id, $e->member_id, $e->kind, $e->source_type, $e->source_ref, $e->buyer_member_id, $e->level, $e->depth, $e->bucket,
                         $e->rule_code, $e->rule_detail, self::decimal($e->gross_cents), self::decimal($e->net_cents), $e->plan_version,
-                        $e->earned_at->toIso8601String(), $e->release_at->toIso8601String(), $e->reverses_id,
+                        $e->earned_at->utc()->format('Y-m-d H:i:s'), $e->release_at->utc()->format('Y-m-d H:i:s'), $e->reverses_id,
                     ]);
                 }
             });

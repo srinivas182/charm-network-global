@@ -21,7 +21,10 @@ export default function EventForm({ action, inPerson = true, translate = true }:
         language: 'en',
     });
     const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
-    const submit = () =>
+    const [busy, setBusy] = useState(false);
+    const submit = () => {
+        if (busy) return;
+        setBusy(true);
         router.post(
             action,
             {
@@ -30,8 +33,9 @@ export default function EventForm({ action, inPerson = true, translate = true }:
                 minutes: Number(f.minutes) || 60,
                 capacity: f.capacity === '' ? null : Number(f.capacity),
             },
-            { preserveScroll: true },
+            { preserveScroll: true, onFinish: () => setBusy(false) },
         );
+    };
 
     return (
         <div className="grid gap-3">
@@ -85,8 +89,8 @@ export default function EventForm({ action, inPerson = true, translate = true }:
                 </label>
             </div>
             <InputError message={errors.event} />
-            <Button className="w-fit" onClick={submit}>
-                {t('Create event')}
+            <Button className="w-fit" onClick={submit} disabled={busy}>
+                {busy ? t('Creating…') : t('Create event')}
             </Button>
         </div>
     );

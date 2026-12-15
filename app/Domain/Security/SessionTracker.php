@@ -6,7 +6,9 @@ namespace App\Domain\Security;
 
 use App\Models\User;
 use App\Support\Audit\AuditLogger;
+use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 
 /** Records signed-in sessions and signs out the ones a person ends from Security & privacy. */
 final class SessionTracker
@@ -15,6 +17,22 @@ final class SessionTracker
     public const TOUCH_SECONDS = 300;
 
     public function __construct(private readonly AuditLogger $audit) {}
+
+    /**
+     * A key that stays the same for the whole browser session. The session ID itself changes at
+     * sign-in, two-step checks and password confirmation, so tracking by it left stale rows that
+     * "Sign out other sessions" could not reach.
+     */
+    public static function key(Session $session): string
+    {
+        $key = $session->get('session-tracking-key');
+        if (! is_string($key) || strlen($key) < 32) {
+            $key = Str::random(40);
+            $session->put('session-tracking-key', $key);
+        }
+
+        return $key;
+    }
 
     public static function hash(string $sessionId): string
     {

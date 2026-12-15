@@ -21,8 +21,10 @@ use InvalidArgumentException;
  * Turns Shopify order payloads (webhook or nightly reconciliation) into clothing orders.
  *
  * Who is credited, in order:
- *  1. The buyer's own member account (same verified email): their own purchase, which
- *     counts for their clothing rank in the open cycle (mid-cycle upgrades never reset it).
+ *  1. The buyer's own member account: their own purchase, which counts for their clothing rank
+ *     in the open cycle (mid-cycle upgrades never reset it). Recognised by a verified account
+ *     email, or by the member's own link on the cart together with their account email (a member
+ *     shopping from their back office before their email is verified).
  *  2. Otherwise the member whose link (?ref=) the buyer used, stored on the cart: a retail sale.
  *  3. Otherwise nobody yet; staff can assign the order on A5 within the plan's limit.
  *
@@ -120,16 +122,23 @@ final class ShopifyOrderSync
     private function attribute(ShopifyOrder $order): void
     {
         $buyer = $order->email === null ? null : Member::query()
-            ->whereHas('user', fn ($q) => $q->where('email', $order->email)->whereNotNull('email_verified_at'))
+            ->whereHas('user', fn ($q) => $q->whereRaw('lower(email) = ?', [$order->email])->whereNotNull('email_verified_at'))
             ->first();
+
+        // The member's own link with their own account email: their own order, even if the email is not verified yet.
+        $referrer = $order->ref === null ? null : $this->sponsors->find($order->ref);
+        if ($buyer === null && $referrer !== null && $order->email !== null) {
+            $referrer->loadMissing('user:id,email');
+            if (strtolower((string) $referrer->user->email) === $order->email) {
+                $buyer = $referrer;
+            }
+        }
 
         if ($buyer !== null) {
             $order->forceFill(['buyer_member_id' => $buyer->id, 'credited_member_id' => $buyer->id, 'attribution' => ShopifyOrder::BY_MEMBER_EMAIL]);
 
             return;
         }
-
-        $referrer = $order->ref === null ? null : $this->sponsors->find($order->ref);
 
         if ($referrer !== null && $referrer->canSponsor()) {
             $order->forceFill(['buyer_member_id' => null, 'credited_member_id' => $referrer->id, 'attribution' => ShopifyOrder::BY_CART_REF]);

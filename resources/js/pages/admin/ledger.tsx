@@ -53,25 +53,25 @@ export default function Ledger({ entries, filters, totals }: Props) {
                 <Card>
                     <CardHeader>
                         <form
-                            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[repeat(5,minmax(0,1fr))_auto] lg:items-end"
+                            className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-[repeat(5,minmax(0,1fr))_auto]"
                             onSubmit={(e) => {
                                 e.preventDefault();
                                 router.get('/admin/ledger', params, { preserveState: true });
                             }}
                         >
-                            <div className="grid gap-1.5">
+                            <div className="grid min-w-0 gap-1.5">
                                 <Label htmlFor="member">Member ID (earner or buyer)</Label>
                                 <Input id="member" inputMode="numeric" value={f.member ?? ''} onChange={set('member')} />
                             </div>
-                            <div className="grid gap-1.5">
+                            <div className="grid min-w-0 gap-1.5">
                                 <Label htmlFor="ref">Order</Label>
                                 <Input id="ref" placeholder="CNG-… or #1042" value={f.ref ?? ''} onChange={set('ref')} />
                             </div>
-                            <div className="grid gap-1.5">
+                            <div className="grid min-w-0 gap-1.5">
                                 <Label htmlFor="kind">Type</Label>
                                 <select
                                     id="kind"
-                                    className="border-input bg-background h-10 rounded-md border px-3 text-sm"
+                                    className="border-input bg-background h-9 w-full min-w-0 rounded-md border px-3 text-sm"
                                     value={f.kind ?? ''}
                                     onChange={set('kind')}
                                 >
@@ -80,16 +80,16 @@ export default function Ledger({ entries, filters, totals }: Props) {
                                     <option value="clothing">Clothing</option>
                                     <option value="skipped">Not paid (compression)</option>
                                     <option value="reversal">Reversal</option>
-                                    <option value="fee">Annual fee</option>
+                                    <option value="fee">Annual fee taken from commissions</option>
                                 </select>
                             </div>
-                            <div className="grid gap-1.5">
+                            <div className="grid min-w-0 gap-1.5">
                                 <Label htmlFor="from">From</Label>
-                                <Input id="from" type="date" value={f.from ?? ''} onChange={set('from')} />
+                                <Input id="from" className="min-w-0" type="date" value={f.from ?? ''} onChange={set('from')} />
                             </div>
-                            <div className="grid gap-1.5">
+                            <div className="grid min-w-0 gap-1.5">
                                 <Label htmlFor="to">To</Label>
-                                <Input id="to" type="date" value={f.to ?? ''} onChange={set('to')} />
+                                <Input id="to" className="min-w-0" type="date" value={f.to ?? ''} onChange={set('to')} />
                             </div>
                             <div className="flex gap-2">
                                 <Button type="submit">
