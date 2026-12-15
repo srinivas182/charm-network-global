@@ -193,6 +193,7 @@ final class PlanSimulatorController
             if ($out === false) {
                 return;
             }
+            fwrite($out, "\xEF\xBB\xBF"); // UTF-8 marker so Excel shows names and accents correctly
             fputcsv($out, ['member_id', 'name', 'current', 'proposed', 'change', 'lines']);
             DB::table('plan_simulation_members')->join('members', 'members.id', '=', 'plan_simulation_members.member_id')
                 ->join('users', 'users.id', '=', 'members.user_id')->where('plan_simulation_id', $simulation->id)

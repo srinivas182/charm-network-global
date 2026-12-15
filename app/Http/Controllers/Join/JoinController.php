@@ -338,12 +338,12 @@ final class JoinController
         return $draft->step === $step ? $draft : redirect()->route('join.'.$draft->step);
     }
 
-    /** @return array{id: int, name: string, isRoot: bool} */
+    /** @return array{id: int, name: string, isRoot: bool, rootId: int} */
     private function sponsorProps(Member $sponsor): array
     {
         $sponsor->loadMissing('user:id,name');
 
-        return ['id' => $sponsor->id, 'name' => $sponsor->user->name, 'isRoot' => $sponsor->isRoot()];
+        return ['id' => $sponsor->id, 'name' => $sponsor->user->name, 'isRoot' => $sponsor->isRoot(), 'rootId' => $this->sponsors->root()->id];
     }
 
     /**
@@ -354,26 +354,35 @@ final class JoinController
     {
         $ref = mb_substr(trim((string) $request->query('ref', '')), 0, 30);
         $member = $this->sponsors->find(ltrim($ref, '@/'));
-        if ($member === null || $member->isRoot()) {
+        if ($member === null || ! $member->canSponsor()) {
             return response()->json(['sponsor' => null]);
         }
         $member->loadMissing('user:id,name');
 
-        return response()->json(['sponsor' => ['id' => $member->id, 'name' => self::shortName($member->user->name)]]);
+        // The root (3333) is CNG itself: joining "directly".
+        return response()->json(['sponsor' => $member->isRoot()
+            ? ['id' => $member->id, 'name' => 'Charm Network Global', 'root' => true]
+            : ['id' => $member->id, 'name' => self::shortName($member->user->name), 'root' => false]]);
     }
 
-    /** Confirms the sponsor found above (only while no personal link has been used: first link wins). */
+    /**
+     * The person joining confirms or changes their sponsor (step 1, before the account exists).
+     * A member's link is remembered first-link-wins, but the joiner's own explicit choice replaces it.
+     * Choosing the root (3333) means joining Charm Network Global directly.
+     */
     public function chooseSponsor(Request $request): RedirectResponse
     {
         $data = $request->validate(['ref' => ['required', 'string', 'max:30']]);
 
-        if (LandingController::rememberedSponsorId($request) !== null && $this->sponsors->find(LandingController::rememberedSponsorId($request)) !== null) {
-            return back()->withErrors(['ref' => __('You already came through a member’s link, so they are your sponsor.')]);
+        $member = $this->sponsors->find(ltrim(trim($data['ref']), '@/'));
+        if ($member === null || ! $member->canSponsor()) {
+            return back()->withErrors(['ref' => __('We could not find a member with that ID or link name.')]);
         }
 
-        $member = $this->sponsors->find(ltrim(trim($data['ref']), '@/'));
-        if ($member === null || $member->isRoot()) {
-            return back()->withErrors(['ref' => __('We could not find a member with that ID or link name.')]);
+        if ($member->isRoot()) {
+            Cookie::queue(Cookie::forget(LandingController::COOKIE));
+
+            return redirect()->route('join')->with('status', __('You are joining Charm Network Global directly.'));
         }
 
         Cookie::queue(Cookie::make(LandingController::COOKIE, (string) $member->id, 60 * 24 * (int) config('cng.sponsor_cookie_days'), httpOnly: true, sameSite: 'lax'));

@@ -14,9 +14,10 @@ import { useState } from 'react';
 export default function SponsorCard({ sponsor, error }: { sponsor: SponsorSummary; error?: string }) {
     const [ref, setRef] = useState('');
     const [busy, setBusy] = useState(false);
-    const [found, setFound] = useState<{ id: number; name: string } | null | undefined>(undefined);
+    const [found, setFound] = useState<{ id: number; name: string; root?: boolean } | null | undefined>(undefined);
+    const [changing, setChanging] = useState(false);
 
-    if (!sponsor.isRoot) {
+    if (!sponsor.isRoot && !changing) {
         return (
             <section
                 aria-label={__('Your sponsor')}
@@ -35,7 +36,16 @@ export default function SponsorCard({ sponsor, error }: { sponsor: SponsorSummar
                         {__('Member ID')} {sponsor.id}
                     </p>
                 </div>
-                <Check className="ml-auto size-5 shrink-0 text-emerald-600" aria-hidden="true" />
+                <div className="ml-auto flex shrink-0 flex-col items-end gap-1">
+                    <Check className="size-5 text-emerald-600" aria-hidden="true" />
+                    <button
+                        type="button"
+                        className="text-sm font-medium text-[#990000] underline underline-offset-2"
+                        onClick={() => setChanging(true)}
+                    >
+                        {__('Change')}
+                    </button>
+                </div>
             </section>
         );
     }
@@ -45,7 +55,7 @@ export default function SponsorCard({ sponsor, error }: { sponsor: SponsorSummar
         setBusy(true);
         try {
             const res = await fetch(`/join/sponsor-lookup?ref=${encodeURIComponent(ref.trim())}`, { headers: { Accept: 'application/json' } });
-            const json = (await res.json()) as { sponsor: { id: number; name: string } | null };
+            const json = (await res.json()) as { sponsor: { id: number; name: string; root?: boolean } | null };
             setFound(res.ok ? json.sponsor : null);
         } catch {
             setFound(null);
@@ -103,12 +113,32 @@ export default function SponsorCard({ sponsor, error }: { sponsor: SponsorSummar
                         className="ml-auto"
                         onClick={() => router.post('/join/sponsor', { ref: String(found.id) }, { preserveScroll: true })}
                     >
-                        {__('Yes, this is my sponsor')}
+                        {found.root ? __('Join Charm Network Global directly') : __('Yes, this is my sponsor')}
                     </Button>
                 </div>
             )}
             <InputError message={error} className="mt-2" />
-            <p className="text-muted-foreground mt-3 text-xs">{__('No sponsor? Just continue: you will join Charm Network Global directly.')}</p>
+            <div className="bg-muted/60 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm">
+                <span>
+                    {sponsor.isRoot
+                        ? __('No sponsor? You will join Charm Network Global directly (sponsor ID :id).', { id: sponsor.id })
+                        : __('Currently: :name (ID :id).', { name: sponsor.name, id: sponsor.id })}
+                </span>
+                {!sponsor.isRoot && (
+                    <span className="flex gap-3">
+                        <button type="button" className="font-medium underline underline-offset-2" onClick={() => setChanging(false)}>
+                            {__('Keep :name', { name: sponsor.name })}
+                        </button>
+                        <button
+                            type="button"
+                            className="font-medium text-[#990000] underline underline-offset-2"
+                            onClick={() => router.post('/join/sponsor', { ref: String(sponsor.rootId ?? '') }, { preserveScroll: true })}
+                        >
+                            {__('Remove sponsor')}
+                        </button>
+                    </span>
+                )}
+            </div>
         </section>
     );
 }

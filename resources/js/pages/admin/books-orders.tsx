@@ -181,6 +181,11 @@ export default function BooksOrders({ orders, filter, search, stats, product, ca
                                                 {o.print?.problem && <p className="max-w-56 text-xs font-normal">{o.print.problem}</p>}
                                             </td>
                                             <td className="py-2 text-right whitespace-nowrap">
+                                                {canFix && o.status === 'paid' && (
+                                                    <Button asChild size="sm" variant="outline" className="mr-1">
+                                                        <Link href={`/admin/refunds?ref=${encodeURIComponent(o.reference)}`}>Refund or cancel</Link>
+                                                    </Button>
+                                                )}
                                                 {canFix && o.print?.status === 'problem' && (
                                                     <>
                                                         <Button size="sm" variant="outline" onClick={() => setFixing(fixing === o.id ? null : o.id)}>

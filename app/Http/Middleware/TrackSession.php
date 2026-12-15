@@ -21,7 +21,9 @@ final class TrackSession
         $user = $request->user();
 
         if ($user instanceof User && $request->hasSession()) {
-            if ($this->tracker->isRevoked($request->session()->getId())) {
+            $key = SessionTracker::key($request->session());
+
+            if ($this->tracker->isRevoked($key)) {
                 Auth::guard('web')->logout();
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
@@ -32,7 +34,7 @@ final class TrackSession
             $session = $request->session();
 
             if (time() - (int) $session->get('session-tracked-at', 0) >= SessionTracker::TOUCH_SECONDS
-                && $this->tracker->touch($user, $session->getId(), $request->ip(), $request->userAgent())) {
+                && $this->tracker->touch($user, $key, $request->ip(), $request->userAgent())) {
                 $session->put('session-tracked-at', time());
             }
         }

@@ -101,8 +101,8 @@ export default function JoinAccount({ sponsor, closedCountries }: { sponsor: Spo
                         </button>
                         <InputError message={errors.country} />
                     </div>
-                    <div className="grid gap-5 sm:grid-cols-2">
-                        <div className="grid gap-2">
+                    <div className="grid items-start gap-5 sm:grid-cols-2">
+                        <div className="grid content-start gap-2">
                             <Label htmlFor="password">{__('Password')}</Label>
                             <PasswordInput
                                 id="password"
@@ -114,7 +114,7 @@ export default function JoinAccount({ sponsor, closedCountries }: { sponsor: Spo
                             <p className="text-muted-foreground text-xs">{__('At least 10 characters, with letters and numbers.')}</p>
                             <InputError message={errors.password} />
                         </div>
-                        <div className="grid gap-2">
+                        <div className="grid content-start gap-2">
                             <Label htmlFor="password_confirmation">{__('Confirm password')}</Label>
                             <PasswordInput
                                 id="password_confirmation"
@@ -123,6 +123,9 @@ export default function JoinAccount({ sponsor, closedCountries }: { sponsor: Spo
                                 value={data.password_confirmation}
                                 onChange={(e) => setData('password_confirmation', e.target.value)}
                             />
+                            {data.password_confirmation !== '' && data.password_confirmation !== data.password && (
+                                <InputError message={__('The two passwords do not match yet.')} />
+                            )}
                         </div>
                     </div>
                     <div className="grid gap-2">

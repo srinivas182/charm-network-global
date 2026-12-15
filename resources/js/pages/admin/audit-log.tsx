@@ -85,45 +85,47 @@ export default function AuditLogPage({ filters, entries, groups }: { filters: Fi
                         {entries.data.length === 0 ? (
                             <p className="text-muted-foreground text-sm">No entries match.</p>
                         ) : (
-                            <table className="w-full text-sm">
-                                <thead className="text-muted-foreground text-left text-xs">
-                                    <tr>
-                                        <th className="py-1">When</th>
-                                        <th>Action</th>
-                                        <th>By</th>
-                                        <th>On</th>
-                                        <th>Reason</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {entries.data.map((e) => (
-                                        <Fragment key={e.id}>
-                                            <tr
-                                                className="hover:bg-muted/40 cursor-pointer border-t align-top"
-                                                onClick={() => setOpen(open === e.id ? null : e.id)}
-                                            >
-                                                <td className="py-1.5 text-xs whitespace-nowrap">{formatDateTime(e.at)}</td>
-                                                <td className="font-mono text-xs">{e.action}</td>
-                                                <td>
-                                                    {e.actor}
-                                                    {e.actorId !== null && <span className="text-muted-foreground"> #{e.actorId}</span>}
-                                                </td>
-                                                <td className="text-xs">{e.target}</td>
-                                                <td className="max-w-xs truncate text-xs">{e.reason}</td>
-                                            </tr>
-                                            {open === e.id && (
-                                                <tr className="bg-muted/30">
-                                                    <td colSpan={5} className="p-3">
-                                                        <pre className="overflow-x-auto text-xs whitespace-pre-wrap">
-                                                            {JSON.stringify({ reason: e.reason, details: e.meta, ip: e.ip }, null, 2)}
-                                                        </pre>
+                            <div className="overflow-x-auto">
+                                <table className="w-full min-w-[900px] text-sm [&_td]:pr-4 [&_th]:pr-4">
+                                    <thead className="text-muted-foreground text-left text-xs">
+                                        <tr>
+                                            <th className="py-1">When</th>
+                                            <th>Action</th>
+                                            <th>By</th>
+                                            <th>On</th>
+                                            <th>Reason</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {entries.data.map((e) => (
+                                            <Fragment key={e.id}>
+                                                <tr
+                                                    className="hover:bg-muted/40 cursor-pointer border-t align-top"
+                                                    onClick={() => setOpen(open === e.id ? null : e.id)}
+                                                >
+                                                    <td className="py-1.5 text-xs whitespace-nowrap">{formatDateTime(e.at)}</td>
+                                                    <td className="font-mono text-xs whitespace-nowrap">{e.action}</td>
+                                                    <td className="whitespace-nowrap">
+                                                        {e.actor}
+                                                        {e.actorId !== null && <span className="text-muted-foreground"> #{e.actorId}</span>}
                                                     </td>
+                                                    <td className="text-xs">{e.target}</td>
+                                                    <td className="max-w-xs truncate text-xs">{e.reason}</td>
                                                 </tr>
-                                            )}
-                                        </Fragment>
-                                    ))}
-                                </tbody>
-                            </table>
+                                                {open === e.id && (
+                                                    <tr className="bg-muted/30">
+                                                        <td colSpan={5} className="p-3">
+                                                            <pre className="overflow-x-auto text-xs whitespace-pre-wrap">
+                                                                {JSON.stringify({ reason: e.reason, details: e.meta, ip: e.ip }, null, 2)}
+                                                            </pre>
+                                                        </td>
+                                                    </tr>
+                                                )}
+                                            </Fragment>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
                         )}
                         <Pager page={entries} />
                     </CardContent>

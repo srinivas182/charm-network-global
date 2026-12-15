@@ -29,13 +29,14 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string', 'email'],
+            // An email address, or a member ID (test observation: members know their ID).
+            'email' => ['required', 'string', 'max:255'],
             'password' => ['required', 'string'],
         ];
     }
 
     /**
-     * Check the email and password WITHOUT signing in: the session only starts
+     * Check the email (or member ID) and password WITHOUT signing in: the session only starts
      * after the SMS code (SignInFlow). Disabled accounts get the same generic
      * message as wrong credentials, so the form never reveals which accounts exist.
      *
@@ -45,7 +46,10 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        $user = User::query()->where('email', Str::lower($this->string('email')->toString()))->first();
+        $login = trim($this->string('email')->toString());
+        $user = ctype_digit($login) && strlen($login) <= 10
+            ? User::query()->whereHas('member', fn ($q) => $q->whereKey((int) $login))->first()
+            : User::query()->where('email', Str::lower($login))->first();
         // Check a password even when the email is unknown, so response times don't reveal which accounts exist.
         $passwordOk = Hash::check($this->string('password')->toString(), $user->password ?? self::dummyHash());
 

@@ -44,6 +44,7 @@ export interface SponsorSummary {
     name: string;
     isRoot: boolean;
     viaLink?: boolean;
+    rootId?: number;
 }
 
 export interface Prices {

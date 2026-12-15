@@ -37,9 +37,27 @@ it('lists where a member is signed in and signs other sessions out', function ()
     // The other browser's next request signs it out.
     $request = Request::create('/dashboard');
     $session = app('session')->driver();
-    $session->setId($other);
+    $session->put('session-tracking-key', $other);
     $request->setLaravelSession($session);
     $request->setUserResolver(fn () => $user);
+    $response = app(TrackSession::class)->handle($request, fn () => response('should not reach'));
+    expect($response->isRedirect(route('login')))->toBeTrue();
+});
+
+it('keeps tracking the same session after its ID changes at sign-in, so signing it out from elsewhere works (test observation)', function () {
+    $user = activeMember()->user;
+    $request = Request::create('/dashboard');
+    $session = app('session')->driver();
+    $session->start();
+    $request->setLaravelSession($session);
+    $request->setUserResolver(fn () => $user);
+    app(TrackSession::class)->handle($request, fn () => response('ok'));
+
+    $session->migrate(true); // what sign-in and two-step checks do
+    $key = SessionTracker::key($session);
+    expect(UserSession::query()->where('session_hash', SessionTracker::hash($key))->exists())->toBeTrue();
+
+    app(SessionTracker::class)->revoke($user, 'another-browser');
     $response = app(TrackSession::class)->handle($request, fn () => response('should not reach'));
     expect($response->isRedirect(route('login')))->toBeTrue();
 });

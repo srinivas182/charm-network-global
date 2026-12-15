@@ -7,7 +7,7 @@ import AppLayout from '@/layouts/app-layout';
 import { type MemberNode, type MemberStatus } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
 import { Network, Search, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 type Row = MemberNode & { email: string };
 type Detail = Row & {
@@ -31,6 +31,13 @@ interface Props {
 /** A2 · Members — find anyone fast; masked contact details by default. */
 export default function Members({ filters, statuses, members, selected }: Props) {
     const [q, setQ] = useState(filters.q);
+    // Search as you type (after a short pause), not only on Enter.
+    useEffect(() => {
+        if (q === filters.q) return;
+        const timer = window.setTimeout(() => visit({ q, page: 1, member: undefined }), 400);
+        return () => window.clearTimeout(timer);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [q]);
     const visit = (params: Record<string, string | number | undefined>) =>
         router.get('/admin/members', { q: filters.q, status: filters.status, ...params }, { preserveState: true, preserveScroll: true });
 
@@ -67,6 +74,18 @@ export default function Members({ filters, statuses, members, selected }: Props)
                                 onChange={(e) => setQ(e.target.value)}
                             />
                         </form>
+                        {(filters.q !== '' || filters.status !== '' || q !== '') && (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => {
+                                    setQ('');
+                                    router.get('/admin/members', {}, { preserveScroll: true });
+                                }}
+                            >
+                                <X /> Clear
+                            </Button>
+                        )}
                         <select
                             aria-label="Status"
                             className="border-input h-9 rounded-md border bg-transparent px-3 text-sm"

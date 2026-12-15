@@ -96,6 +96,17 @@ it('credits retail orders to the member whose link was on the cart, and lets sta
     $this->post("/admin/shopify-orders/{$unlinked->id}/assign", ['member_id' => $jane->id, 'reason' => 'Late request'])->assertSessionHasErrors('member_id');
 });
 
+it('treats an order with the member\'s own link and own account email as their own order, even before the email is verified', function () {
+    $member = activeMember(user: ['email' => 'Muskan@Example.com', 'email_verified_at' => null]);
+    $member->forceFill(['username' => 'muskan'])->save();
+    $cycle = $member->openCycle();
+
+    sendShopify(shopifyOrder(['email' => 'muskan@example.com', 'note_attributes' => [['name' => 'cng_ref', 'value' => 'muskan']]]))->assertOk();
+
+    expect(ShopifyOrder::query()->first())->buyer_member_id->toBe($member->id)->attribution->toBe(ShopifyOrder::BY_MEMBER_EMAIL)
+        ->and($cycle->fresh()->clothing_cents)->toBe(12000);
+});
+
 it('repairs missed webhooks in the nightly reconciliation', function () {
     Http::fake([
         'billy-isaac.myshopify.com/admin/oauth/access_token' => Http::response(['access_token' => 'shp', 'expires_in' => 86399]),

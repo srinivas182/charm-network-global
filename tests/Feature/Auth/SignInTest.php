@@ -32,6 +32,15 @@ it('asks for an SMS code after a correct password, and only then signs in', func
     expect(AuditLog::query()->where('action', 'security.signed_in')->exists())->toBeTrue();
 });
 
+it('also accepts the member ID instead of the email (test observation)', function () {
+    $this->post('/login', ['email' => (string) $this->member->id, 'password' => 'password'])->assertRedirect(route('two-factor.challenge'));
+    $this->post('/two-factor', ['code' => lastCode()])->assertRedirect('/dashboard');
+    $this->assertAuthenticatedAs($this->user);
+
+    auth()->logout();
+    $this->post('/login', ['email' => '999999', 'password' => 'password'])->assertSessionHasErrors('email');
+});
+
 it('rejects a wrong code and locks after five tries', function () {
     $this->post('/login', ['email' => $this->user->email, 'password' => 'password']);
 

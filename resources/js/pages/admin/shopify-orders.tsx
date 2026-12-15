@@ -131,7 +131,7 @@ export default function ShopifyOrders({ orders, filter, search, connected, stats
                         </form>
                     </CardHeader>
                     <CardContent className="overflow-x-auto">
-                        <table className="w-full min-w-[860px] text-sm">
+                        <table className="w-full min-w-[1040px] text-sm [&_td]:pr-4 [&_th]:pr-4">
                             <thead className="text-muted-foreground text-left text-xs uppercase">
                                 <tr>
                                     <th className="py-2 font-semibold">Order</th>
@@ -154,13 +154,13 @@ export default function ShopifyOrders({ orders, filter, search, connected, stats
                                 )}
                                 {orders.data.map((o) => (
                                     <tr key={o.id} className="border-t align-top">
-                                        <td className="py-2 font-medium">{o.name}</td>
-                                        <td className="py-2">{formatDateTime(o.orderedAt)}</td>
+                                        <td className="py-2 font-medium whitespace-nowrap">{o.name}</td>
+                                        <td className="py-2 whitespace-nowrap">{formatDateTime(o.orderedAt)}</td>
                                         <td className="py-2">
                                             {o.buyer ? (
                                                 `${o.buyer.name} (${o.buyer.id})`
                                             ) : (
-                                                <span className="text-muted-foreground">Retail · {o.email ?? '—'}</span>
+                                                <span className="text-muted-foreground break-all">Retail · {o.email ?? '—'}</span>
                                             )}
                                         </td>
                                         <td className="py-2">{o.credited ? `${o.credited.name} (${o.credited.id})` : '—'}</td>

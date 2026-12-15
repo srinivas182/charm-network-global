@@ -194,7 +194,7 @@ describe('screens', function () {
         $this->getJson("/admin/comp-plan/simulations/{$sim->id}/members/{$h['d']->id}")->assertOk()->assertJsonPath('lines.0.proposedDetail', fn ($d) => str_contains((string) $d, 'Books'));
         $this->getJson("/admin/comp-plan/simulations/{$sim->id}/members?q={$h['d']->id}")->assertJsonPath('0.memberId', $h['d']->id);
         $csv = $this->get("/admin/comp-plan/simulations/{$sim->id}/csv")->assertOk()->streamedContent();
-        expect($csv)->toStartWith('member_id,name,current,proposed,change,lines')->toContain((string) $h['d']->id);
+        expect($csv)->toStartWith("\xEF\xBB\xBFmember_id,name,current,proposed,change,lines")->toContain((string) $h['d']->id);
 
         // Support staff can look but not change; members cannot see it at all.
         $this->actingAs(staff('support'))->post('/admin/comp-plan/drafts', ['name' => 'Sneaky'])->assertForbidden();
