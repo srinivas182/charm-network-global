@@ -161,8 +161,9 @@ it('sends a leader\'s later events straight to the team, unless the wording is f
 
 it('creates one event when the form is sent twice in a row (test observation)', function () {
     [$leader] = sponsorLine(2);
-    $this->actingAs($leader->user)->post('/events', onlineEvent())->assertRedirect();
-    $this->actingAs($leader->user)->post('/events', onlineEvent())->assertRedirect();
+    $form = onlineEvent(); // a double click sends exactly the same form twice
+    $this->actingAs($leader->user)->post('/events', $form)->assertRedirect();
+    $this->actingAs($leader->user)->post('/events', $form)->assertRedirect();
 
     expect(Event::query()->count())->toBe(1);
 });
