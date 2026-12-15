@@ -30,7 +30,7 @@ it('shows every provider with its step-by-step guide and field tips, never the s
         ->where('providers.0.provider', 'nmi')
         ->where('providers.0.modes.sandbox.fields.security_key', ['saved' => true, 'hint' => '•••• 5678'])
         ->where('providers.0.modes.sandbox.fields.tokenization_key.value', 'my-public-key')
-        ->has('providers.0.guide.steps', 6)
+        ->has('providers.0.guide.steps', 7)
         ->where('providers.6.provider', 'shopify')->has('providers.6.webhooks', 1)
         ->where('providers.0.fieldDefs.0.tip', fn (string $tip) => str_contains($tip, 'Settings → Security Keys'))
     );

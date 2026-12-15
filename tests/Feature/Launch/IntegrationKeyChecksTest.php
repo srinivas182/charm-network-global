@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Integrations\IntegrationCatalog;
 use App\Domain\Integrations\IntegrationVault;
 use App\Domain\Integrations\Mode;
 use App\Domain\Integrations\Provider;
@@ -70,3 +71,14 @@ it('tells CNG exactly why Shopify refused the keys', function (int $status, arra
     'details only in errors' => [400, ['errors' => 'Oauth error invalid_request: app is not available for this shop'], 'Shopify said: “Oauth error invalid_request: app is not available for this shop”'],
     'an HTML page' => [400, '<html><body><h1>Bad request</h1></body></html>', 'Shopify said: “Bad request”'],
 ]);
+
+it('tells CNG exactly which NMI webhook events to subscribe to and where the keys are', function () {
+    $guide = json_encode(IntegrationCatalog::guide(Provider::Nmi), JSON_UNESCAPED_UNICODE);
+
+    expect($guide)
+        ->toContain('Options → Settings → Webhooks')
+        ->toContain('chargeback.batch.complete')
+        ->toContain('transaction.refund.success')
+        ->toContain('transaction.void.success')
+        ->toContain('tick API only');
+});

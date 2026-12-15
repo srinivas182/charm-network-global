@@ -20,9 +20,9 @@ final class IntegrationCatalog
     {
         return match ($provider) {
             Provider::Nmi => [
-                new Field('security_key', 'Private security key (API)', 'NMI portal → Settings → Security Keys → Add a New Private Key, tick "API", then copy the key. It is shown in full only once.', secret: true, placeholder: '32 letters and numbers'),
-                new Field('tokenization_key', 'Public tokenization key', 'NMI portal → Settings → Security Keys → Add a New Public Key → choose "Tokenization". This key is safe to show in the browser; it only lets the secure card fields work.', placeholder: 'xxxxxx-xxxxxx-xxxxxx-xxxxxx'),
-                new Field('webhook_signing_key', 'Webhook signing key', 'NMI portal → Settings → Webhooks → copy the Signing Key. Needed so refunds, voids and chargebacks made in the NMI portal reach the platform.', secret: true, required: false),
+                new Field('security_key', 'Private security key (API)', 'NMI portal → Options → Settings → Security Keys → Add a New Private Key, tick "API" only, then copy the key. It is shown in full only once.', secret: true, placeholder: '32 letters and numbers'),
+                new Field('tokenization_key', 'Public tokenization key', 'NMI portal → Options → Settings → Security Keys → Add a New Public Key → choose "Tokenization". This key is safe to show in the browser; it only lets the secure card fields work.', placeholder: 'xxxxxx-xxxxxx-xxxxxx-xxxxxx'),
+                new Field('webhook_signing_key', 'Webhook signing key', 'NMI portal → Options → Settings → Webhooks → Signing Key (top of the page). Needed so refunds, voids and chargebacks made in the NMI portal reach the platform.', secret: true, required: false),
             ],
             Provider::Stripe => [
                 new Field('publishable_key', 'Publishable key', 'Stripe Dashboard → Developers → API keys → "Publishable key" (starts with pk_test_ in test mode, pk_live_ in live mode). Safe to show in the browser.', placeholder: 'pk_test_…'),
@@ -121,12 +121,13 @@ final class IntegrationCatalog
             Provider::Nmi => [
                 'intro' => 'NMI is the card gateway behind your 1Merchant account. Members type their card into secure fields hosted by NMI, so card numbers never touch CNG\'s servers. The card is saved in NMI\'s Customer Vault for auto-ship and instalments.',
                 'steps' => [
-                    ['title' => 'Get a test (sandbox) account', 'body' => ['Ask 1Merchant for an NMI test account, or request a free sandbox from NMI\'s developer site.', 'Test accounts never move real money, so you can try the whole join and auto-ship flow safely.']],
-                    ['title' => 'Check the Customer Vault is switched on', 'body' => ['In the NMI portal, open Settings and look for "Customer Vault".', 'If you can\'t see it, ask 1Merchant to enable Customer Vault on the account. Auto-ship needs it.']],
-                    ['title' => 'Create the private key', 'body' => ['Settings → Security Keys → Add a New Private Key.', 'Name it "CNG Platform", tick the API permission, and save.', 'Copy the key into "Private security key" here. NMI shows it in full only once.']],
-                    ['title' => 'Create the public tokenization key', 'body' => ['Settings → Security Keys → Add a New Public Key → Tokenization.', 'Copy it into "Public tokenization key". This one is meant to be public.']],
-                    ['title' => 'Save and test', 'body' => ['Select Save, then Test connection. A green tick means NMI accepted the key.', 'In test mode, pay with card 4111 1111 1111 1111, any future expiry date and any 3-digit code.']],
-                    ['title' => 'Go live', 'body' => ['Repeat steps 3–5 on the Live tab with the keys from your live NMI account.', 'Then select Go live and confirm with the SMS code. Real cards are charged from that moment.']],
+                    ['title' => 'Get a test (sandbox) account', 'body' => ['Ask 1Merchant for an NMI test account, or request a free sandbox from NMI\'s developer site.', 'Test accounts never move real money, so you can try the whole join and auto-ship flow safely. The portal shows a red "Test Account" badge.']],
+                    ['title' => 'Create the private key', 'body' => ['NMI portal → Options → Settings → Security Keys → Add a New Private Key.', 'Name it "CNG Platform", choose your user, and tick API only (untick Cart and V4 API). Then Create.', 'Copy the key into "Private security key" here straight away. NMI shows it in full only once.']],
+                    ['title' => 'Create the public tokenization key', 'body' => ['Same page → Public Security Keys → Add a New Public Key → Tokenization.', 'Copy it into "Public tokenization key". This one is meant to be public: it powers the secure card fields.']],
+                    ['title' => 'Add the webhook (refunds and chargebacks made in NMI)', 'body' => ['Options → Settings → Webhooks → Add. Paste the NMI webhook address shown below (use Copy).', 'Move only these three to Subscribed Events: chargeback.batch.complete, transaction.refund.success, transaction.void.success. Leave recurring, sale, settlement and the rest out: the platform runs auto-ship itself.', 'Save Changes, then copy the Signing Key shown on the Webhooks page into "Webhook signing key".']],
+                    ['title' => 'Check the Customer Vault', 'body' => ['"Customer Vault" should appear in the NMI left menu. Auto-ship and saved cards need it.', 'If it is missing, ask 1Merchant (Support@1Merchant.com · 866 770 8732) to enable it.']],
+                    ['title' => 'Save and test', 'body' => ['Select Save, then Test connection. A green tick means NMI accepted the key. At the top of this page set "Card payments use" to NMI.', 'Pay a test order with card 4111 1111 1111 1111, any future expiry date and any 3-digit code: it shows Paid on Books orders and in NMI → Transaction Reports.', 'Refund that payment in NMI. Within a minute the refund shows on Refunds & clawbacks and the commissions are reversed. This proves the webhook works.']],
+                    ['title' => 'Go live', 'body' => ['Repeat steps 2–6 on the Live tab with the keys from your live NMI account.', 'Then select Go live and confirm with the SMS code. Real cards are charged from that moment.']],
                 ],
                 'links' => [['label' => 'NMI merchant portal', 'url' => 'https://secure.nmi.com/merchants/login.php']],
                 'sandbox' => 'Test account keys. No real money moves.',
@@ -300,7 +301,7 @@ final class IntegrationCatalog
     {
         return match ($provider) {
             Provider::Stripe => [['label' => 'Stripe webhook address', 'route' => 'webhooks.stripe', 'note' => 'Add it in Stripe (step 3) for refunds and disputes.']],
-            Provider::Nmi => [['label' => 'NMI webhook address', 'route' => 'webhooks.nmi', 'note' => 'Add it in NMI → Settings → Webhooks for refunds, voids and chargebacks made in the NMI portal.']],
+            Provider::Nmi => [['label' => 'NMI webhook address', 'route' => 'webhooks.nmi', 'note' => 'Add it in NMI → Options → Settings → Webhooks with the events chargeback.batch.complete, transaction.refund.success and transaction.void.success.']],
             Provider::Paymenture => [['label' => 'Paymenture webhook address', 'route' => 'webhooks.payouts', 'params' => ['provider' => 'paymenture'], 'note' => 'Give this to Paymenture for payout status updates.']],
             Provider::Lulu => [['label' => 'Lulu status updates', 'route' => 'webhooks.lulu', 'note' => 'Registered for you by "Register webhook".']],
             Provider::Shopify => [['label' => 'Shopify order updates', 'route' => 'webhooks.shopify', 'note' => 'Registered for you by "Register webhooks".']],
