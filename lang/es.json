@@ -1469,5 +1469,6 @@
     "Team": "Equipo",
     "Wallet": "Billetera",
     "More": "Más",
-    "Website": "Sitio web"
+    "Website": "Sitio web",
+    "Checkout is not available yet: :reason": "El pago aún no está disponible: :reason"
 }

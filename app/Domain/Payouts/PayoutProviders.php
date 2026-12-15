@@ -10,6 +10,7 @@ use App\Domain\Integrations\Provider;
 use App\Domain\Settings\PlatformSetting;
 use App\Models\User;
 use App\Support\Audit\AuditLogger;
+use App\Support\TestMode;
 use Illuminate\Contracts\Container\Container;
 use InvalidArgumentException;
 
@@ -55,7 +56,7 @@ final class PayoutProviders
             return $real;
         }
 
-        if (! $this->container->make('app')->isProduction()) {
+        if (TestMode::standInsAllowed()) {
             return $this->container->make(TestPayoutProvider::class);
         }
 
