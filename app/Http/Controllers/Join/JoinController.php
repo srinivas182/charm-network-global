@@ -28,6 +28,7 @@ use App\Http\Controllers\LandingController;
 use App\Http\Rules\ShipTo;
 use App\Models\User;
 use App\Notifications\ResumeJoinLink;
+use App\Support\Validation\PersonName;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -77,7 +78,7 @@ final class JoinController
     public function storeAccount(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:120'],
+            'name' => PersonName::rules(),
             'email' => ['required', 'string', 'lowercase', 'email:rfc', 'max:191', Rule::unique('users', 'email')],
             'password' => ['required', 'confirmed', Password::defaults()],
             'country' => ['nullable', 'string', 'size:2', function (string $attribute, mixed $value, \Closure $fail): void {
@@ -91,7 +92,7 @@ final class JoinController
                     $fail($problem);
                 }
             }],
-        ]);
+        ], ['name.regex' => PersonName::message()]);
 
         $sponsor = $this->sponsors->resolveOrRoot(LandingController::rememberedSponsorId($request));
         [$draft, $token] = $this->enrollment->start([
@@ -406,10 +407,10 @@ final class JoinController
     public function waitlist(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:120'],
+            'name' => PersonName::rules(),
             'email' => ['required', 'string', 'email:rfc', 'max:191'],
             'country' => ['required', 'string', 'size:2'],
-        ]);
+        ], ['name.regex' => PersonName::message()]);
         try {
             app(Markets::class)->joinWaitlist((string) $data['country'], (string) $data['name'], (string) $data['email'], app()->getLocale(), $this->sponsors->resolveOrRoot(LandingController::rememberedSponsorId($request)));
         } catch (\InvalidArgumentException $e) {

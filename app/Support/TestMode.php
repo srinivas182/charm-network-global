@@ -13,6 +13,12 @@ namespace App\Support;
  */
 final class TestMode
 {
+    /** Pre-launch test mode is switched on (config cng.test_mode), whatever the environment. */
+    public static function on(): bool
+    {
+        return (bool) config('cng.test_mode');
+    }
+
     public static function standInsAllowed(): bool
     {
         return ! app()->isProduction() || (bool) config('cng.test_mode');

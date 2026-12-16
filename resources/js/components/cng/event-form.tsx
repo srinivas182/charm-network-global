@@ -42,10 +42,18 @@ export default function EventForm({ action, inPerson = true, translate = true }:
             <label className="grid gap-1 text-sm font-medium">
                 {t('Title')}
                 <Input maxLength={120} value={f.title} onChange={set('title')} />
+                <Counter value={f.title} min={4} max={120} />
             </label>
             <label className="grid gap-1 text-sm font-medium">
                 {t('What it is about')}
-                <textarea className="rounded-md border px-3 py-2" rows={4} maxLength={4000} value={f.description} onChange={set('description')} />
+                <textarea
+                    className="bg-background rounded-md border px-3 py-2"
+                    rows={4}
+                    maxLength={4000}
+                    value={f.description}
+                    onChange={set('description')}
+                />
+                <Counter value={f.description} min={10} max={4000} />
             </label>
             <div className="grid gap-3 sm:grid-cols-3">
                 <label className="grid gap-1 text-sm font-medium">
@@ -93,5 +101,15 @@ export default function EventForm({ action, inPerson = true, translate = true }:
                 {busy ? t('Creating…') : t('Create event')}
             </Button>
         </div>
+    );
+}
+
+/** "At least 10 characters · 4 more" / "38 of 4000" under a field, so the limits are clear before saving. */
+function Counter({ value, min, max }: { value: string; min: number; max: number }) {
+    const n = value.trim().length;
+    return (
+        <span className={n > 0 && n < min ? 'text-xs font-normal text-amber-700' : 'text-muted-foreground text-xs font-normal'}>
+            {n < min ? __('At least :min characters · :left more', { min, left: min - n }) : __(':count of :max characters', { count: n, max })}
+        </span>
     );
 }

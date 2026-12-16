@@ -9,6 +9,7 @@ use App\Domain\Members\Member;
 use App\Domain\Shopify\ShopifyOrder;
 use App\Jobs\ScanMemberRisk;
 use App\Models\User;
+use App\Notifications\ComplianceReviewed;
 use App\Support\Audit\AuditLogger;
 use App\Support\Clock\PlatformClock;
 use Carbon\CarbonImmutable;
@@ -108,6 +109,9 @@ final class Compliance
 
         $item->forceFill(['status' => $approve ? 'approved' : 'rejected', 'reviewed_by' => $reviewer->id, 'reviewed_at' => now(), 'review_note' => $note])->save();
         $this->audit->record($item instanceof TaxForm ? 'compliance.tax_form_reviewed' : 'compliance.kyc_reviewed', $item->member, $note, ['approved' => $approve], $reviewer);
+
+        // Tell the member straight away (in-app, email and browser notification), not only on the D11 screen.
+        $item->member->user->notify(new ComplianceReviewed($item instanceof TaxForm ? 'tax' : 'kyc', $approve, (string) $note));
     }
 
     /**

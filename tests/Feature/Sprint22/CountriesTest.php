@@ -52,7 +52,7 @@ it('keeps people in closed countries on a waiting list, and emails them once whe
     joinFrom('MX')->assertSessionHasErrors('country');
     $this->post('/join/waitlist', ['name' => 'Ana López', 'email' => 'ANA@example.mx', 'country' => 'MX'])->assertSessionHas('status');
     $this->post('/join/waitlist', ['name' => 'Ana', 'email' => 'ana@example.mx', 'country' => 'MX']); // same person, no duplicate
-    $this->post('/join/waitlist', ['name' => 'X', 'email' => 'x@example.com', 'country' => 'IR'])->assertSessionHasErrors('country');
+    $this->post('/join/waitlist', ['name' => 'Xavier', 'email' => 'x@example.com', 'country' => 'IR'])->assertSessionHasErrors('country');
     expect(DB::table('market_waitlist')->count())->toBe(1);
 
     openMexico();

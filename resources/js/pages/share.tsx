@@ -30,11 +30,14 @@ export default function Share({ link, shopLink, messages, totals, weekly }: Prop
 
     useEffect(() => {
         QRCode.toDataURL(url, { width: 480, margin: 2, color: { dark: '#231F20', light: '#ffffff' } }).then(setQr);
+        setCopied(null); // a different link or message: "Copied" no longer applies (test observation)
     }, [url]);
+    useEffect(() => setCopied((c) => (c === 'message' ? null : c)), [pick]);
 
     const copy = async (text: string, what: string) => {
         await navigator.clipboard.writeText(text);
         setCopied(what);
+        window.setTimeout(() => setCopied((c) => (c === what ? null : c)), 2500);
     };
 
     const enc = encodeURIComponent(message);

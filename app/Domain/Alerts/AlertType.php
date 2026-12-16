@@ -41,6 +41,8 @@ final class AlertType
 
     public const EVENTS = 'events';
 
+    public const ACCOUNT_REVIEW = 'account_review';
+
     /** @var array<string, array{label: string, hint: string, email: bool, sms: bool, push: bool, required: bool}> */
     public const ALL = [
         self::COMMISSION_EARNED => ['label' => 'Commission earned', 'hint' => 'Each time a purchase in your team pays you.', 'email' => false, 'sms' => false, 'push' => true, 'required' => false],
@@ -55,6 +57,7 @@ final class AlertType
         self::EVENTS => ['label' => 'Events', 'hint' => 'Reminders for events you signed up for, and changes to them.', 'email' => true, 'sms' => false, 'push' => true, 'required' => false],
         self::TEAM_NOTE => ['label' => 'Notes from your sponsor', 'hint' => 'Short messages from your upline sent through the platform.', 'email' => true, 'sms' => false, 'push' => true, 'required' => false],
         self::AUTOSHIP_UPCOMING => ['label' => 'Auto-ship reminder', 'hint' => 'A few days before your card is charged.', 'email' => true, 'sms' => false, 'push' => false, 'required' => true],
+        self::ACCOUNT_REVIEW => ['label' => 'ID and tax form review', 'hint' => 'When staff approve your ID or tax form, or say what to fix.', 'email' => true, 'sms' => false, 'push' => true, 'required' => true],
         self::PAYMENT_DECLINED => ['label' => 'Payment declined', 'hint' => 'When a card payment fails.', 'email' => true, 'sms' => true, 'push' => true, 'required' => true],
         self::BOOK_SHIPPED => ['label' => 'Book shipped', 'hint' => 'With the tracking link.', 'email' => true, 'sms' => false, 'push' => true, 'required' => false],
         self::RESTART_REMINDER => ['label' => 'Keep your place (dormant)', 'hint' => 'Reminders before your restart deadline.', 'email' => true, 'sms' => true, 'push' => true, 'required' => true],

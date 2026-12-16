@@ -18,6 +18,7 @@ use App\Domain\Printing\PrintService;
 use App\Domain\Security\LogSmsVerifier;
 use App\Domain\Security\SmsVerifier;
 use App\Domain\Security\TestCodeSmsVerifier;
+use App\Domain\Security\TwilioCredentials;
 use App\Domain\Security\TwilioVerifySmsVerifier;
 use App\Domain\Settings\TimeZoneSetting;
 use App\Domain\Tax\AvalaraTax;
@@ -77,7 +78,9 @@ class AppServiceProvider extends ServiceProvider
             $saved = $app->make(IntegrationVault::class)->config(Provider::Twilio);
 
             if ($saved !== null) {
-                return new TwilioVerifySmsVerifier($app->make(Http::class), $saved->get('account_sid'), $saved->get('auth_token'), $saved->get('verify_service_sid'));
+                [$user, $secret] = TwilioCredentials::for($saved);
+
+                return new TwilioVerifySmsVerifier($app->make(Http::class), $user, $secret, $saved->get('verify_service_sid'));
             }
 
             if (config('services.twilio.driver') === 'twilio') {

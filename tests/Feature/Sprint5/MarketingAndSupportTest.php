@@ -9,6 +9,7 @@ use App\Domain\Marketing\MailchimpClient;
 use App\Domain\Marketing\SyncMailchimpMember;
 use App\Domain\Support\SupportDesk;
 use App\Domain\Support\SupportTicket;
+use App\Domain\Support\ZendeskClient;
 use App\Models\User;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Http;
@@ -100,8 +101,32 @@ it('syncs only opted-in members to Mailchimp, and takes unsubscribes back from i
         ->where('providers.10.webhooks.0.url', route('webhooks.mailchimp', ['token' => $token])));
 });
 
+it('signs in to Zendesk with an OAuth client, reuses the access token, and explains a refusal (Zendesk ended API tokens)', function () {
+    Http::fake([
+        '*cng.zendesk.com/oauth/tokens' => Http::sequence()
+            ->push(['access_token' => 'oauth-abc', 'token_type' => 'bearer', 'expires_in' => 1800])
+            ->push(['error' => 'invalid_client', 'error_description' => 'Client authentication failed'], 401),
+        '*cng.zendesk.com/api/v2/tickets.json' => Http::response(['ticket' => ['id' => 9912]], 201),
+        '*cng.zendesk.com/api/v2/tickets/show_many.json*' => Http::response(['tickets' => [['id' => 9912, 'status' => 'open']]]),
+    ]);
+    Http::preventStrayRequests();
+    $member = activeMember();
+    $this->actingAs($member->user)->post('/support', ['category' => 'account', 'subject' => 'Help with my login', 'body' => 'I cannot sign in on my phone.']);
+    app(IntegrationVault::class)->save(Provider::Zendesk, Mode::Sandbox, ['subdomain' => 'cng', 'client_id' => 'cng_platform', 'client_secret' => 'zd-secret'], owner());
+
+    app(SupportDesk::class)->sync();
+    expect(SupportTicket::query()->firstOrFail()->zendesk_id)->toBe(9912);
+    Http::assertSent(fn (HttpRequest $r) => str_ends_with($r->url(), '/oauth/tokens') && $r['grant_type'] === 'client_credentials' && $r['client_id'] === 'cng_platform');
+    Http::assertSent(fn (HttpRequest $r) => str_ends_with($r->url(), '/tickets.json') && $r->hasHeader('Authorization', 'Bearer oauth-abc'));
+
+    // "Test connection" always asks for a fresh token, so a wrong secret shows Zendesk's own reason.
+    $result = app(ZendeskClient::class)->test(app(IntegrationVault::class)->config(Provider::Zendesk));
+    expect($result->passed)->toBeFalse()->and($result->message)->toContain('Client authentication failed');
+});
+
 it('opens a support ticket linked to the member\'s own order and mirrors it to Zendesk', function () {
     Http::fake([
+        '*.zendesk.com/oauth/tokens' => Http::response(['access_token' => 'oauth-xyz', 'expires_in' => 1800]),
         '*.zendesk.com/api/v2/tickets.json' => Http::response(['ticket' => ['id' => 9911]], 201),
         '*.zendesk.com/api/v2/tickets/show_many.json*' => Http::response(['tickets' => [['id' => 9911, 'status' => 'solved']]]),
     ]);
@@ -117,12 +142,12 @@ it('opens a support ticket linked to the member\'s own order and mirrors it to Z
     $ticket = SupportTicket::query()->firstOrFail();
     expect($ticket->status)->toBe('received')->and($ticket->zendesk_id)->toBeNull(); // Zendesk not set up yet: nothing lost
 
-    app(IntegrationVault::class)->save(Provider::Zendesk, Mode::Sandbox, ['subdomain' => 'cng', 'email' => 'agent@cng.test', 'api_token' => 'zd-token-value'], owner());
+    app(IntegrationVault::class)->save(Provider::Zendesk, Mode::Sandbox, ['subdomain' => 'cng', 'client_id' => 'cng_platform', 'client_secret' => 'zd-secret'], owner());
     expect(app(SupportDesk::class)->sync())->toBe(1); // sends the waiting ticket, then copies its status back
     expect($ticket->fresh()->zendesk_id)->toBe(9911);
     Http::assertSent(fn (HttpRequest $r) => str_ends_with($r->url(), '/tickets.json') && $r['ticket']['external_id'] === 'cng-ticket-'.$ticket->id
         && $r['ticket']['requester']['email'] === $member->user->email && in_array('cng_orders', $r['ticket']['tags'], true)
-        && str_contains($r['ticket']['comment']['body'], $order) && $r->hasHeader('Authorization', 'Basic '.base64_encode('agent@cng.test/token:zd-token-value')));
+        && str_contains($r['ticket']['comment']['body'], $order) && $r->hasHeader('Authorization', 'Bearer oauth-xyz'));
 
     expect($ticket->fresh()->status)->toBe('solved');
 

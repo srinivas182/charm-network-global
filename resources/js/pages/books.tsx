@@ -23,7 +23,7 @@ interface OrderRow {
     date: string | null;
     source: 'join' | 'one_time' | 'autoship';
     totalCents: number;
-    status: 'pending' | 'paid' | 'failed' | 'voided';
+    status: 'pending' | 'paid' | 'failed' | 'voided' | 'refunded' | 'charged_back';
     print: string | null;
     tracking: string | null;
 }
@@ -41,6 +41,15 @@ interface Props {
 }
 
 type Panel = null | 'card' | 'address' | 'date' | 'cancel';
+
+/** The same words as Super Admin A4, so both sides agree (test observation). */
+const orderStatusLabel: Record<string, string> = {
+    pending: 'Pending',
+    failed: 'Declined',
+    voided: 'Cancelled',
+    refunded: 'Refunded',
+    charged_back: 'Disputed (chargeback)',
+};
 
 const sourceLabel = { join: 'First order', one_time: 'One-time', autoship: 'Auto-ship' } as const;
 const printLabel: Record<string, string> = {
@@ -199,7 +208,11 @@ export default function Books({ me, prices, card, address, payment, checkoutKey,
                                                 {o.status === 'paid' ? (
                                                     formatCents(o.totalCents)
                                                 ) : (
-                                                    <span className="text-red-700">{__('Declined')}</span>
+                                                    <span className={o.status === 'failed' ? 'text-red-700' : 'text-muted-foreground'}>
+                                                        {o.status === 'refunded' || o.status === 'voided' || o.status === 'charged_back'
+                                                            ? `${__(orderStatusLabel[o.status])} · ${formatCents(o.totalCents)}`
+                                                            : __(orderStatusLabel[o.status] ?? 'Declined')}
+                                                    </span>
                                                 )}
                                             </td>
                                             <td className="py-2 pl-4">

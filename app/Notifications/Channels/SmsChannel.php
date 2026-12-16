@@ -7,6 +7,7 @@ namespace App\Notifications\Channels;
 use App\Domain\Alerts\AlertPreferences;
 use App\Domain\Integrations\IntegrationVault;
 use App\Domain\Integrations\Provider;
+use App\Domain\Security\TwilioCredentials;
 use App\Models\User;
 use App\Notifications\AlertNotification;
 use Illuminate\Http\Client\Factory as Http;
@@ -38,7 +39,7 @@ final class SmsChannel
         }
 
         $sid = $config->get('account_sid');
-        $response = $this->http->asForm()->timeout(15)->withBasicAuth($sid, $config->get('auth_token'))
+        $response = $this->http->asForm()->timeout(15)->withBasicAuth(...TwilioCredentials::for($config))
             ->post("https://api.twilio.com/2010-04-01/Accounts/{$sid}/Messages.json", [
                 'MessagingServiceSid' => $service,
                 'To' => (string) $notifiable->phone_e164,

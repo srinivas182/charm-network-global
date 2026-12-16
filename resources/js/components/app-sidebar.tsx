@@ -30,7 +30,8 @@ export function AppSidebar() {
                 {area === 'admin' ? (
                     ADMIN_GROUPS.map((group) => {
                         const items = adminNavFor(capabilities).filter((i) => i.group === group);
-                        return items.length > 0 && <NavMain key={group} items={items} label={__(group)} />;
+                        const allUrls = adminNavFor(capabilities).map((i) => i.url);
+                        return items.length > 0 && <NavMain key={group} items={items} label={__(group)} allUrls={allUrls} />;
                     })
                 ) : (
                     <NavMain items={memberNav} label={__('Back office')} />

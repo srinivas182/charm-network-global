@@ -40,7 +40,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(fn () => route('dashboard'));
 
         // The sponsor cookie is read on the server only and holds a public member ID.
-        $middleware->encryptCookies(except: ['cng_sponsor']);
+        $middleware->encryptCookies(except: ['cng_sponsor', 'cng_signed_out']);
 
         // Provider webhooks prove themselves with an HMAC signature instead of a CSRF token.
         $middleware->validateCsrfTokens(except: ['webhooks/*']);

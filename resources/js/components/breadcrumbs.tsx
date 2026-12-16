@@ -7,15 +7,18 @@ export function Breadcrumbs({ breadcrumbs }: { breadcrumbs: BreadcrumbItemType[]
     return (
         <>
             {breadcrumbs.length > 0 && (
-                <Breadcrumb>
-                    <BreadcrumbList>
+                <Breadcrumb className="min-w-0">
+                    <BreadcrumbList className="flex-nowrap">
                         {breadcrumbs.map((item, index) => {
                             const isLast = index === breadcrumbs.length - 1;
                             return (
                                 <Fragment key={index}>
-                                    <BreadcrumbItem>
+                                    <BreadcrumbItem className={isLast ? 'min-w-0' : 'shrink-0'}>
+                                        {/* Long titles (an event name) stay on one line and end in "…" (test observation). */}
                                         {isLast ? (
-                                            <BreadcrumbPage>{__(item.title)}</BreadcrumbPage>
+                                            <BreadcrumbPage className="block max-w-[40vw] truncate md:max-w-[28rem]" title={__(item.title)}>
+                                                {__(item.title)}
+                                            </BreadcrumbPage>
                                         ) : (
                                             <BreadcrumbLink href={item.href}>{__(item.title)}</BreadcrumbLink>
                                         )}

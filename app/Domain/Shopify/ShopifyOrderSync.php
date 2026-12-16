@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Support\Audit\AuditLogger;
 use App\Support\Clock\PlatformClock;
 use App\Support\Money\Money;
+use App\Support\TestMode;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -121,8 +122,11 @@ final class ShopifyOrderSync
 
     private function attribute(ShopifyOrder $order): void
     {
+        // Normally only a verified account email proves the order is the member's own. During pre-launch
+        // testing no verification email can be sent yet, so the account email is enough.
         $buyer = $order->email === null ? null : Member::query()
-            ->whereHas('user', fn ($q) => $q->whereRaw('lower(email) = ?', [$order->email])->whereNotNull('email_verified_at'))
+            ->whereHas('user', fn ($q) => $q->whereRaw('lower(email) = ?', [$order->email])
+                ->when(! TestMode::on(), fn ($v) => $v->whereNotNull('email_verified_at')))
             ->first();
 
         // The member's own link with their own account email: their own order, even if the email is not verified yet.

@@ -53,6 +53,13 @@ final class LandingController
             app(LinkVisits::class)->record($sponsor->id); // a new visitor for this link
         }
 
+        // Someone signed in (staff checking A19, a member looking at a site) is not a prospect: show the
+        // website of the link they opened (test observation). Prospects see the first link they came
+        // through, which is also who would sponsor them.
+        if ($request->user() !== null) {
+            return $this->render($sponsor, hasLink: true);
+        }
+
         if ($remembered === null) {
             Cookie::queue(Cookie::make(self::COOKIE, (string) $sponsor->id, 60 * 24 * (int) config('cng.sponsor_cookie_days'), httpOnly: true, sameSite: 'lax'));
             $remembered = $sponsor;

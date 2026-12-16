@@ -25,6 +25,11 @@ describe('navigation', () => {
     it('marks the current item active, ignoring the query string', () => {
         expect(isActive('/wallet', '/wallet?tab=hold')).toBe(true);
         expect(isActive('/wallet', '/wallet-history')).toBe(false);
+        // sub-pages keep their section lit; the closest item wins
+        expect(isActive('/academy', '/academy/first-7-days/lessons/3')).toBe(true);
+        expect(isActive('/team', '/team/health', ['/team', '/team/health'])).toBe(false);
+        expect(isActive('/team/health', '/team/health', ['/team', '/team/health'])).toBe(true);
+        expect(isActive('/admin', '/admin/members', ['/admin', '/admin/members'])).toBe(false);
     });
 });
 

@@ -19,7 +19,7 @@ export default function AppSidebarLayout({ children, breadcrumbs = [] }: { child
             <AppSidebar />
             <AppContent variant="sidebar">
                 <AppSidebarHeader breadcrumbs={breadcrumbs} />
-                <div id="main-content" tabIndex={-1} className="flex min-w-0 flex-1 flex-col pb-20 outline-none md:pb-0">
+                <div id="main-content" tabIndex={-1} className="flex min-w-0 flex-1 flex-col pb-36 outline-none md:pb-20">
                     {children}
                 </div>
             </AppContent>

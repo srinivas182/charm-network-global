@@ -111,8 +111,19 @@ final class Events
             ->where(fn ($q) => $q->whereNull('host_member_id')->orWhere('host_member_id', $member->id)->orWhereIn('host_member_id', $uplines));
     }
 
+    /**
+     * Who may open an event page: anyone it is visible to, its host whatever its status, and people who had
+     * signed up for it once it is cancelled (their alert links to it), so they see "Cancelled" rather than an error.
+     */
     public function canSee(Member $member, Event $event): bool
     {
+        if ($event->host_member_id === $member->id) {
+            return true;
+        }
+        if ($event->status === Event::CANCELLED) {
+            return DB::table('event_rsvps')->where(['event_id' => $event->id, 'member_id' => $member->id])->exists();
+        }
+
         return $this->visibleTo($member)->whereKey($event->id)->exists();
     }
 

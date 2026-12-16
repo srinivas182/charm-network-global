@@ -11,6 +11,7 @@ use App\Support\Audit\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -76,6 +77,8 @@ final class SignInFlow
         return is_array($pending) && ($pending['remember'] ?? false) === true;
     }
 
+    public const SIGNED_OUT_COOKIE = 'cng_signed_out';
+
     public function complete(Request $request, User $user, bool $remember, bool $trustDevice): RedirectResponse
     {
         Auth::login($user, $remember);
@@ -87,6 +90,15 @@ final class SignInFlow
         $this->audit->record('security.signed_in', $user, meta: ['new_device' => $newDevice, 'trusted' => $trustDevice], actor: $user);
 
         $home = $user->member()->exists() ? route('dashboard', absolute: false) : route('admin.overview', absolute: false);
+
+        // Signed out on purpose on this browser: start on the home page (test observation). A link opened
+        // while signed out (for example from an email) still lands where it points.
+        if ($request->cookies->has(self::SIGNED_OUT_COOKIE)) {
+            $request->session()->forget('url.intended');
+            Cookie::queue(Cookie::forget(self::SIGNED_OUT_COOKIE));
+
+            return redirect($home);
+        }
 
         return redirect()->intended($home);
     }

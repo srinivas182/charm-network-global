@@ -108,13 +108,32 @@ export default function SponsorCard({ sponsor, error }: { sponsor: SponsorSummar
                             {__('Member ID')} {found.id}
                         </p>
                     </div>
-                    <Button
-                        type="button"
-                        className="ml-auto"
-                        onClick={() => router.post('/join/sponsor', { ref: String(found.id) }, { preserveScroll: true })}
-                    >
-                        {found.root ? __('Join Charm Network Global directly') : __('Yes, this is my sponsor')}
-                    </Button>
+                    {found.root && sponsor.isRoot ? (
+                        <span className="ml-auto flex items-center gap-1 text-sm font-medium text-emerald-800">
+                            <Check className="size-4" aria-hidden="true" /> {__('Already selected: you are joining Charm Network Global directly.')}
+                        </span>
+                    ) : (
+                        <Button
+                            type="button"
+                            className="ml-auto"
+                            onClick={() =>
+                                router.post(
+                                    '/join/sponsor',
+                                    { ref: String(found.id) },
+                                    {
+                                        preserveScroll: true,
+                                        onSuccess: () => {
+                                            setFound(undefined);
+                                            setRef('');
+                                            setChanging(false);
+                                        },
+                                    },
+                                )
+                            }
+                        >
+                            {found.root ? __('Join Charm Network Global directly') : __('Yes, this is my sponsor')}
+                        </Button>
+                    )}
                 </div>
             )}
             <InputError message={error} className="mt-2" />
@@ -132,7 +151,20 @@ export default function SponsorCard({ sponsor, error }: { sponsor: SponsorSummar
                         <button
                             type="button"
                             className="font-medium text-[#990000] underline underline-offset-2"
-                            onClick={() => router.post('/join/sponsor', { ref: String(sponsor.rootId ?? '') }, { preserveScroll: true })}
+                            onClick={() =>
+                                router.post(
+                                    '/join/sponsor',
+                                    { ref: String(sponsor.rootId ?? '') },
+                                    {
+                                        preserveScroll: true,
+                                        onSuccess: () => {
+                                            setFound(undefined);
+                                            setRef('');
+                                            setChanging(false);
+                                        },
+                                    },
+                                )
+                            }
                         >
                             {__('Remove sponsor')}
                         </button>

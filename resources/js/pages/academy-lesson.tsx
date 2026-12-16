@@ -57,6 +57,13 @@ export default function AcademyLesson({ course, lesson, previous, next, passMark
             .catch((e: unknown) => setError(e instanceof HttpError ? e.message : __('Could not send your answers. Try again.')))
             .finally(() => setSending(false));
     };
+    // "Try again" clears the answers so the member starts the questions afresh.
+    const retry = () => {
+        setAnswers({});
+        setResult(null);
+        setError(null);
+        document.getElementById('lesson-quiz')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
 
     return (
         <AppLayout
@@ -98,7 +105,7 @@ export default function AcademyLesson({ course, lesson, previous, next, passMark
                 {lesson.body && <LessonBody text={lesson.body} />}
 
                 {lesson.quiz.length > 0 ? (
-                    <Card>
+                    <Card id="lesson-quiz" className="scroll-mt-20">
                         <CardHeader>
                             <CardTitle className="text-base">{__('Check what you learned')}</CardTitle>
                             <p className="text-muted-foreground text-sm">
@@ -160,7 +167,7 @@ export default function AcademyLesson({ course, lesson, previous, next, passMark
                             )}
                             <div className="flex flex-wrap gap-2">
                                 {!result?.passed && (
-                                    <Button disabled={!allAnswered || sending} onClick={submit}>
+                                    <Button disabled={result ? sending : !allAnswered || sending} onClick={result ? retry : submit}>
                                         {result ? <RotateCcw className="size-4" /> : null} {result ? __('Try again') : __('Check my answers')}
                                     </Button>
                                 )}
