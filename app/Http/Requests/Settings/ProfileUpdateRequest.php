@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Settings;
 
 use App\Models\User;
+use App\Support\Validation\PersonName;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -17,7 +18,7 @@ class ProfileUpdateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:255'],
+            'name' => PersonName::rules(),
 
             'email' => [
                 'required',
@@ -28,5 +29,11 @@ class ProfileUpdateRequest extends FormRequest
                 Rule::unique(User::class)->ignore(($this->user() ?? abort(401))->id),
             ],
         ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return ['name.regex' => PersonName::message()];
     }
 }

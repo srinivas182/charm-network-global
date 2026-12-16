@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { __ } from '@/lib/i18n';
+import { normalisePhone } from '@/lib/phone';
 import { type SponsorSummary } from '@/types';
 import { useForm, usePage } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
@@ -25,6 +26,11 @@ export default function JoinPhone({ sponsor, codeSentTo, devCode }: Props) {
 
     const sendCode: FormEventHandler = (e) => {
         e.preventDefault();
+        if (normalisePhone(phoneForm.data.phone) === null) {
+            phoneForm.setError('phone', __('Enter a mobile number like +1 555 123 4567. Other countries: start with + and the country code.'));
+            return;
+        }
+        phoneForm.clearErrors('phone');
         phoneForm.post('/join/phone/send', { preserveScroll: true });
     };
 

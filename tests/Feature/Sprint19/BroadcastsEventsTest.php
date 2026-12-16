@@ -9,6 +9,7 @@ use App\Notifications\EventReminder;
 use App\Notifications\EventUpdate;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     installPlatform();
@@ -95,11 +96,11 @@ it('runs a leader event: first one reviewed, RSVP, link only after sign-up, cale
     $event = Event::query()->sole();
     expect($event->status)->toBe(Event::PENDING);
     $this->actingAs($leader->user)->get('/events')->assertInertia(fn ($p) => $p->has('upcoming', 0)->has('hosting', 1)->where('hosting.0.status', Event::PENDING));
-    $this->actingAs($a->user)->get("/events/{$event->id}")->assertNotFound();
+    $this->actingAs($a->user)->get("/events/{$event->id}")->assertRedirect('/events');
     $this->actingAs(staff('support'))->post("/admin/comms/events/{$event->id}/decide", ['action' => 'approve', 'reason' => 'Fine, product focused'])->assertRedirect();
 
     $this->actingAs($a->user)->get("/events/{$event->id}")->assertOk()->assertInertia(fn ($p) => $p->where('event.meetingUrl', null)->where('going', false)->where('event.checkinCode', null));
-    $this->actingAs($outsider->user)->get("/events/{$event->id}")->assertNotFound();
+    $this->actingAs($outsider->user)->get("/events/{$event->id}")->assertRedirect('/events');
     $this->actingAs($a->user)->get("/events/{$event->id}/calendar.ics")->assertOk()->assertHeader('content-type', 'text/calendar; charset=utf-8')
         ->assertDontSee('zoom.us');
 
@@ -166,6 +167,20 @@ it('creates one event when the form is sent twice in a row (test observation)', 
     $this->actingAs($leader->user)->post('/events', $form)->assertRedirect();
 
     expect(Event::query()->count())->toBe(1);
+});
+
+it('opens a cancelled event for its host and sign-ups, and sends others back with a message instead of an error (test observation)', function () {
+    [$leader, $member, $other] = sponsorLine(3);
+    $form = onlineEvent();
+    $this->actingAs($leader->user)->post('/events', $form);
+    $event = Event::query()->firstOrFail();
+    $event->forceFill(['status' => Event::PUBLISHED])->save();
+    $this->actingAs($member->user)->post("/events/{$event->id}/rsvp", ['going' => true]);
+    $this->actingAs($leader->user)->post("/events/{$event->id}/cancel", ['reason' => 'Speaker unwell'])->assertRedirect('/events');
+
+    $this->actingAs($leader->user)->get("/events/{$event->id}")->assertOk()->assertInertia(fn (Assert $p) => $p->where('event.status', 'cancelled'));
+    $this->actingAs($member->user)->get("/events/{$event->id}")->assertOk();
+    $this->actingAs(makeMember()->user)->get("/events/{$event->id}")->assertRedirect('/events')->assertSessionHas('status');
 });
 
 it('uses who-may-broadcast and in-person rules confirmed by CNG')->todo();

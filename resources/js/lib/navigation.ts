@@ -128,9 +128,15 @@ export function backOfficeFor(url: string): BackOffice {
     return url === '/admin' || url.startsWith('/admin/') || url.startsWith('/admin?') ? 'admin' : 'member';
 }
 
-export function isActive(itemUrl: string, currentUrl: string): boolean {
-    const path = currentUrl.split('?')[0];
-    return path === itemUrl;
+/**
+ * Whether a menu item is the current section. Sub-pages count too (/academy/first-7-days keeps Academy lit),
+ * unless another item matches more closely (/team/health lights Team health, not My team).
+ */
+export function isActive(itemUrl: string, currentUrl: string, allUrls: string[] = []): boolean {
+    const path = currentUrl.split('?')[0].replace(/\/+$/, '') || '/';
+    const covers = (url: string) => path === url || (url !== '/' && path.startsWith(url + '/'));
+    if (!covers(itemUrl)) return false;
+    return !allUrls.some((other) => other.length > itemUrl.length && covers(other));
 }
 
 /** The order of the Super Admin menu sections. */

@@ -18,7 +18,7 @@ final class TwilioConnectionTester implements ConnectionTester
     {
         try {
             $response = $this->http->timeout(15)
-                ->withBasicAuth($config->get('account_sid'), $config->get('auth_token'))
+                ->withBasicAuth(...TwilioCredentials::for($config))
                 ->get('https://verify.twilio.com/v2/Services/'.rawurlencode($config->get('verify_service_sid')));
         } catch (ConnectionException) {
             return TestResult::failed('Could not reach Twilio. Check the server\'s internet connection and try again.');

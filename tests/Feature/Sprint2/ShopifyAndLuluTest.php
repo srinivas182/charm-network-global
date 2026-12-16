@@ -107,6 +107,17 @@ it('treats an order with the member\'s own link and own account email as their o
         ->and($cycle->fresh()->clothing_cents)->toBe(12000);
 });
 
+it('counts an order with only the account email (no link) as the member\'s own in pre-launch test mode, but needs a verified email otherwise', function () {
+    $member = activeMember(user: ['email' => 'pavan@example.com', 'email_verified_at' => null]);
+
+    sendShopify(shopifyOrder(['id' => 9101, 'email' => 'pavan@example.com']), 'evt-9101')->assertOk();
+    expect(ShopifyOrder::query()->where('shopify_order_id', 9101)->sole()->buyer_member_id)->toBeNull();
+
+    config(['cng.test_mode' => true]);
+    sendShopify(shopifyOrder(['id' => 9102, 'email' => 'pavan@example.com']), 'evt-9102')->assertOk();
+    expect(ShopifyOrder::query()->where('shopify_order_id', 9102)->value('buyer_member_id'))->toBe($member->id);
+});
+
 it('repairs missed webhooks in the nightly reconciliation', function () {
     Http::fake([
         'billy-isaac.myshopify.com/admin/oauth/access_token' => Http::response(['access_token' => 'shp', 'expires_in' => 86399]),

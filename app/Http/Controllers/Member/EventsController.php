@@ -43,10 +43,13 @@ final class EventsController
         ]);
     }
 
-    public function show(Request $request, Event $event): Response
+    public function show(Request $request, Event $event): Response|RedirectResponse
     {
         $member = $this->member($request);
-        abort_unless($this->events->canSee($member, $event), 404);
+        if (! $this->events->canSee($member, $event)) {
+            // A link to an event that was cancelled or taken down: say so instead of an error page.
+            return redirect()->route('member.events')->with('status', __('Could not open that event: it was cancelled or is no longer shared with you.'));
+        }
         $event->load('host.user:id,name');
         $rsvp = DB::table('event_rsvps')->where(['event_id' => $event->id, 'member_id' => $member->id])->first();
         $going = ($rsvp->status ?? null) === 'going';

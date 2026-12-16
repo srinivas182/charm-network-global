@@ -50,8 +50,8 @@ final class IntegrationCatalog
             ],
             Provider::Zendesk => [
                 new Field('subdomain', 'Zendesk subdomain', 'The first part of your Zendesk address: for charmnetwork.zendesk.com, enter charmnetwork.', placeholder: 'charmnetwork'),
-                new Field('email', 'Agent email', 'The email of the Zendesk admin or agent the API token belongs with. Tickets are created on the member\'s behalf, not this person\'s.', placeholder: 'support@charmnetworkglobal.com'),
-                new Field('api_token', 'API token', 'Admin Center → Apps and integrations → APIs → Zendesk API → Settings: turn on Token access, then Add API token. Copy it now; Zendesk shows it once.', secret: true),
+                new Field('client_id', 'OAuth client identifier', 'Admin Center → Apps and integrations → APIs → OAuth clients → your "Charm Network Global platform" client → "Identifier".', placeholder: 'cng_platform'),
+                new Field('client_secret', 'OAuth client secret', 'Shown once when you create the client (kind: Confidential). Copy it straight into this box. Zendesk no longer issues API tokens (since 27 Oct 2026).', secret: true),
             ],
             Provider::Mailchimp => [
                 new Field('api_key', 'API key', 'Profile (your avatar) → Extras → API keys → Create A Key. It ends with the data centre, e.g. -us21.', secret: true, placeholder: '…-us21'),
@@ -91,8 +91,10 @@ final class IntegrationCatalog
             Provider::Twilio => [
                 new Field('account_sid', 'Account SID', 'console.twilio.com → Account Dashboard → Account Info → "Account SID" (starts with AC).', placeholder: 'AC…', pattern: '/^AC[0-9a-f]{32}$/i', patternHint: 'The Account SID starts with AC followed by 32 letters and numbers.'),
                 new Field('auth_token', 'Auth token', 'Same box → "Auth Token" → Show, then copy.', secret: true),
-                new Field('messaging_service_sid', 'Messaging service SID (alerts)', 'Optional, for account texts (alerts). console.twilio.com → Messaging → Services → your service → "Messaging Service SID" (starts with MG). US numbers need A2P 10DLC registration first.', required: false, placeholder: 'MG…', pattern: '/^MG[0-9a-f]{32}$/i', patternHint: 'A Messaging Service SID starts with MG. A value starting with SK is an API key, which the platform does not use. Leave this box empty if you have no messaging service.'),
+                new Field('messaging_service_sid', 'Messaging service SID (alerts)', 'Optional, for account texts (alerts). console.twilio.com → Messaging → Services → your service → "Messaging Service SID" (starts with MG). US numbers need A2P 10DLC registration first.', required: false, placeholder: 'MG…', pattern: '/^MG[0-9a-f]{32}$/i', patternHint: 'A Messaging Service SID starts with MG. A value starting with SK is an API key: put it in the API key box below instead. Leave this box empty if you have no messaging service.'),
                 new Field('verify_service_sid', 'Verify service SID', 'console.twilio.com → Verify → Services → your service (e.g. "Charm Network Global") → "Service SID" (starts with VA).', placeholder: 'VA…', pattern: '/^VA[0-9a-f]{32}$/i', patternHint: 'The Verify service SID starts with VA. Open Verify → Services in the Twilio console and copy the Service SID.'),
+                new Field('api_key_sid', 'API key SID (optional)', 'Optional and safer: console.twilio.com → Account → API keys & tokens → Create API key (Standard). The SID starts with SK. When set, the platform signs in with this key instead of the Auth Token, so you can revoke it on its own.', required: false, placeholder: 'SK…', pattern: '/^SK[0-9a-f]{32}$/i', patternHint: 'An API key SID starts with SK followed by 32 letters and numbers.'),
+                new Field('api_key_secret', 'API key secret (optional)', 'The secret shown once when you create the API key. Needed together with the API key SID.', secret: true, required: false),
             ],
         };
     }
@@ -177,12 +179,12 @@ final class IntegrationCatalog
             Provider::Zendesk => [
                 'intro' => 'Members open support tickets on D14. Each ticket is created in Zendesk with the member\'s name, email, member number and any order it is about, and its status shows back on D14. Until Zendesk is set up, tickets are kept on the platform and nothing is lost.',
                 'steps' => [
-                    ['title' => 'Turn on API token access', 'body' => ['In Zendesk, open Admin Center → Apps and integrations → APIs → Zendesk API.', 'Under Settings, turn on "Token access".']],
-                    ['title' => 'Create a token', 'body' => ['Select "Add API token", name it "Charm Network Global platform", and copy the token. Zendesk shows it only once.']],
-                    ['title' => 'Fill in and test', 'body' => ['Enter your subdomain, the agent email the token is used with, and the token. Select Save, then Test connection.']],
+                    ['title' => 'Sign in as a Zendesk admin', 'body' => ['Tickets the platform creates are recorded as created by whoever makes the OAuth client. Zendesk suggests a dedicated admin account (for example platform@charmnetworkglobal.com) for this.']],
+                    ['title' => 'Create an OAuth client', 'body' => ['Admin Center → Apps and integrations → APIs → OAuth clients → Add OAuth client.', 'Name: "Charm Network Global platform". Identifier: for example cng_platform. Client kind: Confidential. No redirect URL is needed.', 'Save, then copy the Secret. Zendesk shows it only once.']],
+                    ['title' => 'Fill in and test', 'body' => ['Enter your subdomain, the client Identifier and the Secret. Select Save, then Test connection. The platform asks Zendesk for a short-lived access token (about 30 minutes) and renews it by itself.']],
                     ['title' => 'Optional: a view for CNG tickets', 'body' => ['Every ticket carries the tag "cng" plus its category (orders, commissions, payouts, account or other), so you can build views and triggers on them.']],
                 ],
-                'links' => [['label' => 'Zendesk API tokens', 'url' => 'https://support.zendesk.com/hc/en-us/articles/4408889192858']],
+                'links' => [['label' => 'Zendesk: moving from API tokens to OAuth', 'url' => 'https://developer.zendesk.com/documentation/authentication/oauth-migration/']],
                 'sandbox' => 'A Zendesk sandbox or trial account.',
                 'live' => 'Your real Zendesk account.',
             ],

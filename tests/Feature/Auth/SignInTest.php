@@ -41,6 +41,16 @@ it('also accepts the member ID instead of the email (test observation)', functio
     $this->post('/login', ['email' => '999999', 'password' => 'password'])->assertSessionHasErrors('email');
 });
 
+it('starts on the dashboard after signing out and back in, not on the last page (test observation)', function () {
+    $out = $this->actingAs($this->user)->post('/logout');
+    $cookie = collect($out->headers->getCookies())->first(fn ($c) => $c->getName() === 'cng_signed_out');
+    expect($cookie)->not->toBeNull();
+
+    $this->get('/academy')->assertRedirect('/login'); // remembers /academy as the intended page
+    $this->withUnencryptedCookie('cng_signed_out', '1')->post('/login', ['email' => $this->user->email, 'password' => 'password']);
+    $this->withUnencryptedCookie('cng_signed_out', '1')->post('/two-factor', ['code' => lastCode()])->assertRedirect('/dashboard');
+});
+
 it('rejects a wrong code and locks after five tries', function () {
     $this->post('/login', ['email' => $this->user->email, 'password' => 'password']);
 

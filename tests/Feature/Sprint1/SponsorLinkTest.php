@@ -27,6 +27,14 @@ it('keeps the first link a visitor opened (first click wins)', function () {
         ->assertInertia(fn (Assert $page) => $page->where('sponsor.id', $this->jane->id));
 });
 
+it('shows signed-in staff and members the website of the link they opened, not their first link (test observation)', function () {
+    $other = makeMember(username: 'bob-smith');
+
+    $this->actingAs(owner())->withUnencryptedCookie('cng_sponsor', (string) $this->jane->id)
+        ->get('/bob-smith')
+        ->assertInertia(fn (Assert $page) => $page->where('sponsor.id', $other->id));
+});
+
 it('sends unknown links to the home page, which uses the root member', function () {
     $this->get('/99999')->assertRedirect('/');
     $this->get('/')->assertInertia(fn (Assert $page) => $page->where('sponsor.id', 3333)->where('sponsor.viaLink', false));

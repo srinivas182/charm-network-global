@@ -9,7 +9,7 @@ import AppLayout from '@/layouts/app-layout';
 import { formatCents } from '@/lib/money';
 import { type CommissionLine } from '@/types/commerce';
 import { Head, router } from '@inertiajs/react';
-import { Download, Search } from 'lucide-react';
+import { Download, Search, X } from 'lucide-react';
 import { useState } from 'react';
 
 interface Filters {
@@ -91,10 +91,22 @@ export default function Ledger({ entries, filters, totals }: Props) {
                                 <Label htmlFor="to">To</Label>
                                 <Input id="to" className="min-w-0" type="date" value={f.to ?? ''} onChange={set('to')} />
                             </div>
-                            <div className="flex gap-2">
+                            <div className="flex flex-wrap gap-2">
                                 <Button type="submit">
                                     <Search className="size-4" /> Search
                                 </Button>
+                                {Object.values(f).some((v) => v) && (
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={() => {
+                                            setF({});
+                                            router.get('/admin/ledger', {}, { preserveState: false });
+                                        }}
+                                    >
+                                        <X className="size-4" /> Clear
+                                    </Button>
+                                )}
                                 <Button asChild variant="outline">
                                     <a href={`/admin/ledger/export?${new URLSearchParams(params).toString()}`}>
                                         <Download className="size-4" /> CSV

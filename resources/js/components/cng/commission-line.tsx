@@ -54,7 +54,7 @@ export default function CommissionLineRow({ line, showMember = false }: { line: 
                     </span>
                     <span className="text-muted-foreground flex items-center justify-end gap-1 text-xs">
                         {line.held && line.netCents > 0 && <Lock className="size-3" />}
-                        {line.held
+                        {line.held && line.netCents > 0
                             ? __('releases :date', { date: formatDateTime(line.releaseAt).split(',').slice(0, 2).join(',') })
                             : formatDateTime(line.earnedAt).split(',').slice(0, 2).join(',')}
                     </span>
@@ -95,12 +95,26 @@ export default function CommissionLineRow({ line, showMember = false }: { line: 
                     )}
                     <dt className="text-muted-foreground">{__('Earned')}</dt>
                     <dd>{formatDateTime(line.earnedAt)}</dd>
-                    <dt className="text-muted-foreground">{__('Released')}</dt>
-                    <dd>
-                        {line.held
-                            ? __(':releaseAt (13 days after the purchase)', { releaseAt: formatDateTime(line.releaseAt) })
-                            : formatDateTime(line.releaseAt)}
-                    </dd>
+                    {/* A reversal (refund, cancellation, chargeback) is not "released": it takes the money back. */}
+                    {line.netCents < 0 ? (
+                        <>
+                            <dt className="text-muted-foreground">{__('Taken back')}</dt>
+                            <dd>
+                                {line.held
+                                    ? __('From the amount on hold, so it is never paid out')
+                                    : __('From your available balance on :date', { date: formatDateTime(line.earnedAt) })}
+                            </dd>
+                        </>
+                    ) : (
+                        <>
+                            <dt className="text-muted-foreground">{__('Released')}</dt>
+                            <dd>
+                                {line.held
+                                    ? __(':releaseAt (13 days after the purchase)', { releaseAt: formatDateTime(line.releaseAt) })
+                                    : formatDateTime(line.releaseAt)}
+                            </dd>
+                        </>
+                    )}
                     <dt className="text-muted-foreground">{__('Plan')}</dt>
                     <dd>{line.planVersion}</dd>
                 </dl>

@@ -167,8 +167,8 @@ export default function BooksOrders({ orders, filter, search, stats, product, ca
                                             </td>
                                             <td className="py-2">{sourceLabel[o.source]}</td>
                                             <td className="py-2 text-right tabular-nums">{formatCents(o.totalCents)}</td>
-                                            <td className={cn('py-2 pl-4 capitalize', o.status === 'failed' && 'text-red-700')}>
-                                                {o.status === 'failed' ? 'Declined' : o.status}
+                                            <td className={cn('py-2 pl-4', o.status === 'failed' && 'text-red-700')}>
+                                                {ORDER_STATUS[o.status] ?? o.status}
                                             </td>
                                             <td className={cn('py-2 capitalize', o.taxStatus === 'failed' && 'text-red-700')}>{o.taxStatus}</td>
                                             <td className={cn('py-2', printTone[o.print?.status ?? ''])}>
@@ -226,12 +226,25 @@ export default function BooksOrders({ orders, filter, search, stats, product, ca
     );
 }
 
+/** The same words as the member's Books page, so both sides agree. */
+const ORDER_STATUS: Record<string, string> = {
+    pending: 'Pending',
+    paid: 'Paid',
+    failed: 'Declined',
+    voided: 'Cancelled',
+    refunded: 'Refunded',
+    charged_back: 'Disputed (chargeback)',
+};
+
 function ProductCard({ product, canManage }: { product: Props['product']; canManage: boolean }) {
     const form = useForm<{ pod_package_id: string; interior: File | null; cover: File | null }>({
         pod_package_id: product.podPackageId ?? '',
         interior: null,
         cover: null,
     });
+    // After a save the file pickers empty and Save stays off until something changes (test observation).
+    const [pickerKey, setPickerKey] = useState(0);
+    const changed = form.data.pod_package_id.trim() !== (product.podPackageId ?? '') || form.data.interior !== null || form.data.cover !== null;
     const items = [
         ['Lulu spec code', product.podPackageId !== null],
         ['Interior PDF', product.hasInterior],
@@ -266,11 +279,21 @@ function ProductCard({ product, canManage }: { product: Props['product']; canMan
                         className="grid gap-3 md:grid-cols-4 md:items-end"
                         onSubmit={(e) => {
                             e.preventDefault();
-                            form.post('/admin/books-product', { forceFormData: true, preserveScroll: true });
+                            if (!changed) return;
+                            form.post('/admin/books-product', {
+                                forceFormData: true,
+                                preserveScroll: true,
+                                onSuccess: () => {
+                                    form.setData((d) => ({ ...d, interior: null, cover: null }));
+                                    setPickerKey((k) => k + 1);
+                                },
+                            });
                         }}
                     >
                         <div className="grid gap-1.5">
-                            <Label htmlFor="pod">Lulu spec code</Label>
+                            <Label htmlFor="pod">
+                                Lulu spec code {product.podPackageId !== null && <span className="text-muted-foreground font-normal">(saved)</span>}
+                            </Label>
                             <Input
                                 id="pod"
                                 placeholder="0600X0900BWSTDPB060UW444MXX"
@@ -285,6 +308,7 @@ function ProductCard({ product, canManage }: { product: Props['product']; canMan
                                     {kind} PDF
                                 </Label>
                                 <Input
+                                    key={`${kind}-${pickerKey}`}
                                     id={kind}
                                     type="file"
                                     accept="application/pdf"
@@ -293,9 +317,12 @@ function ProductCard({ product, canManage }: { product: Props['product']; canMan
                                 <InputError message={form.errors[kind]} />
                             </div>
                         ))}
-                        <Button type="submit" disabled={form.processing}>
-                            <FileUp className="size-4" /> Save book
-                        </Button>
+                        <div className="grid gap-1">
+                            <Button type="submit" disabled={form.processing || !changed}>
+                                <FileUp className="size-4" /> Save book
+                            </Button>
+                            {!changed && <p className="text-muted-foreground text-xs">Change the spec code or choose a new PDF to save again.</p>}
+                        </div>
                     </form>
                 )}
             </CardContent>

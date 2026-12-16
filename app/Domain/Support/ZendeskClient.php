@@ -12,9 +12,16 @@ use App\Domain\Integrations\TestResult;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory as Http;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Support\Facades\Cache;
 use RuntimeException;
 
-/** Zendesk Support API: create tickets for members and read their status back. */
+/**
+ * Zendesk Support API: create tickets for members and read their status back.
+ *
+ * Signs in with an OAuth client (client credentials grant). Zendesk stopped new API tokens on
+ * 27 Oct 2026 and switches all of them off on 30 Apr 2027. Each access token lasts about 30
+ * minutes; a new one is requested with the same client ID and secret when it runs out.
+ */
 final class ZendeskClient implements ConnectionTester
 {
     public function __construct(private readonly Http $http, private readonly IntegrationVault $vault) {}
@@ -79,20 +86,22 @@ final class ZendeskClient implements ConnectionTester
     public function test(IntegrationConfig $config): TestResult
     {
         try {
-            $response = $this->clientFor($config)->get('/users/me.json');
+            $response = $this->clientFor($config, fresh: true)->get('/users/me.json');
         } catch (ConnectionException) {
             return TestResult::failed('Could not reach '.$config->get('subdomain').'.zendesk.com. Check the subdomain.');
+        } catch (RuntimeException $e) {
+            return TestResult::failed($e->getMessage());
         }
 
         if (! $response->successful() || (int) $response->json('user.id') === 0) {
-            return TestResult::failed('Zendesk did not accept the email and token. Check that token access is on and the token was copied in full.');
+            return TestResult::failed('Zendesk did not accept the sign-in. Check the client ID and secret, and that the OAuth client is the "Confidential" kind.');
         }
 
         $role = (string) $response->json('user.role');
 
         return in_array($role, ['admin', 'agent'], true)
             ? TestResult::ok('Connected to '.$config->get('subdomain').'.zendesk.com as '.$response->json('user.name')." ({$role}).")
-            : TestResult::failed('That email belongs to an end user. Use an agent or admin email with the token.');
+            : TestResult::failed('The OAuth client was created by an end user. Create it while signed in as a Zendesk admin.');
     }
 
     private function client(): PendingRequest
@@ -100,12 +109,51 @@ final class ZendeskClient implements ConnectionTester
         return $this->clientFor($this->vault->config(Provider::Zendesk) ?? throw new RuntimeException('Zendesk is not set up.'));
     }
 
-    private function clientFor(IntegrationConfig $config): PendingRequest
+    private function clientFor(IntegrationConfig $config, bool $fresh = false): PendingRequest
     {
-        $sub = preg_replace('/[^a-z0-9-]/', '', strtolower($config->get('subdomain'))) ?? '';
+        $sub = self::subdomain($config);
+        $request = $this->http->baseUrl("https://{$sub}.zendesk.com/api/v2")->acceptJson()->asJson()->timeout(20);
 
-        return $this->http->baseUrl("https://{$sub}.zendesk.com/api/v2")
-            ->withBasicAuth($config->get('email').'/token', $config->get('api_token'))
-            ->acceptJson()->asJson()->timeout(20);
+        // Keys saved before the OAuth change (email + API token) keep working until Zendesk ends them.
+        if ($config->get('client_id') === '' && $config->get('api_token') !== '') {
+            return $request->withBasicAuth($config->get('email').'/token', $config->get('api_token'));
+        }
+
+        return $request->withToken($this->accessToken($config, $fresh));
+    }
+
+    /** An OAuth access token, reused until shortly before it runs out. */
+    private function accessToken(IntegrationConfig $config, bool $fresh): string
+    {
+        $sub = self::subdomain($config);
+        $key = 'zendesk-token:'.hash('sha256', $sub.'|'.$config->get('client_id').'|'.$config->get('client_secret'));
+        if ($fresh) {
+            Cache::forget($key);
+        }
+        $cached = Cache::get($key);
+        if (is_string($cached) && $cached !== '') {
+            return $cached;
+        }
+
+        $response = $this->http->asForm()->acceptJson()->timeout(20)->post("https://{$sub}.zendesk.com/oauth/tokens", [
+            'grant_type' => 'client_credentials',
+            'client_id' => $config->get('client_id'),
+            'client_secret' => $config->get('client_secret'),
+            'scope' => 'read write',
+        ]);
+        $token = (string) $response->json('access_token', '');
+        if (! $response->successful() || $token === '') {
+            $why = (string) ($response->json('error_description') ?? $response->json('error') ?? ('HTTP '.$response->status()));
+            throw new RuntimeException('Zendesk refused the OAuth sign-in ('.$why.'). Check the client ID and secret.');
+        }
+        $ttl = max(60, (int) $response->json('expires_in', 1800) - 120);
+        Cache::put($key, $token, $ttl);
+
+        return $token;
+    }
+
+    private static function subdomain(IntegrationConfig $config): string
+    {
+        return preg_replace('/[^a-z0-9-]/', '', strtolower($config->get('subdomain'))) ?? '';
     }
 }

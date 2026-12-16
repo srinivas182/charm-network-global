@@ -25,7 +25,7 @@ it('refuses Twilio values that are not the right kind of SID, saying which one i
         'messaging_service_sid' => $sid('SK'),
         'verify_service_sid' => 'I4ilPdiodKUpR9YAU49Z5eMJFKvPTRhm',
     ]])->assertSessionHasErrors([
-        'values.messaging_service_sid' => 'A Messaging Service SID starts with MG. A value starting with SK is an API key, which the platform does not use. Leave this box empty if you have no messaging service.',
+        'values.messaging_service_sid' => 'A Messaging Service SID starts with MG. A value starting with SK is an API key: put it in the API key box below instead. Leave this box empty if you have no messaging service.',
         'values.verify_service_sid' => 'The Verify service SID starts with VA. Open Verify → Services in the Twilio console and copy the Service SID.',
     ]);
 
