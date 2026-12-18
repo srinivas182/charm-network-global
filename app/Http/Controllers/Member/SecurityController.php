@@ -12,8 +12,10 @@ use App\Domain\Privacy\PrivacyRequest;
 use App\Domain\Privacy\PrivacyRequests;
 use App\Domain\Security\DeviceName;
 use App\Domain\Security\SessionTracker;
+use App\Domain\Security\TwoFactorService;
 use App\Http\Auth\StepUpCode;
 use App\Support\Audit\AuditLog;
+use App\Support\Audit\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -36,6 +38,7 @@ final class SecurityController
         'security.signed_in' => 'Signed in',
         'security.sessions_ended' => 'Signed out other devices',
         'security.recovery_code_used' => 'Used a recovery code',
+        'security.recovery_codes_created' => 'Created new recovery codes',
         'security.admin_idle_signout' => 'Signed out after inactivity',
         'payouts.account_linked' => 'Changed payout account',
         'consent.granted' => 'Turned on marketing',
@@ -85,7 +88,27 @@ final class SecurityController
                 'at' => $r->created_at?->toIso8601String(),
             ])->all(),
             'stepUpEndpoint' => $user->member !== null ? '/account/confirm-code' : '/admin/confirm-code',
+            'recoveryCodes' => [
+                'left' => count($user->two_factor_recovery_codes ?? []),
+                'new' => $request->session()->get('new_recovery_codes'),
+            ],
         ]);
+    }
+
+    /**
+     * New one-time recovery codes for signing in without the phone (test observation: members had none).
+     * Needs the current password; replaces any old codes; shown once.
+     */
+    public function recoveryCodes(Request $request, AuditLogger $audit): RedirectResponse
+    {
+        $request->validate(['password' => ['required', 'current_password']], ['password.current_password' => __('That password is not right.')]);
+        $user = $this->user($request);
+        $codes = TwoFactorService::newRecoveryCodes();
+        $user->forceFill(['two_factor_recovery_codes' => $codes['hashed']])->save();
+        $audit->record('security.recovery_codes_created', $user, null, ['count' => count($codes['plain'])], $user);
+        $request->session()->flash('new_recovery_codes', $codes['plain']);
+
+        return back()->with('status', __('New recovery codes created. Save them now: they are shown only once.'));
     }
 
     public function endSessions(Request $request, SessionTracker $sessions): RedirectResponse

@@ -4,7 +4,10 @@ use App\Domain\Compliance\Compliance;
 use App\Domain\Integrations\IntegrationConfig;
 use App\Domain\Integrations\Mode;
 use App\Domain\Integrations\Provider;
+use App\Domain\Security\PhoneNumber;
 use App\Domain\Security\TwilioCredentials;
+use App\Domain\Support\ZendeskClient;
+use App\Models\User;
 use App\Notifications\ComplianceReviewed;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
@@ -75,4 +78,35 @@ it('tells the member when staff reject their ID check, with the reason (round 2 
 
     Notification::assertSentTo($member->user, ComplianceReviewed::class,
         fn ($n) => ! $n->approved && $n->note === 'The photo is blurred' && str_contains($n->body(), 'The photo is blurred'));
+});
+
+it('says the verification email could not be sent while email is not connected (round 3)', function () {
+    config(['mail.default' => 'log']);
+    $member = activeMember(user: ['email_verified_at' => null]);
+
+    $this->actingAs($member->user)->post('/email/verification-notification')
+        ->assertSessionHas('status', fn (string $s) => str_starts_with($s, 'Could not send'));
+});
+
+it('accepts the Zendesk subdomain as a full address too (round 3: HTTP 404)', function (string $typed) {
+    $config = new IntegrationConfig(Provider::Zendesk, Mode::Sandbox, ['subdomain' => $typed]);
+
+    expect(ZendeskClient::subdomain($config))->toBe('charmnetworkglobal-12996');
+})->with(['charmnetworkglobal-12996', 'charmnetworkglobal-12996.zendesk.com', 'https://charmnetworkglobal-12996.zendesk.com/', ' CharmNetworkGlobal-12996.Zendesk.com ']);
+
+it('rejects phone numbers with letters or symbols on the server too (round 3)', function (string $typed, ?string $expected) {
+    expect(PhoneNumber::normalise($typed))->toBe($expected);
+})->with([
+    ['3452334897ddsdaskjsakdas', null],
+    ['555*123*4567', null],
+    ['(555) 123-4567', '+15551234567'],
+    ['+44 7700 900123', '+447700900123'],
+    ['+1 555 123 4567 1234 5678 9999', null],
+]);
+
+it('explains in A2 when a searched email belongs to an unfinished sign-up, not a member (round 3)', function () {
+    User::factory()->create(['email' => 'half@example.com']);
+
+    $this->actingAs(owner())->get('/admin/members?q=half@example.com')
+        ->assertInertia(fn (Assert $p) => $p->where('members.total', 0)->where('otherAccount', fn ($m) => str_contains((string) $m, 'never finished')));
 });

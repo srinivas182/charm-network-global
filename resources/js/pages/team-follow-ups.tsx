@@ -68,7 +68,7 @@ function NoteForm({
 
     return (
         <form
-            className="mt-3 grid gap-2 rounded-md border bg-white p-3"
+            className="bg-card mt-3 grid gap-2 rounded-md border p-3"
             onSubmit={(e) => {
                 e.preventDefault();
                 form.post(`/team/${person.id}/note`, { preserveScroll: true, onSuccess: onDone });

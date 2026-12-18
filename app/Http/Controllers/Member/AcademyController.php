@@ -116,6 +116,11 @@ final class AcademyController
     {
         abort_unless($lesson->course->slug === $slug, 404);
         $data = $request->validate(['answers' => ['required', 'array'], 'answers.*' => ['integer', 'min:0', 'max:9']]);
+        // A passed lesson stays passed: no retake once it counts towards the certificate (test observation).
+        $done = DB::table('lesson_progress')->where('member_id', $this->member($request)->id)->where('lesson_id', $lesson->id)->whereNotNull('completed_at')->exists();
+        if ($done) {
+            return response()->json(['message' => __('You already passed this lesson. Your result and certificate stay as they are.')], 422);
+        }
         try {
             $result = $this->academy->answer($this->member($request), $lesson, (array) $data['answers']);
         } catch (InvalidArgumentException $e) {

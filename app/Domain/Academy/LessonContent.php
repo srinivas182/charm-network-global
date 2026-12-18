@@ -25,7 +25,7 @@ final class LessonContent
             $out[$lang] = mb_substr(trim($value), 0, $max);
         }
         if ($englishRequired && $out['en'] === '') {
-            throw new InvalidArgumentException("The English {$what} is required.");
+            throw new InvalidArgumentException("Please enter a {$what}.");
         }
 
         return $out;

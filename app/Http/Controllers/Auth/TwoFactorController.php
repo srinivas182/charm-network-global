@@ -50,9 +50,12 @@ final class TwoFactorController
             'trust_device' => ['boolean'],
         ]);
 
-        if (! empty($data['recovery_code'])) {
+        // Whichever box the page sent: an SMS code wins if both are filled.
+        if (empty($data['code']) && ! empty($data['recovery_code'])) {
             if (! $user->useRecoveryCode($data['recovery_code'])) {
-                throw ValidationException::withMessages(['recovery_code' => 'That recovery code is not valid or was already used.']);
+                throw ValidationException::withMessages(['recovery_code' => $user->two_factor_recovery_codes === null || $user->two_factor_recovery_codes === []
+                    ? 'This account has no recovery codes yet. Use the SMS code, then create recovery codes under Security & privacy.'
+                    : 'That recovery code is not valid or was already used.']);
             }
 
             $this->audit->record('security.recovery_code_used', $user, actor: $user);

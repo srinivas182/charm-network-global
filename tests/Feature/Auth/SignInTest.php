@@ -133,10 +133,25 @@ it('signs out a user whose account is disabled mid-session', function () {
 });
 
 it('logs out', function () {
-    $this->actingAs($this->user)->post('/logout')->assertRedirect('/');
+    $this->actingAs($this->user)->post('/logout')->assertRedirect('/login');
     $this->assertGuest();
 });
 
 it('sends people who try the old registration page to the join flow', function () {
     $this->get('/register')->assertRedirect('/join');
+});
+
+it('lets a member create recovery codes and sign in with one; switching back to SMS still works (round 3)', function () {
+    $user = $this->user;
+    $this->actingAs($user)->post('/security/recovery-codes', ['password' => 'wrong'])->assertSessionHasErrors('password');
+    $this->actingAs($user)->post('/security/recovery-codes', ['password' => 'password'])->assertSessionHas('new_recovery_codes');
+    $codes = session('new_recovery_codes');
+    expect($codes)->toHaveCount(8)->and($user->fresh()->two_factor_recovery_codes)->toHaveCount(8);
+    auth()->logout();
+
+    $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect(route('two-factor.challenge'));
+    $this->post('/two-factor', ['recovery_code' => 'NOPE-NOPE'])->assertSessionHasErrors('recovery_code');
+    // SMS code typed after a failed recovery code: the SMS code is used.
+    $this->post('/two-factor', ['code' => lastCode(), 'recovery_code' => 'NOPE-NOPE'])->assertRedirect('/dashboard');
+    $this->assertAuthenticatedAs($user);
 });

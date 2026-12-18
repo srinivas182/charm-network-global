@@ -27,6 +27,7 @@ import {
     Mail,
     Monitor,
     Phone,
+    PowerOff,
     Rocket,
     Smartphone,
     Trash2,
@@ -392,6 +393,25 @@ function Builder({ site, preview, library, link, canPublish, academyGate }: Prop
                             <p className="text-muted-foreground text-xs">
                                 {__('Your first website is checked by CNG before it goes live, usually within one business day.')}
                             </p>
+                        )}
+                        {server.isLive && (
+                            <Button
+                                size="sm"
+                                variant="ghost"
+                                className="text-muted-foreground w-fit"
+                                onClick={() => {
+                                    if (
+                                        window.confirm(
+                                            __(
+                                                'Take your website offline? Your link will show the Charm Network Global page until you publish again.',
+                                            ),
+                                        )
+                                    )
+                                        router.post('/website/offline', {}, { preserveScroll: true });
+                                }}
+                            >
+                                <PowerOff className="size-4" /> {__('Take my website offline')}
+                            </Button>
                         )}
                         {server.isLive && (
                             <div className="flex items-center gap-2 text-sm">

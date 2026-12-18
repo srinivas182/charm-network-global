@@ -38,6 +38,13 @@ final class EmailSettings implements ConnectionTester
         $this->config->set('mail.from', ['address' => $saved->get('from_address'), 'name' => $saved->get('from_name', 'Charm Network Global')]);
     }
 
+    /** Whether email can actually leave the platform: a saved Email connection, or a real server mailer (not "log"). */
+    public function canSend(): bool
+    {
+        return $this->vault->config(Provider::Email) !== null
+            || ! in_array((string) $this->config->get('mail.default'), ['log', 'array'], true);
+    }
+
     public function test(IntegrationConfig $config): TestResult
     {
         $mailer = self::MAILER.'_test_'.$config->mode->value;

@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import { formatDateTime } from '@/types/commerce';
 import { Head, router } from '@inertiajs/react';
-import { Download, Search } from 'lucide-react';
+import { Download, Search, X } from 'lucide-react';
 import { Fragment, useState } from 'react';
 
 interface Entry {
@@ -78,6 +78,18 @@ export default function AuditLogPage({ filters, entries, groups }: { filters: Fi
                     <Button type="submit" variant="outline">
                         <Search className="size-4" /> Filter
                     </Button>
+                    {Object.values(f).some((v) => v) && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => {
+                                setF(Object.fromEntries(Object.keys(f).map((k) => [k, ''])) as unknown as Filters);
+                                router.get('/admin/audit-log');
+                            }}
+                        >
+                            <X className="size-4" /> Clear
+                        </Button>
+                    )}
                 </form>
 
                 <Card>

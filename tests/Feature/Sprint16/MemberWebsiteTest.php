@@ -14,6 +14,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     installPlatform();
@@ -151,6 +152,33 @@ it('lets staff take a website offline, and the link falls back to the company pa
 
     $this->actingAs(staff('finance'))->get('/admin/sites')->assertForbidden();
     $this->actingAs($m->user)->get('/admin/sites')->assertForbidden();
+});
+
+it('lets staff preview a site that is not live, counts every tab, and keeps the tab after a decision (round 3)', function () {
+    $m = activeMember();
+    $site = startSite($m);
+    $this->actingAs($m->user)->post('/website/publish');
+
+    $this->actingAs(staff('compliance'))->get('/admin/sites?status=all')
+        ->assertInertia(fn (Assert $p) => $p->where('counts.all', 1)->where('sites.data.0.live', false)
+            ->where('sites.data.0.link', route('admin.sites.preview', $site)));
+    $this->actingAs(staff('compliance'))->get("/admin/sites/{$site->id}/preview")->assertOk()->assertInertia(fn (Assert $p) => $p->component('member-site'));
+    $this->actingAs(staff('compliance'))->post("/admin/sites/{$site->id}/decide", ['action' => 'changes', 'reason' => 'Please change the title', 'from' => 'all'])
+        ->assertRedirect('/admin/sites?status=all');
+    $this->actingAs(staff('compliance'))->get('/admin/sites?status=changes_requested')
+        ->assertInertia(fn (Assert $p) => $p->where('sites.data.0.reviewNote', 'Please change the title')->whereNot('sites.data.0.reviewedAt', null));
+});
+
+it('lets a member take their own live website offline and publish it again without a new review (round 3)', function () {
+    $m = activeMember();
+    $site = startSite($m);
+    $this->actingAs($m->user)->post('/website/publish');
+    approveSite($site);
+
+    $this->actingAs($m->user)->post('/website/offline')->assertRedirect();
+    expect($site->fresh()->isLive())->toBeFalse();
+    $this->actingAs($m->user)->post('/website/publish');
+    expect($site->fresh()->isLive())->toBeTrue();
 });
 
 it('shows a cancelled member\'s visitors the company page instead of their website', function () {

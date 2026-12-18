@@ -43,7 +43,13 @@ export default function Notifications({ items }: Props) {
                             <ul className="divide-y">
                                 {items.map((n) => (
                                     <li key={n.id}>
-                                        <Link href={n.url} className={cn('hover:bg-muted flex gap-3 px-4 py-3', !n.read && 'bg-emerald-50/60')}>
+                                        <Link
+                                            href={n.url}
+                                            className={cn(
+                                                'hover:bg-muted flex gap-3 px-4 py-3',
+                                                !n.read && 'bg-emerald-50/60 dark:bg-emerald-500/10',
+                                            )}
+                                        >
                                             <span
                                                 className={cn('mt-2 size-2 shrink-0 rounded-full', n.read ? 'bg-transparent' : 'bg-[#990000]')}
                                                 aria-hidden

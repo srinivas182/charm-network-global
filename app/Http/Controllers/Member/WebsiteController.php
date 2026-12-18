@@ -116,6 +116,14 @@ final class WebsiteController
             : __('Sent for a quick review. You will get a message when it is live, usually within one business day.'));
     }
 
+    /** The member takes their own live website offline; publishing again puts it back (no new review needed). */
+    public function offline(Request $request): RedirectResponse
+    {
+        $this->editor->takeOffline($this->site($request));
+
+        return back()->with('status', __('Your website is offline. Your link shows the Charm Network Global page until you publish again.'));
+    }
+
     public function question(Request $request, int $lead, SiteLeads $leads): RedirectResponse
     {
         $data = $request->validate(['status' => ['required', Rule::in(['new', 'contacted', 'closed'])]]);

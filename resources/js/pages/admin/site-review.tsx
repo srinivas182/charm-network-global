@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import { type SharedData } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { AlertTriangle, Check, ExternalLink, PowerOff, Undo2 } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Check, ExternalLink, PowerOff, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 
 interface Props {
@@ -32,19 +32,25 @@ interface Props {
 export default function SiteReview({ site, draft, hasLive }: Props) {
     const { errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const [reason, setReason] = useState('');
-    const act = (action: 'approve' | 'changes' | 'unpublish') => router.post(`/admin/sites/${site.id}/decide`, { action, reason });
+    // Back to the tab the reviewer came from (test observation: it always reset to "Waiting for review").
+    const from = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('from');
+    const back = from ? `/admin/sites?status=${from}` : '/admin/sites';
+    const act = (action: 'approve' | 'changes' | 'unpublish') => router.post(`/admin/sites/${site.id}/decide`, { action, reason, from });
     const ready = reason.trim().length >= 5;
 
     return (
         <AppLayout
             breadcrumbs={[
                 { title: 'Super Admin', href: '/admin' },
-                { title: 'Member websites', href: '/admin/sites' },
+                { title: 'Member websites', href: back },
                 { title: site.name, href: `/admin/sites/${site.id}` },
             ]}
         >
             <Head title={`Website · ${site.name}`} />
             <div className="flex flex-1 flex-col gap-4 p-4 md:p-6">
+                <Link href={back} className="text-muted-foreground hover:text-foreground inline-flex w-fit items-center gap-1 text-sm">
+                    <ArrowLeft className="size-4" /> Back to Member websites
+                </Link>
                 <div className="flex flex-wrap items-center gap-3">
                     <h1 className="text-2xl font-semibold tracking-tight">
                         <Link href={`/admin/members/${site.memberId}`} className="underline-offset-4 hover:underline">

@@ -1,5 +1,8 @@
 <?php
 
+use App\Domain\Commerce\Address;
+use App\Domain\Commerce\BooksCheckout;
+use App\Domain\Commerce\CardDetails;
 use App\Domain\Commerce\Fulfilment;
 use App\Domain\Commerce\Order;
 use App\Domain\Integrations\IntegrationVault;
@@ -10,6 +13,7 @@ use App\Notifications\BookShipped;
 use App\Support\Audit\AuditLog;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 
 beforeEach(function () {
@@ -146,4 +150,27 @@ it('updates the print status and tracking from signed Lulu webhooks and emails t
 
     expect($order->fulfilment->fresh())->status->toBe(Fulfilment::SHIPPED)->tracking_url->toBe('https://track.example/1Z');
     Notification::assertSentToTimes($member->user, BookShipped::class, 1);
+});
+
+it('matches the member by their Shopify account email when the order email is a Google Pay email (round 3)', function () {
+    config(['cng.test_mode' => true]);
+    $member = activeMember(user: ['email' => 'harejer562@diycharm.com', 'email_verified_at' => null]);
+
+    sendShopify(shopifyOrder(['id' => 9201, 'email' => 'someone.gpay@gmail.com', 'customer' => ['id' => 77, 'email' => 'harejer562@diycharm.com']]), 'evt-9201')->assertOk();
+
+    expect(ShopifyOrder::query()->where('shopify_order_id', 9201)->sole()->buyer_member_id)->toBe($member->id);
+});
+
+it('attaches a clothing order bought before the first Books payment to the new cycle (round 3: missing from the Shop page)', function () {
+    config(['cng.test_mode' => true]);
+    $member = makeMember(user: ['email' => 'sona@example.com']);
+    sendShopify(shopifyOrder(['id' => 9301, 'email' => 'sona@example.com']), 'evt-9301')->assertOk();
+    expect(ShopifyOrder::query()->where('shopify_order_id', 9301)->sole())->buyer_member_id->toBe($member->id)->cycle_id->toBeNull();
+
+    app(BooksCheckout::class)->buy($member, Address::fromArray(shipToUs()),
+        new CardDetails('fake-ok', 'visa', '4242', '12/30'), (string) Str::uuid());
+
+    $cycle = $member->refresh()->openCycle();
+    expect(ShopifyOrder::query()->where('shopify_order_id', 9301)->sole()->cycle_id)->toBe($cycle->id)
+        ->and($cycle->fresh()->clothing_cents)->toBe(12000);
 });

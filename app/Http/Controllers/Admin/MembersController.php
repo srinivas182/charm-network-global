@@ -8,6 +8,7 @@ use App\Domain\Genealogy\GenealogyRepository;
 use App\Domain\Members\Member;
 use App\Domain\Security\PhoneNumber;
 use App\Http\Presenters\MemberPresenter;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -66,6 +67,7 @@ final class MembersController
             ],
             'selected' => isset($filters['member']) ? $this->detail((int) $filters['member']) : null,
             'canViewGenealogy' => Gate::allows('members.view'),
+            'otherAccount' => $members->total() === 0 ? $this->otherAccount((string) ($filters['q'] ?? '')) : null,
         ]);
     }
 
@@ -89,6 +91,26 @@ final class MembersController
             'teamSize' => $this->genealogy->downlineSize($member->id),
             'lastLoginAt' => $member->user->last_login_at?->toIso8601String(),
         ]);
+    }
+
+    /**
+     * An email that is "already taken" but finds no member belongs to an account that is not a member
+     * (test observation): a sign-up that stopped before payment, or a staff login. Say which.
+     */
+    private function otherAccount(string $q): ?string
+    {
+        $q = trim(strtolower($q));
+        if (! str_contains($q, '@')) {
+            return null;
+        }
+        $user = User::query()->whereRaw('lower(email) = ?', [$q])->first();
+        if ($user === null || $user->member()->exists()) {
+            return null;
+        }
+
+        return $user->isStaff()
+            ? 'This email belongs to a staff account (Staff roles), not a member.'
+            : 'This email belongs to a sign-up that was started but never finished (no member ID yet). The person can sign in and finish joining with it.';
     }
 
     /** Staff who may edit contact details see the full address (test observation); others see it masked. */

@@ -23,7 +23,7 @@ export default function TwoFactorChallenge({ maskedPhone, resendIn, devCode }: P
     const [useRecovery, setUseRecovery] = useState(false);
     const waitSeconds = flash.status?.startsWith('wait:') ? Number(flash.status.split(':')[1]) : null;
     const [countdown, setCountdown] = useState(waitSeconds ?? resendIn);
-    const { data, setData, post, processing, errors } = useForm({ code: '', recovery_code: '', trust_device: false });
+    const { data, setData, post, processing, errors, clearErrors } = useForm({ code: '', recovery_code: '', trust_device: false });
 
     useEffect(() => {
         if (countdown <= 0) return;
@@ -88,7 +88,16 @@ export default function TwoFactorChallenge({ maskedPhone, resendIn, devCode }: P
                             {countdown > 0 ? __('Resend code in 0::countdown', { countdown: String(countdown).padStart(2, '0') }) : __('Resend code')}
                         </button>
                     )}
-                    <button type="button" className="underline underline-offset-4" onClick={() => setUseRecovery((v) => !v)}>
+                    <button
+                        type="button"
+                        className="underline underline-offset-4"
+                        onClick={() => {
+                            // Switching method clears the other box, so a recovery code typed earlier is not sent with the SMS code.
+                            setData((d) => ({ ...d, code: '', recovery_code: '' }));
+                            clearErrors();
+                            setUseRecovery((v) => !v);
+                        }}
+                    >
                         {useRecovery ? __('Use an SMS code instead') : __('Use a recovery code')}
                     </button>
                 </div>

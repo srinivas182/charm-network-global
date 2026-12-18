@@ -129,14 +129,14 @@ function Summary({ d }: { d: Data }) {
                 </CardHeader>
                 <CardContent className="p-0">
                     <Table
-                        head={['Cycle', 'Dates', 'Books', 'Own clothing', 'CP rank', '']}
+                        head={['Cycle', 'Dates', 'Books', 'Own clothing', 'CP rank', 'Status']}
                         rows={(d.cycles as Data[]).map((c) => [
                             `#${c.number}`,
                             `${formatDate(c.startsOn)} – ${formatDate(c.endsOn)}`,
                             c.books ? 'Bought' : <span className="text-amber-700">Not bought</span>,
                             c.clothing,
                             c.cpRank ? `CP${c.cpRank}` : '—',
-                            c.closed ? 'Closed' : 'Open',
+                            c.closed ? 'Closed (ended)' : 'Current cycle (open)',
                         ])}
                     />
                 </CardContent>

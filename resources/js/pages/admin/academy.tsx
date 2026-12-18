@@ -33,6 +33,7 @@ interface Props {
 
 /** A20 · Academy. */
 export default function AdminAcademy({ courses, members, paths, settings }: Props) {
+    const [showSpanish, setShowSpanish] = useState(false);
     const { flash, errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const form = useForm({ title: { en: '', es: '' }, summary: { en: '', es: '' }, path: 'general' });
     const [s, setS] = useState({ ...settings, reason: '' });
@@ -83,7 +84,15 @@ export default function AdminAcademy({ courses, members, paths, settings }: Prop
                                                 {c.title}
                                             </Link>
                                             <span className="mt-1 flex flex-wrap gap-1">
-                                                <Badge className={c.status === 'published' ? 'bg-emerald-700' : 'bg-slate-600'}>{c.status}</Badge>
+                                                {/* The status opens the course too, so a draft can be continued from here (test observation). */}
+                                                <Link
+                                                    href={`/admin/academy/${c.id}`}
+                                                    title={c.status === 'draft' ? 'Continue editing this draft' : 'Open course'}
+                                                >
+                                                    <Badge className={c.status === 'published' ? 'bg-emerald-700' : 'bg-slate-600'}>
+                                                        {c.status === 'draft' ? 'draft · continue editing' : c.status}
+                                                    </Badge>
+                                                </Link>
                                                 {c.required && <Badge variant="outline">required for websites</Badge>}
                                                 {!c.spanish && <Badge variant="outline">no Spanish yet</Badge>}
                                                 {c.flags > 0 && (
@@ -119,17 +128,28 @@ export default function AdminAcademy({ courses, members, paths, settings }: Prop
                                 }}
                             >
                                 <Input
-                                    aria-label="Title (English)"
-                                    placeholder="Title (English)"
+                                    aria-label="Title"
+                                    placeholder="Title"
                                     value={form.data.title.en}
                                     onChange={(e) => form.setData('title', { ...form.data.title, en: e.target.value })}
                                 />
-                                <Input
-                                    aria-label="Title (Spanish)"
-                                    placeholder="Título (español, optional)"
-                                    value={form.data.title.es}
-                                    onChange={(e) => form.setData('title', { ...form.data.title, es: e.target.value })}
-                                />
+                                {/* Spanish is optional: hidden until asked for (test observation). Members using Español see it. */}
+                                {showSpanish ? (
+                                    <Input
+                                        aria-label="Spanish title (optional)"
+                                        placeholder="Título en español (optional)"
+                                        value={form.data.title.es}
+                                        onChange={(e) => form.setData('title', { ...form.data.title, es: e.target.value })}
+                                    />
+                                ) : (
+                                    <button
+                                        type="button"
+                                        className="text-muted-foreground w-fit text-xs underline underline-offset-4"
+                                        onClick={() => setShowSpanish(true)}
+                                    >
+                                        + Add a Spanish title (optional, for members who use Español)
+                                    </button>
+                                )}
                                 <select
                                     aria-label="Path"
                                     className="rounded-md border px-3 py-2 text-sm"

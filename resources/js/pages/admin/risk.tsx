@@ -38,7 +38,7 @@ interface Settings {
 
 interface Props {
     status: string;
-    counts: { open: number; held: number; heldMembers: number; confirmed: number };
+    counts: { open: number; held: number; heldMembers: number; confirmed: number; cleared: number; all: number };
     cases: Paginated<RiskRow>;
     rules: Record<string, string>;
     settings: Settings;
@@ -132,8 +132,9 @@ export default function Risk({ status, counts, cases, rules, settings, lastScan 
                                 variant={status === s ? 'default' : 'outline'}
                                 aria-pressed={status === s}
                                 onClick={() => router.get('/admin/risk', { status: s })}
+                                className="capitalize"
                             >
-                                {s}
+                                {s} ({counts[s as 'open' | 'held' | 'confirmed' | 'cleared' | 'all']})
                             </Button>
                         ))}
                     </CardHeader>

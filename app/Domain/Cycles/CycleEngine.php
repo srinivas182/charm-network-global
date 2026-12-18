@@ -81,6 +81,7 @@ final class CycleEngine
                 }
 
                 $this->alignAutoship($member, $cycle);
+                $this->attachWaitingClothing($member, $cycle);
 
                 return $cycle;
             }
@@ -93,6 +94,27 @@ final class CycleEngine
 
             return $cycle;
         });
+    }
+
+    /**
+     * Own clothing orders that arrived before the member had a cycle (bought on Shopify, then joined or
+     * paid for the Books in the same days) belong to the new cycle when their date falls in it. Before,
+     * they showed in Member 360 but not on the member's Shop clothing page or rank (test observation).
+     */
+    private function attachWaitingClothing(Member $member, MemberCycle $cycle): void
+    {
+        $attached = ShopifyOrder::query()
+            ->where('buyer_member_id', $member->id)
+            ->whereNull('cycle_id')
+            ->get()
+            ->filter(fn (ShopifyOrder $o): bool => $this->clock->local($o->ordered_at)->startOfDay()->toDateString() >= $cycle->starts_on->toDateString()
+                && $this->clock->local($o->ordered_at)->startOfDay()->toDateString() < $cycle->ends_on->toDateString())
+            ->each(fn (ShopifyOrder $o) => $o->forceFill(['cycle_id' => $cycle->id])->save())
+            ->count();
+
+        if ($attached > 0) {
+            $this->refreshClothing($cycle);
+        }
     }
 
     /** Recalculates a cycle's own clothing volume and CP rank from its Shopify orders. */

@@ -57,13 +57,14 @@ export default function AddressFields({ value, onChange, errors = {} }: Props) {
                 value={value.line2}
                 onChange={set('line2')}
             />
-            <div className="grid gap-3 sm:grid-cols-3">
-                <div className="grid gap-1.5">
+            {/* items-start + content-start: a message under one field no longer pushes the others out of line. */}
+            <div className="grid items-start gap-3 sm:grid-cols-3">
+                <div className="grid content-start gap-1.5">
                     <Label htmlFor="ship-city">{__('City')}</Label>
                     <Input id="ship-city" autoComplete="shipping address-level2" value={value.city} onChange={set('city')} />
                     <InputError message={err('city')} />
                 </div>
-                <div className="grid gap-1.5">
+                <div className="grid content-start gap-1.5">
                     <Label htmlFor="ship-region">
                         {us ? __('State') : market?.regionRequired ? __('State / province') : __('State / county (optional)')}
                     </Label>
@@ -76,7 +77,7 @@ export default function AddressFields({ value, onChange, errors = {} }: Props) {
                     />
                     <InputError message={err('region')} />
                 </div>
-                <div className="grid gap-1.5">
+                <div className="grid content-start gap-1.5">
                     <Label htmlFor="ship-postal">
                         {us ? __('ZIP code') : market && !market.postalRequired ? __('Postcode (optional)') : __('Postcode')}
                     </Label>

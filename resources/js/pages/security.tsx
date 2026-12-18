@@ -10,12 +10,13 @@ import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { formatDate, formatDateTime } from '@/types/commerce';
 import { Head, router, usePage } from '@inertiajs/react';
-import { Download, Laptop, Mail, MessageSquare, ShieldCheck } from 'lucide-react';
+import { Download, KeyRound, Laptop, Mail, MessageSquare, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 
 type Channel = 'sms_marketing' | 'email_marketing';
 
 interface Props {
+    recoveryCodes: { left: number; new: string[] | null };
     isMember: boolean;
     sessions: { id: number; device: string; ip: string | null; lastSeen: string; current: boolean }[];
     events: { id: number; what: string; device: string | null; ip: string | null; newDevice: boolean; at: string }[];
@@ -44,7 +45,18 @@ const statusTone = {
 } as const;
 
 /** D13 · Security & privacy. */
-export default function Security({ sessions, events, consents, wording, hasPhone, alerts, requests, stepUpEndpoint, isMember }: Props) {
+export default function Security({
+    sessions,
+    events,
+    consents,
+    wording,
+    hasPhone,
+    alerts,
+    requests,
+    stepUpEndpoint,
+    isMember,
+    recoveryCodes,
+}: Props) {
     const { flash, errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const others = sessions.filter((s) => !s.current).length;
 
@@ -103,6 +115,8 @@ export default function Security({ sessions, events, consents, wording, hasPhone
                             </ul>
                         </CardContent>
                     </Card>
+
+                    <RecoveryCodesCard left={recoveryCodes.left} fresh={recoveryCodes.new} />
 
                     <Card>
                         <CardHeader>
@@ -291,6 +305,71 @@ function DataCard({
                         </tbody>
                     </table>
                 )}
+            </CardContent>
+        </Card>
+    );
+}
+
+/** One-time codes for signing in when the phone is not at hand. Created here, shown once. */
+function RecoveryCodesCard({ left, fresh }: { left: number; fresh: string[] | null }) {
+    const [password, setPassword] = useState('');
+    const [error, setError] = useState<string | undefined>();
+    const [busy, setBusy] = useState(false);
+    const create = () => {
+        setBusy(true);
+        router.post(
+            '/security/recovery-codes',
+            { password },
+            {
+                preserveScroll: true,
+                onError: (e) => setError(e.password),
+                onSuccess: () => {
+                    setPassword('');
+                    setError(undefined);
+                },
+                onFinish: () => setBusy(false),
+            },
+        );
+    };
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base">
+                    <KeyRound className="size-4" /> {__('Recovery codes')}
+                </CardTitle>
+                <CardDescription>
+                    {__('Use one to sign in if you cannot get the text message. Each code works once.')}{' '}
+                    {left > 0 ? __(':count unused codes left.', { count: left }) : __('You have no recovery codes yet.')}
+                </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-3">
+                {fresh && fresh.length > 0 && (
+                    <div className="rounded-lg border border-amber-300 bg-amber-50 p-3">
+                        <p className="mb-2 text-sm font-medium text-amber-900">{__('Save these now. They are shown only once.')}</p>
+                        <ul className="grid grid-cols-2 gap-1 font-mono text-sm">
+                            {fresh.map((c) => (
+                                <li key={c}>{c}</li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
+                <div className="flex flex-wrap items-end gap-2">
+                    <label className="grid gap-1 text-sm">
+                        {__('Your password')}
+                        <input
+                            type="password"
+                            autoComplete="current-password"
+                            className="border-input bg-background h-9 rounded-md border px-3"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                        />
+                    </label>
+                    <Button type="button" variant="outline" disabled={busy || password === ''} onClick={create}>
+                        {left > 0 ? __('Replace my recovery codes') : __('Create recovery codes')}
+                    </Button>
+                </div>
+                <InputError message={error} />
             </CardContent>
         </Card>
     );

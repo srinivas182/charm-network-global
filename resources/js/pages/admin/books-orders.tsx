@@ -1,5 +1,5 @@
 import AddressFields from '@/components/cng/address-fields';
-import Pager, { type Paginated } from '@/components/cng/pager';
+import Pager, { rowNumber, type Paginated } from '@/components/cng/pager';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -10,7 +10,7 @@ import AppLayout from '@/layouts/app-layout';
 import { formatCents } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
-import { type Address, emptyAddress, formatDateTime } from '@/types/commerce';
+import { emptyAddress, formatDateTime, type Address } from '@/types/commerce';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { BookOpen, Check, FileUp, Search } from 'lucide-react';
 import { Fragment, useState } from 'react';
@@ -129,9 +129,11 @@ export default function BooksOrders({ orders, filter, search, stats, product, ca
                         </form>
                     </CardHeader>
                     <CardContent className="overflow-x-auto">
-                        <table className="w-full min-w-[860px] text-sm">
-                            <thead className="text-muted-foreground text-left text-xs uppercase">
+                        {/* Spaced columns, one line per value, numbered rows (test observations). */}
+                        <table className="w-full min-w-[1120px] text-sm [&_td]:pr-4 [&_td]:align-middle [&_th]:pr-4">
+                            <thead className="text-muted-foreground border-b text-left text-xs uppercase">
                                 <tr>
+                                    <th className="w-10 py-2 font-semibold">#</th>
                                     <th className="py-2 font-semibold">Order</th>
                                     <th className="py-2 font-semibold">Date</th>
                                     <th className="py-2 font-semibold">Member</th>
@@ -140,22 +142,23 @@ export default function BooksOrders({ orders, filter, search, stats, product, ca
                                     <th className="py-2 pl-4 font-semibold">Payment</th>
                                     <th className="py-2 font-semibold">Tax</th>
                                     <th className="py-2 font-semibold">Printing</th>
-                                    <th className="py-2" />
+                                    <th className="py-2 text-right font-semibold">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {orders.data.length === 0 && (
                                     <tr>
-                                        <td colSpan={9} className="text-muted-foreground py-6 text-center">
+                                        <td colSpan={10} className="text-muted-foreground py-6 text-center">
                                             No orders match.
                                         </td>
                                     </tr>
                                 )}
-                                {orders.data.map((o) => (
+                                {orders.data.map((o, i) => (
                                     <Fragment key={o.id}>
-                                        <tr className="border-t align-top">
-                                            <td className="py-2 font-mono text-xs">{o.reference}</td>
-                                            <td className="py-2">{formatDateTime(o.createdAt)}</td>
+                                        <tr className="border-t">
+                                            <td className="text-muted-foreground py-2 tabular-nums">{rowNumber(orders, i)}</td>
+                                            <td className="py-2 font-mono text-xs whitespace-nowrap">{o.reference}</td>
+                                            <td className="py-2 whitespace-nowrap">{formatDateTime(o.createdAt)}</td>
                                             <td className="py-2">
                                                 {o.member ? (
                                                     <Link href={`/admin/members?q=${o.member.id}`} className="underline">
@@ -165,12 +168,14 @@ export default function BooksOrders({ orders, filter, search, stats, product, ca
                                                     '—'
                                                 )}
                                             </td>
-                                            <td className="py-2">{sourceLabel[o.source]}</td>
+                                            <td className="py-2 whitespace-nowrap">{sourceLabel[o.source]}</td>
                                             <td className="py-2 text-right tabular-nums">{formatCents(o.totalCents)}</td>
-                                            <td className={cn('py-2 pl-4', o.status === 'failed' && 'text-red-700')}>
+                                            <td className={cn('py-2 pl-4 whitespace-nowrap', o.status === 'failed' && 'text-red-700')}>
                                                 {ORDER_STATUS[o.status] ?? o.status}
                                             </td>
-                                            <td className={cn('py-2 capitalize', o.taxStatus === 'failed' && 'text-red-700')}>{o.taxStatus}</td>
+                                            <td className={cn('py-2 whitespace-nowrap capitalize', o.taxStatus === 'failed' && 'text-red-700')}>
+                                                {o.taxStatus}
+                                            </td>
                                             <td className={cn('py-2', printTone[o.print?.status ?? ''])}>
                                                 {o.print ? o.print.status.replace('_', ' ') : '—'}
                                                 {o.print?.tracking && (
@@ -209,7 +214,7 @@ export default function BooksOrders({ orders, filter, search, stats, product, ca
                                         </tr>
                                         {fixing === o.id && (
                                             <tr>
-                                                <td colSpan={9} className="pb-4">
+                                                <td colSpan={10} className="pb-4">
                                                     <FixAddress order={o} onDone={() => setFixing(null)} />
                                                 </td>
                                             </tr>

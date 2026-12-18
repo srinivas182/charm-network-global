@@ -12,6 +12,10 @@ final class PhoneNumber
 {
     public static function normalise(string $input): ?string
     {
+        // Only digits and the usual separators; letters or other symbols are a typo, not a number (test observation).
+        if (mb_strlen($input) > 25 || preg_match('/^\s*\+?[\d\s().\-]+$/', $input) !== 1) {
+            return null;
+        }
         $hasPlus = str_starts_with(trim($input), '+');
         $digits = preg_replace('/\D+/', '', $input) ?? '';
 

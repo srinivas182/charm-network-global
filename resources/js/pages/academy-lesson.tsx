@@ -104,7 +104,19 @@ export default function AcademyLesson({ course, lesson, previous, next, passMark
                 )}
                 {lesson.body && <LessonBody text={lesson.body} />}
 
-                {lesson.quiz.length > 0 ? (
+                {lesson.quiz.length > 0 && lesson.done ? (
+                    <Card>
+                        <CardContent className="flex items-center gap-3 pt-6 text-sm">
+                            <CheckCircle2 className="size-5 shrink-0 text-emerald-600" />
+                            <span>
+                                {lesson.score === null
+                                    ? __('You passed this lesson.')
+                                    : __('You passed this lesson with :score%.', { score: lesson.score })}{' '}
+                                {__('Your result counts towards the certificate, so the quiz is closed. You can still read the lesson.')}
+                            </span>
+                        </CardContent>
+                    </Card>
+                ) : lesson.quiz.length > 0 ? (
                     <Card id="lesson-quiz" className="scroll-mt-20">
                         <CardHeader>
                             <CardTitle className="text-base">{__('Check what you learned')}</CardTitle>

@@ -1,4 +1,4 @@
-import Pager, { type Paginated } from '@/components/cng/pager';
+import Pager, { rowNumber, type Paginated } from '@/components/cng/pager';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { formatDateTime } from '@/types/commerce';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Search } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { useState } from 'react';
 
 interface OrderRow {
@@ -128,12 +128,25 @@ export default function ShopifyOrders({ orders, filter, search, connected, stats
                             <Button type="submit" variant="outline">
                                 <Search className="size-4" />
                             </Button>
+                            {(q !== '' || filter !== 'all') && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => {
+                                        setQ('');
+                                        router.get('/admin/shopify-orders');
+                                    }}
+                                >
+                                    <X className="size-4" /> Clear
+                                </Button>
+                            )}
                         </form>
                     </CardHeader>
                     <CardContent className="overflow-x-auto">
                         <table className="w-full min-w-[1040px] text-sm [&_td]:pr-4 [&_th]:pr-4">
                             <thead className="text-muted-foreground text-left text-xs uppercase">
                                 <tr>
+                                    <th className="w-10 py-2 font-semibold">#</th>
                                     <th className="py-2 font-semibold">Order</th>
                                     <th className="py-2 font-semibold">Date</th>
                                     <th className="py-2 font-semibold">Buyer</th>
@@ -141,19 +154,20 @@ export default function ShopifyOrders({ orders, filter, search, connected, stats
                                     <th className="py-2 font-semibold">How</th>
                                     <th className="py-2 text-right font-semibold">Clothing volume</th>
                                     <th className="py-2 pl-4 font-semibold">Buyer rank</th>
-                                    <th className="py-2" />
+                                    <th className="py-2 text-right font-semibold">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {orders.data.length === 0 && (
                                     <tr>
-                                        <td colSpan={8} className="text-muted-foreground py-6 text-center">
+                                        <td colSpan={9} className="text-muted-foreground py-6 text-center">
                                             No orders yet.
                                         </td>
                                     </tr>
                                 )}
-                                {orders.data.map((o) => (
+                                {orders.data.map((o, i) => (
                                     <tr key={o.id} className="border-t align-top">
+                                        <td className="text-muted-foreground py-2 tabular-nums">{rowNumber(orders, i)}</td>
                                         <td className="py-2 font-medium whitespace-nowrap">{o.name}</td>
                                         <td className="py-2 whitespace-nowrap">{formatDateTime(o.orderedAt)}</td>
                                         <td className="py-2">
