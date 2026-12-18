@@ -88,7 +88,7 @@ final class ZendeskClient implements ConnectionTester
         try {
             $response = $this->clientFor($config, fresh: true)->get('/users/me.json');
         } catch (ConnectionException) {
-            return TestResult::failed('Could not reach '.$config->get('subdomain').'.zendesk.com. Check the subdomain.');
+            return TestResult::failed('Could not reach '.self::subdomain($config).'.zendesk.com. Check the subdomain.');
         } catch (RuntimeException $e) {
             return TestResult::failed($e->getMessage());
         }
@@ -100,7 +100,7 @@ final class ZendeskClient implements ConnectionTester
         $role = (string) $response->json('user.role');
 
         return in_array($role, ['admin', 'agent'], true)
-            ? TestResult::ok('Connected to '.$config->get('subdomain').'.zendesk.com as '.$response->json('user.name')." ({$role}).")
+            ? TestResult::ok('Connected to '.self::subdomain($config).'.zendesk.com as '.$response->json('user.name')." ({$role}).")
             : TestResult::failed('The OAuth client was created by an end user. Create it while signed in as a Zendesk admin.');
     }
 
@@ -144,7 +144,9 @@ final class ZendeskClient implements ConnectionTester
         $token = (string) $response->json('access_token', '');
         if (! $response->successful() || $token === '') {
             $why = (string) ($response->json('error_description') ?? $response->json('error') ?? ('HTTP '.$response->status()));
-            throw new RuntimeException('Zendesk refused the OAuth sign-in ('.$why.'). Check the client ID and secret.');
+            throw new RuntimeException($response->status() === 404
+                ? 'No Zendesk account answered at '.$sub.'.zendesk.com (HTTP 404). Check the subdomain: for charmnetwork.zendesk.com enter charmnetwork.'
+                : 'Zendesk refused the OAuth sign-in ('.$why.'). Check the client ID and secret, and that the client kind is Confidential.');
         }
         $ttl = max(60, (int) $response->json('expires_in', 1800) - 120);
         Cache::put($key, $token, $ttl);
@@ -152,8 +154,17 @@ final class ZendeskClient implements ConnectionTester
         return $token;
     }
 
-    private static function subdomain(IntegrationConfig $config): string
+    /**
+     * "charmnetwork", "charmnetwork.zendesk.com" or "https://charmnetwork.zendesk.com/" all mean the same
+     * account (test observation: the full address was entered and the dots were stripped, giving HTTP 404).
+     */
+    public static function subdomain(IntegrationConfig $config): string
     {
-        return preg_replace('/[^a-z0-9-]/', '', strtolower($config->get('subdomain'))) ?? '';
+        $value = strtolower(trim($config->get('subdomain')));
+        $value = (string) preg_replace('#^https?://#', '', $value);
+        $value = explode('/', $value)[0];
+        $value = (string) preg_replace('/\.zendesk\.com$/', '', $value);
+
+        return preg_replace('/[^a-z0-9-]/', '', $value) ?? '';
     }
 }

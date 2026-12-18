@@ -14,6 +14,7 @@ use App\Support\Audit\AuditLogger;
 use App\Support\Money\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
 
 /**
@@ -225,6 +226,11 @@ final class Member360
 
     private static function maskEmail(string $email): string
     {
+        // Staff who may edit contact details see the full address, as on A2 (test observation).
+        if (Gate::allows('members.edit_contact')) {
+            return $email;
+        }
+
         [$local, $domain] = array_pad(explode('@', $email, 2), 2, '');
 
         return mb_substr($local, 0, 1).'•••@'.$domain;

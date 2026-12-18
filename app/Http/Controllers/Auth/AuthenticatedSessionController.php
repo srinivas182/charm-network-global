@@ -39,6 +39,6 @@ class AuthenticatedSessionController extends Controller
         // The next sign-in on this browser starts on the home page, not the page open at sign-out.
         Cookie::queue(Cookie::make(SignInFlow::SIGNED_OUT_COOKIE, '1', 60 * 24, httpOnly: true, sameSite: 'lax'));
 
-        return redirect('/');
+        return redirect()->route('login');
     }
 }

@@ -17,7 +17,11 @@ interface Row {
     firstTime: boolean;
     submittedAt: string | null;
     publishedAt: string | null;
+    reviewedAt: string | null;
+    savedAt: string | null;
+    reviewNote: string | null;
     link: string;
+    live: boolean;
 }
 
 const LABELS: Record<string, string> = {
@@ -28,6 +32,16 @@ const LABELS: Record<string, string> = {
     draft: 'Draft',
     all: 'All',
 };
+
+/** The date that matters for each state, with what happened then. */
+function when(s: Row): string {
+    if (s.status === 'in_review' && s.submittedAt) return `Sent ${formatDateTime(s.submittedAt)}`;
+    if (s.status === 'published' && s.publishedAt) return `Live since ${formatDateTime(s.publishedAt)}`;
+    if (s.status === 'changes_requested' && s.reviewedAt) return `Changes asked ${formatDateTime(s.reviewedAt)}`;
+    if (s.status === 'unpublished' && s.reviewedAt) return `Offline since ${formatDateTime(s.reviewedAt)}`;
+    if (s.savedAt) return `Draft saved ${formatDateTime(s.savedAt)}`;
+    return '—';
+}
 
 /** A19 · Member websites. */
 export default function Sites({ status, counts, sites }: { status: string; counts: Record<string, number>; sites: Paginated<Row> }) {
@@ -64,7 +78,7 @@ export default function Sites({ status, counts, sites }: { status: string; count
                                 aria-pressed={status === s}
                                 onClick={() => router.get('/admin/sites', { status: s })}
                             >
-                                {LABELS[s]} {s !== 'all' && `(${counts[s] ?? 0})`}
+                                {LABELS[s]} ({counts[s] ?? 0})
                             </Button>
                         ))}
                     </CardHeader>
@@ -78,21 +92,24 @@ export default function Sites({ status, counts, sites }: { status: string; count
                                         <tr>
                                             <th className="px-4 py-2 font-medium">Member</th>
                                             <th className="px-4 py-2 font-medium">Why it needs a look</th>
-                                            <th className="px-4 py-2 font-medium">Sent</th>
+                                            <th className="px-4 py-2 font-medium">When</th>
                                             <th className="px-4 py-2 font-medium">Website</th>
-                                            <th className="px-4 py-2 font-medium" />
+                                            <th className="px-4 py-2 text-right font-medium">Action</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         {sites.data.map((s) => (
                                             <tr key={s.id} className="border-b last:border-0">
                                                 <td className="px-4 py-3">
-                                                    <Link href={`/admin/sites/${s.id}`} className="font-medium underline-offset-4 hover:underline">
+                                                    <Link
+                                                        href={`/admin/sites/${s.id}?from=${status}`}
+                                                        className="font-medium underline-offset-4 hover:underline"
+                                                    >
                                                         {s.name} #{s.memberId}
                                                     </Link>{' '}
                                                     <Badge variant="outline">{LABELS[s.status] ?? s.status}</Badge>
                                                 </td>
-                                                <td className="px-4 py-3">
+                                                <td className="max-w-xs px-4 py-3">
                                                     {s.firstTime && <span className="mr-2">First website</span>}
                                                     {s.flags > 0 && (
                                                         <span className="inline-flex items-center gap-1 text-amber-800">
@@ -100,14 +117,12 @@ export default function Sites({ status, counts, sites }: { status: string; count
                                                             {s.flags > 1 ? 's' : ''}
                                                         </span>
                                                     )}
+                                                    {/* What was asked for, without opening the site (test observation). */}
+                                                    {(s.status === 'changes_requested' || s.status === 'unpublished') && s.reviewNote && (
+                                                        <span className="text-muted-foreground mt-1 block text-xs">Note sent: “{s.reviewNote}”</span>
+                                                    )}
                                                 </td>
-                                                <td className="px-4 py-3">
-                                                    {s.submittedAt
-                                                        ? formatDateTime(s.submittedAt)
-                                                        : s.publishedAt
-                                                          ? `Live since ${formatDateTime(s.publishedAt)}`
-                                                          : '—'}
-                                                </td>
+                                                <td className="px-4 py-3 whitespace-nowrap">{when(s)}</td>
                                                 <td className="px-4 py-3">
                                                     <a
                                                         href={s.link}
@@ -115,12 +130,14 @@ export default function Sites({ status, counts, sites }: { status: string; count
                                                         rel="noreferrer"
                                                         className="inline-flex items-center gap-1 underline underline-offset-4"
                                                     >
-                                                        Open <ExternalLink className="size-3.5" aria-hidden />
+                                                        {s.live ? 'Open' : 'Preview'} <ExternalLink className="size-3.5" aria-hidden />
                                                     </a>
                                                 </td>
                                                 <td className="px-4 py-3 text-right">
                                                     <Button asChild size="sm" variant={s.status === 'in_review' ? 'default' : 'outline'}>
-                                                        <Link href={`/admin/sites/${s.id}`}>{s.status === 'in_review' ? 'Review' : 'View'}</Link>
+                                                        <Link href={`/admin/sites/${s.id}?from=${status}`}>
+                                                            {s.status === 'in_review' ? 'Review' : s.live ? 'View or take offline' : 'View'}
+                                                        </Link>
                                                     </Button>
                                                 </td>
                                             </tr>

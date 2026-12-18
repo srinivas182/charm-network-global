@@ -10,6 +10,9 @@ export function useQuote(url: string, address: Address) {
     const [quote, setQuote] = useState<Quote | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | undefined>();
+    // Field problems from the price check, keyed like the form ("ship_to.region"), so each message sits under
+    // its own field (test observation: a State message showed under ZIP code).
+    const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
     useEffect(() => {
         if (!complete(address)) {
@@ -26,15 +29,25 @@ export function useQuote(url: string, address: Address) {
                 if (!cancelled) {
                     setQuote(r.quote);
                     setError(undefined);
+                    setFieldErrors({});
                 }
             } catch (e) {
                 if (!cancelled) {
                     setQuote(null);
+                    const fields: Record<string, string> = {};
+                    if (e instanceof HttpError) {
+                        for (const [key, messages] of Object.entries(e.errors)) {
+                            if (key.startsWith('ship_to.') && messages[0]) fields[key] = messages[0];
+                        }
+                    }
+                    setFieldErrors(fields);
+                    // Anything not about one field (e.g. checkout not available yet) is shown as it is.
                     setError(
-                        firstError(e, 'ship_to.postal_code') ??
-                            // Any other address problem (e.g. the country is not open) is shown as it is.
-                            (e instanceof HttpError ? Object.values(e.errors)[0]?.[0] : undefined) ??
-                            'We could not work out the total for this address.',
+                        Object.keys(fields).length > 0
+                            ? undefined
+                            : (firstError(e, 'ship_to.postal_code') ??
+                                  (e instanceof HttpError ? Object.values(e.errors)[0]?.[0] : undefined) ??
+                                  'We could not work out the total for this address.'),
                     );
                 }
             } finally {
@@ -50,5 +63,5 @@ export function useQuote(url: string, address: Address) {
         };
     }, [url, address]);
 
-    return { quote, loading, error };
+    return { quote, loading, error, fieldErrors };
 }

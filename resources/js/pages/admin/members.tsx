@@ -26,10 +26,11 @@ interface Props {
     statuses: MemberStatus[];
     members: { items: Row[]; page: number; lastPage: number; total: number };
     selected: Detail | null;
+    otherAccount?: string | null;
 }
 
 /** A2 · Members — find anyone fast; masked contact details by default. */
-export default function Members({ filters, statuses, members, selected }: Props) {
+export default function Members({ filters, statuses, members, selected, otherAccount }: Props) {
     const [q, setQ] = useState(filters.q);
     // Search as you type (after a short pause), not only on Enter.
     useEffect(() => {
@@ -105,7 +106,7 @@ export default function Members({ filters, statuses, members, selected }: Props)
                 <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
                     <Card>
                         <CardContent className="overflow-x-auto pt-6">
-                            <table className="w-full min-w-[640px] text-sm">
+                            <table className="w-full min-w-[760px] text-sm [&_td]:pr-4 [&_th]:pr-4">
                                 <thead>
                                     <tr className="text-muted-foreground border-b text-left">
                                         <th className="py-2 font-medium">ID</th>
@@ -130,16 +131,21 @@ export default function Members({ filters, statuses, members, selected }: Props)
                                                 </button>
                                                 {m.username && <span className="text-muted-foreground block text-xs">/{m.username}</span>}
                                             </td>
-                                            <td className="text-muted-foreground py-2.5">{m.email}</td>
+                                            <td className="text-muted-foreground max-w-64 truncate py-2.5" title={m.email}>
+                                                {m.email}
+                                            </td>
                                             <td className="py-2.5 tabular-nums">{m.sponsorId ?? 'Root'}</td>
                                             <td className="py-2.5">
                                                 <StatusBadge status={m.status} />
                                             </td>
-                                            <td className="py-2.5">{m.joinedAt}</td>
+                                            <td className="py-2.5 whitespace-nowrap">{m.joinedAt}</td>
                                         </tr>
                                     ))}
                                 </tbody>
                             </table>
+                            {otherAccount && (
+                                <p className="mt-3 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{otherAccount}</p>
+                            )}
                             {members.lastPage > 1 && (
                                 <div className="mt-4 flex items-center justify-between text-sm">
                                     <Button
@@ -167,9 +173,9 @@ export default function Members({ filters, statuses, members, selected }: Props)
                     </Card>
 
                     {selected && (
-                        <Card className="h-fit">
+                        <Card className="h-fit min-w-0">
                             <CardHeader className="flex-row items-start justify-between gap-2">
-                                <div>
+                                <div className="min-w-0">
                                     <CardTitle className="text-base">
                                         {selected.name} · ID {selected.id}
                                     </CardTitle>
@@ -200,12 +206,13 @@ export default function Members({ filters, statuses, members, selected }: Props)
                                         ['Last sign-in', selected.lastLoginAt ? new Date(selected.lastLoginAt).toLocaleString() : 'Never'],
                                     ].map(([k, v]) => (
                                         <div key={k} className="flex justify-between gap-4 py-2">
-                                            <dt className="text-muted-foreground">{k}</dt>
-                                            <dd className="text-right font-medium">{v}</dd>
+                                            <dt className="text-muted-foreground shrink-0">{k}</dt>
+                                            {/* Long emails wrap inside the card instead of running out of it (test observation). */}
+                                            <dd className="min-w-0 text-right font-medium break-all">{v}</dd>
                                         </div>
                                     ))}
                                 </dl>
-                                <div className="grid grid-cols-5 gap-2 text-center">
+                                <div className="grid grid-cols-5 gap-1.5 text-center sm:gap-2">
                                     {[1, 2, 3, 4, 5].map((l) => (
                                         <div key={l} className="bg-muted rounded-md p-2">
                                             <div className="text-muted-foreground text-[11px]">L{l}</div>

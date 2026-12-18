@@ -94,8 +94,10 @@ final class GenealogyController
             throw ValidationException::withMessages(['new_sponsor_id' => $e->getMessage()]);
         }
 
-        return redirect()->route('admin.genealogy', ['member' => $member->id])
-            ->with('status', "Member {$member->id} and their team now sit under {$sponsor->id}.");
+        // Show the new sponsor's tree, where the moved member now appears (test observation: it opened the
+        // moved member's own tree, so the move did not look applied).
+        return redirect()->route('admin.genealogy', ['member' => $sponsor->id])
+            ->with('status', "Moved: member {$member->id} and their team now sit under {$sponsor->id}.");
     }
 
     /** @return array{0: Member, 1: Member} */

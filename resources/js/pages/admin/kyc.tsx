@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { formatDateTime } from '@/types/commerce';
 import { Head, router, usePage } from '@inertiajs/react';
-import { Check, Eye, X } from 'lucide-react';
+import { Check, Eye, Undo2, X } from 'lucide-react';
 import { useState } from 'react';
 
 interface Props {
@@ -140,36 +140,7 @@ export default function Kyc({ taxForms, kyc, retail, attestedThisMonth, activeMe
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
-                        {retail.length === 0 ? (
-                            <p className="text-muted-foreground text-sm">No purchases or retail sales this month yet.</p>
-                        ) : (
-                            <table className="w-full text-sm">
-                                <thead className="text-muted-foreground text-left text-xs">
-                                    <tr>
-                                        <th className="py-1">Member</th>
-                                        <th className="text-right">Retail</th>
-                                        <th className="text-right">Own purchases</th>
-                                        <th className="text-right">Retail share</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {retail.map((r) => (
-                                        <tr key={r.memberId} className="border-t">
-                                            <td className="py-1.5">
-                                                {r.name} <span className="text-muted-foreground">#{r.memberId}</span>
-                                            </td>
-                                            <td className="text-right">{formatCents(r.retailCents)}</td>
-                                            <td className="text-right">{formatCents(r.personalCents)}</td>
-                                            <td
-                                                className={cn('text-right font-medium', r.percent < r.target ? 'text-amber-700' : 'text-emerald-700')}
-                                            >
-                                                {r.percent}%
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        )}
+                        <RetailTable rows={retail} />
                     </CardContent>
                 </Card>
             </div>
@@ -201,8 +172,82 @@ function ReviewButtons({ url }: { url: string }) {
                 disabled={rejecting && note.trim().length < 5}
                 onClick={() => (rejecting ? router.post(url, { approve: false, note }, { preserveScroll: true }) : setRejecting(true))}
             >
-                <X className="size-4" /> {rejecting ? 'Send back' : 'Reject…'}
+                {rejecting ? <Undo2 className="size-4" /> : <X className="size-4" />} {rejecting ? 'Send back to member' : 'Reject…'}
             </Button>
+        </div>
+    );
+}
+
+/** Retail share with search, numbered rows and pages of 20 (test observation: 39 rows in one long list). */
+function RetailTable({ rows }: { rows: Props['retail'] }) {
+    const [q, setQ] = useState('');
+    const [page, setPage] = useState(1);
+    const size = 20;
+    const found = rows.filter((r) => q === '' || `${r.name} ${r.memberId}`.toLowerCase().includes(q.toLowerCase()));
+    const pages = Math.max(1, Math.ceil(found.length / size));
+    const current = Math.min(page, pages);
+    const shown = found.slice((current - 1) * size, current * size);
+
+    if (rows.length === 0) return <p className="text-muted-foreground text-sm">No purchases or retail sales this month yet.</p>;
+
+    return (
+        <div className="grid gap-3">
+            <div className="flex max-w-md gap-2">
+                <Input
+                    placeholder="Search name or member ID"
+                    value={q}
+                    onChange={(e) => {
+                        setQ(e.target.value);
+                        setPage(1);
+                    }}
+                />
+                {q !== '' && (
+                    <Button type="button" variant="outline" onClick={() => setQ('')}>
+                        <X className="size-4" /> Clear
+                    </Button>
+                )}
+            </div>
+            <table className="w-full text-sm">
+                <thead className="text-muted-foreground text-left text-xs">
+                    <tr>
+                        <th className="w-10 py-1">#</th>
+                        <th className="py-1">Member</th>
+                        <th className="text-right">Retail</th>
+                        <th className="text-right">Own purchases</th>
+                        <th className="text-right">Retail share</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {shown.map((r, i) => (
+                        <tr key={r.memberId} className="border-t">
+                            <td className="text-muted-foreground py-1.5 tabular-nums">{(current - 1) * size + i + 1}</td>
+                            <td className="py-1.5">
+                                {r.name} <span className="text-muted-foreground">#{r.memberId}</span>
+                            </td>
+                            <td className="text-right">{formatCents(r.retailCents)}</td>
+                            <td className="text-right">{formatCents(r.personalCents)}</td>
+                            <td className={cn('text-right font-medium', r.percent < r.target ? 'text-amber-700' : 'text-emerald-700')}>
+                                {r.percent}%
+                            </td>
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+            <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 text-sm">
+                <span>
+                    Showing {found.length === 0 ? 0 : (current - 1) * size + 1}–{(current - 1) * size + shown.length} of {found.length}
+                </span>
+                {pages > 1 && (
+                    <span className="flex gap-2">
+                        <Button size="sm" variant="outline" disabled={current === 1} onClick={() => setPage(current - 1)}>
+                            Previous
+                        </Button>
+                        <Button size="sm" variant="outline" disabled={current === pages} onClick={() => setPage(current + 1)}>
+                            Next
+                        </Button>
+                    </span>
+                )}
+            </div>
         </div>
     );
 }

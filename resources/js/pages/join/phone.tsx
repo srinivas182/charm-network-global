@@ -57,6 +57,7 @@ export default function JoinPhone({ sponsor, codeSentTo, devCode }: Props) {
                         inputMode="tel"
                         autoComplete="tel"
                         placeholder="+1 555 123 4567"
+                        maxLength={20}
                         value={phoneForm.data.phone}
                         onChange={(e) => phoneForm.setData('phone', e.target.value)}
                         className="h-11"

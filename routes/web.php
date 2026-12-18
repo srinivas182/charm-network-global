@@ -135,6 +135,7 @@ Route::post('locale', LocaleController::class)->middleware('throttle:20,1')->nam
 Route::middleware('auth')->prefix('security')->name('security')->group(function () {
     Route::get('/', [SecurityController::class, 'show']);
     Route::post('sessions', [SecurityController::class, 'endSessions'])->name('.sessions');
+    Route::post('recovery-codes', [SecurityController::class, 'recoveryCodes'])->middleware('throttle:5,1')->name('.recovery-codes');
     Route::post('consent', [SecurityController::class, 'consent'])->middleware('throttle:20,1')->name('.consent');
     Route::post('privacy', [SecurityController::class, 'privacy'])->middleware('throttle:10,1')->name('.privacy');
     Route::get('privacy/{privacyRequest}/download', [SecurityController::class, 'download'])->middleware('throttle:10,1')->name('.download');
@@ -197,6 +198,7 @@ Route::middleware(['auth', 'member'])->group(function () {
         Route::post('photo', [WebsiteController::class, 'photo'])->middleware('throttle:10,1')->name('.photo');
         Route::delete('photo', [WebsiteController::class, 'removePhoto'])->name('.photo.remove');
         Route::post('publish', [WebsiteController::class, 'publish'])->middleware('throttle:10,1')->name('.publish');
+        Route::post('offline', [WebsiteController::class, 'offline'])->middleware('throttle:10,1')->name('.offline');
         Route::put('questions/{lead}', [WebsiteController::class, 'question'])->whereNumber('lead')->name('.question');
     });
     Route::get('notifications', [AlertsController::class, 'index'])->name('member.notifications');
@@ -400,6 +402,7 @@ Route::middleware(['auth', 'can:access-admin', 'admin.idle'])->prefix('admin')->
     Route::middleware('can:sites.review')->prefix('sites')->name('sites')->group(function () {
         Route::get('/', [SiteReviewController::class, 'index']);
         Route::get('{site}', [SiteReviewController::class, 'show'])->name('.show');
+        Route::get('{site}/preview', [SiteReviewController::class, 'preview'])->whereNumber('site')->name('.preview');
         Route::post('{site}/decide', [SiteReviewController::class, 'decide'])->middleware('throttle:30,1')->name('.decide');
     });
 

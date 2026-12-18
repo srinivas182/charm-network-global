@@ -68,6 +68,9 @@ export default function WebsitePageEditor({ page, blockTypes, media, claims, pre
     }, [page.updated]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const dirty = JSON.stringify([content, slug, nav, navOrder]) !== baseline.current;
+    // Nothing saved yet, or unsaved changes: the saved draft would be empty or out of date (test observation).
+    const savedEmpty = Object.values(page.draft as Record<string, PageVersion | undefined>).every((v) => !v || v.blocks.length === 0);
+    const previewOff = savedEmpty || dirty;
 
     useEffect(() => {
         const warn = (e: BeforeUnloadEvent) => {
@@ -156,14 +159,23 @@ export default function WebsitePageEditor({ page, blockTypes, media, claims, pre
                         <Badge className="bg-red-100 text-red-900 hover:bg-red-100">Counsel review needed</Badge>
                     )}
                     <div className="ml-auto flex flex-wrap items-center gap-2">
-                        <a
-                            href={route('admin.website.page.preview', page.id)}
-                            target="_blank"
-                            rel="noopener"
-                            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm"
-                        >
-                            <Eye className="size-4" /> Preview saved draft
-                        </a>
+                        {previewOff ? (
+                            <span
+                                className="text-muted-foreground/60 inline-flex cursor-not-allowed items-center gap-1 text-sm"
+                                title={savedEmpty ? 'Add a block and save the draft first' : 'Save the draft to preview your latest changes'}
+                            >
+                                <Eye className="size-4" /> Preview saved draft
+                            </span>
+                        ) : (
+                            <a
+                                href={route('admin.website.page.preview', page.id)}
+                                target="_blank"
+                                rel="noopener"
+                                className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm"
+                            >
+                                <Eye className="size-4" /> Preview saved draft
+                            </a>
+                        )}
                         {page.published && (
                             <a
                                 href={page.url}

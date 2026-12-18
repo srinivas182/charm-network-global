@@ -130,7 +130,20 @@ function TaxFormCard({ current, name }: { current: Props['taxForm']; name: strin
                         {formatDateTime(current.signedAt)}
                     </Current>
                 )}
-                {!open ? (
+                {/* Waiting for review: nothing to send (test observation). Approved: only if details changed (the IRS asks for a new form then). */}
+                {!open && current?.status === 'submitted' ? (
+                    <p className="text-muted-foreground text-sm">
+                        {__('Your form is waiting for review. You can send a new one only if it is rejected.')}
+                    </p>
+                ) : !open && current?.status === 'approved' ? (
+                    <button
+                        type="button"
+                        className="text-muted-foreground justify-self-start text-sm underline underline-offset-4"
+                        onClick={() => setOpen(true)}
+                    >
+                        {__('My details changed: send an updated form')}
+                    </button>
+                ) : !open ? (
                     <Button variant="outline" className="justify-self-start" onClick={() => setOpen(true)}>
                         {__('Submit a new form')}
                     </Button>
@@ -308,7 +321,13 @@ function KycCard({ current }: { current: Props['kyc'] }) {
                         {current.document.replace('_', ' ')} {__('· sent')} {formatDateTime(current.at)}
                     </Current>
                 )}
-                {!open ? (
+                {!open && (current?.status === 'submitted' || current?.status === 'approved') ? (
+                    <p className="text-muted-foreground text-sm">
+                        {current.status === 'approved'
+                            ? __('Your ID is approved. Nothing else is needed.')
+                            : __('Your ID is waiting for review. You can upload a new one only if it is rejected.')}
+                    </p>
+                ) : !open ? (
                     <Button variant="outline" className="justify-self-start" onClick={() => setOpen(true)}>
                         {__('Upload a new ID')}
                     </Button>

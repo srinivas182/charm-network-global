@@ -75,4 +75,13 @@ final class SiteEditor
 
         return 'published';
     }
+
+    /** The member's own choice: the link shows the company page. Approval is kept, so publishing again goes straight live. */
+    public function takeOffline(MemberSite $site): void
+    {
+        if (! $site->isLive()) {
+            return;
+        }
+        $site->forceFill(['status' => MemberSite::UNPUBLISHED, 'review_note' => __('Taken offline by the member.'), 'reviewed_at' => now()])->save();
+    }
 }

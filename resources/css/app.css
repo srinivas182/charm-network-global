@@ -541,3 +541,15 @@
 .dark .text-stone-950 {
     color: var(--color-stone-200);
 }
+
+/* More of the same safety net (round 3), inside the back office only: white panels and tinted rows with an opacity suffix. */
+.dark .cng-backoffice .bg-white {
+    background-color: var(--card);
+    color: var(--card-foreground);
+}
+.dark .cng-backoffice [class*='bg-emerald-50/'],
+.dark .cng-backoffice [class*='bg-amber-50/'],
+.dark .cng-backoffice [class*='bg-red-50/'],
+.dark .cng-backoffice [class*='bg-sky-50/'] {
+    background-color: color-mix(in oklab, var(--color-emerald-500) 10%, transparent);
+}

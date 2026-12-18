@@ -29,11 +29,16 @@ final class SiteReviewController
 
         return Inertia::render('admin/sites', [
             'status' => $status,
-            'counts' => MemberSite::query()->groupBy('status')->pluck(DB::raw('COUNT(*)'), 'status')->map(fn ($n): int => (int) $n)->all(),
+            'counts' => MemberSite::query()->groupBy('status')->pluck(DB::raw('COUNT(*)'), 'status')->map(fn ($n): int => (int) $n)->all()
+                + ['all' => MemberSite::query()->count()],
             'sites' => $sites->through(fn (MemberSite $s): array => [
                 'id' => $s->id, 'memberId' => $s->member_id, 'name' => $s->member->user->name, 'status' => $s->status, 'flags' => count($s->flags ?? []),
                 'firstTime' => ! $s->approved_once, 'submittedAt' => $s->submitted_at?->toIso8601String(), 'publishedAt' => $s->published_at?->toIso8601String(),
-                'link' => url('/'.$s->member->linkSlug()),
+                'reviewedAt' => $s->reviewed_at?->toIso8601String(), 'savedAt' => $s->updated_at?->toIso8601String(), 'reviewNote' => $s->review_note,
+                // Live sites open at the member's link; any other site opens a staff-only preview of what the member
+                // made (test observation: the link showed the company page because the site is not live).
+                'link' => $s->isLive() ? url('/'.$s->member->linkSlug()) : route('admin.sites.preview', $s),
+                'live' => $s->isLive(),
             ]),
         ]);
     }
@@ -53,6 +58,15 @@ final class SiteReviewController
         ]);
     }
 
+    /** Staff-only preview of a member's website as they last saved it, live or not. */
+    public function preview(MemberSite $site, SitePresenter $presenter): Response
+    {
+        $site->load('member.user:id,name');
+        $photo = $site->draft_photo === null ? null : route('site.photo', [$site->member_id, basename($site->draft_photo)]);
+
+        return Inertia::render('member-site', $presenter->props($site->member, $site->draft, $photo, 'review'));
+    }
+
     public function decide(Request $request, MemberSite $site, SiteReviews $reviews): RedirectResponse
     {
         $data = $request->validate(['action' => ['required', Rule::in(['approve', 'changes', 'unpublish'])], 'reason' => ['required', 'string', 'min:5', 'max:500']]);
@@ -69,7 +83,9 @@ final class SiteReviewController
             throw ValidationException::withMessages(['reason' => $e->getMessage()]);
         }
 
-        return redirect()->route('admin.sites')->with('status', match ($data['action']) {
+        $from = in_array($request->input('from'), ['in_review', 'published', 'changes_requested', 'unpublished', 'all'], true) ? (string) $request->input('from') : null;
+
+        return redirect()->route('admin.sites', $from === null ? [] : ['status' => $from])->with('status', match ($data['action']) {
             'approve' => 'Approved. The website is live and the member has been told.',
             'changes' => 'Sent back to the member with your note.',
             default => 'Unpublished. The member\'s link shows the company page again.',

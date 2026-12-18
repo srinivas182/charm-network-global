@@ -39,7 +39,13 @@ it('takes a signed W-9, keeps the tax number encrypted, and shows only the last 
 
     $this->get('/kyc-tax')->assertInertia(fn (Assert $p) => $p->component('kyc-tax')->where('taxForm.tin', '•••6789')->missing('taxForm.legalNameRaw'));
 
+    // While it waits for review, no second form (round 3); once approved, an updated form replaces it.
+    $this->post('/kyc-tax/tax-form', w9())->assertSessionHasErrors('form');
+    $form->forceFill(['status' => TaxForm::APPROVED])->save();
+
     $this->post('/kyc-tax/tax-form', w9(['country' => 'CA']))->assertSessionHasErrors('country');
+    $this->post('/kyc-tax/tax-form', w9(['country' => '77']))->assertSessionHasErrors('country');
+    $this->post('/kyc-tax/tax-form', w9(['address' => ['line1' => '1 Main St', 'city' => 'Miami', 'postal_code' => 'pqjhgj']]))->assertSessionHasErrors('address.postal_code');
     $this->post('/kyc-tax/tax-form', w9(['tin' => '12345']))->assertSessionHasErrors('tin');
     $this->post('/kyc-tax/tax-form', w9(['certify' => false]))->assertSessionHasErrors('certify');
     $this->post('/kyc-tax/tax-form', ['form' => 'w8ben', 'legal_name' => 'Jean Roy', 'tin_type' => 'foreign', 'tin' => 'FR-123', 'country' => 'FR',

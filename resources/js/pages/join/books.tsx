@@ -31,7 +31,7 @@ export default function JoinBooks({ sponsor, prices, annualPlan, name, payment, 
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [key, setKey] = useState(checkoutKey);
     const card = useRef<CardFieldsHandle>(null);
-    const { quote, loading, error: quoteError } = useQuote('/join/books/quote', address);
+    const { quote, loading, error: quoteError, fieldErrors } = useQuote('/join/books/quote', address);
 
     const submit: FormEventHandler = async (e) => {
         e.preventDefault();
@@ -142,7 +142,11 @@ export default function JoinBooks({ sponsor, prices, annualPlan, name, payment, 
                     <AddressFields
                         value={address}
                         onChange={setAddress}
-                        errors={{ ...errors, 'ship_to.postal_code': errors['ship_to.postal_code'] ?? quoteError }}
+                        errors={{
+                            ...fieldErrors,
+                            ...errors,
+                            'ship_to.postal_code': errors['ship_to.postal_code'] ?? fieldErrors['ship_to.postal_code'] ?? quoteError,
+                        }}
                     />
                 </section>
 

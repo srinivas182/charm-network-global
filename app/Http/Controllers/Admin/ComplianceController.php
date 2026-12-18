@@ -29,7 +29,7 @@ final class ComplianceController
     {
         $members = Member::query()->with('user:id,name')->where('status', Member::STATUS_ACTIVE)->limit(500)->get();
         $retail = $members->map(fn (Member $m): array => ['memberId' => $m->id, 'name' => $m->user->name] + $compliance->retailMeter($m))
-            ->filter(fn (array $r): bool => $r['personalCents'] + $r['retailCents'] > 0)->sortBy('percent')->values()->take(50)->all();
+            ->filter(fn (array $r): bool => $r['personalCents'] + $r['retailCents'] > 0)->sortBy('percent')->values()->all();
         $month = now()->format('Y-m');
 
         return Inertia::render('admin/kyc', [

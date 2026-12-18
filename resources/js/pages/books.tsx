@@ -261,12 +261,19 @@ function BuyBooks({
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [key, setKey] = useState(checkoutKey);
     const cardRef = useRef<CardFieldsHandle>(null);
-    const { quote, loading, error } = useQuote('/books/quote', shipTo);
+    const { quote, loading, error, fieldErrors } = useQuote('/books/quote', shipTo);
     const autoship = !autoshipOn && turnOnAutoship;
     const covered = me.cycle?.hasBooks && me.status === 'active';
 
+    // Pay asks once more before charging (test observation: one click charged straight away).
+    const [confirming, setConfirming] = useState(false);
     const submit: FormEventHandler = async (e) => {
         e.preventDefault();
+        if (!(autoship && covered) && !confirming) {
+            setConfirming(true);
+            return;
+        }
+        setConfirming(false);
         setProcessing(true);
         setErrors({});
         try {
@@ -320,7 +327,11 @@ function BuyBooks({
                     <AddressFields
                         value={shipTo}
                         onChange={setShipTo}
-                        errors={{ ...errors, 'ship_to.postal_code': errors['ship_to.postal_code'] ?? error }}
+                        errors={{
+                            ...fieldErrors,
+                            ...errors,
+                            'ship_to.postal_code': errors['ship_to.postal_code'] ?? fieldErrors['ship_to.postal_code'] ?? error,
+                        }}
                     />
                     {card && (
                         <label className="flex items-center gap-2 text-sm">
@@ -331,10 +342,35 @@ function BuyBooks({
                     {!useSaved && <CardFields ref={cardRef} payment={payment} />}
                     {!(autoship && covered) && <OrderSummary quote={quote} loading={loading} />}
                     {errors.card && <p className="text-sm text-red-600">{errors.card}</p>}
-                    <Button type="submit" disabled={processing || (!quote && !(autoship && covered))} className="bg-[#990000] hover:bg-[#7a0000]">
-                        {processing && <LoaderCircle className="size-4 animate-spin" />}
-                        {autoship && covered ? __('Turn on auto-ship') : quote ? `Pay ${formatCents(quote.total_cents)}` : __('Pay')}
-                    </Button>
+                    {confirming && quote ? (
+                        <div className="grid gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
+                            <p className="font-medium text-amber-900">
+                                {__('Charge :amount to :card now?', {
+                                    amount: formatCents(quote.total_cents),
+                                    card: useSaved && card ? card : __('the card above'),
+                                })}
+                                {autoship && ` ${__('Auto-ship then charges every 30 days until you turn it off.')}`}
+                            </p>
+                            <div className="flex flex-wrap gap-2">
+                                <Button type="submit" disabled={processing} className="bg-[#990000] hover:bg-[#7a0000]">
+                                    {processing && <LoaderCircle className="size-4 animate-spin" />}
+                                    {__('Yes, pay :amount', { amount: formatCents(quote.total_cents) })}
+                                </Button>
+                                <Button type="button" variant="outline" onClick={() => setConfirming(false)}>
+                                    {__('Not now')}
+                                </Button>
+                            </div>
+                        </div>
+                    ) : (
+                        <Button type="submit" disabled={processing || (!quote && !(autoship && covered))} className="bg-[#990000] hover:bg-[#7a0000]">
+                            {processing && <LoaderCircle className="size-4 animate-spin" />}
+                            {autoship && covered
+                                ? __('Turn on auto-ship')
+                                : quote
+                                  ? __('Review and pay :amount', { amount: formatCents(quote.total_cents) })
+                                  : __('Pay')}
+                        </Button>
+                    )}
                 </form>
             </CardContent>
         </Card>

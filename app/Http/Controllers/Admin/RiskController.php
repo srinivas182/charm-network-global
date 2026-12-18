@@ -46,6 +46,8 @@ final class RiskController
                 'heldMembers' => DB::table('risk_case_members')->join('risk_cases', 'risk_cases.id', '=', 'risk_case_id')
                     ->where('hold', true)->whereIn('status', [RiskCase::OPEN, RiskCase::CONFIRMED])->distinct()->count('member_id'),
                 'confirmed' => RiskCase::query()->where('status', RiskCase::CONFIRMED)->count(),
+                'cleared' => RiskCase::query()->where('status', RiskCase::CLEARED)->count(),
+                'all' => RiskCase::query()->count(),
             ],
             'cases' => $cases->through(fn (RiskCase $c): array => self::row($c)),
             'rules' => RiskCase::RULES,

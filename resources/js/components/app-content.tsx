@@ -9,7 +9,7 @@ export function AppContent({ variant = 'header', children, ...props }: AppConten
     if (variant === 'sidebar') {
         // min-w-0: wide content (tables, charts) scrolls inside the page instead of widening it on phones.
         return (
-            <SidebarInset className="min-w-0" {...props}>
+            <SidebarInset className="cng-backoffice min-w-0" {...props}>
                 {children}
             </SidebarInset>
         );

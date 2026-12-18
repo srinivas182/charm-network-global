@@ -78,7 +78,7 @@ final class ShopifyOrderSync
             ]);
 
             if ($order->attribution !== ShopifyOrder::BY_ASSIGNMENT) {
-                $this->attribute($order);
+                $this->attribute($order, $this->emails($payload));
             }
 
             $previousCycle = $order->cycle_id;
@@ -120,20 +120,27 @@ final class ShopifyOrderSync
         ClothingOrderSynced::dispatch($order, $order->volume_cents, $order->status);
     }
 
-    private function attribute(ShopifyOrder $order): void
+    /** @param  list<string>  $emails  the Shopify customer account email first, then the order's contact email */
+    private function attribute(ShopifyOrder $order, array $emails): void
     {
         // Normally only a verified account email proves the order is the member's own. During pre-launch
         // testing no verification email can be sent yet, so the account email is enough.
-        $buyer = $order->email === null ? null : Member::query()
-            ->whereHas('user', fn ($q) => $q->whereRaw('lower(email) = ?', [$order->email])
-                ->when(! TestMode::on(), fn ($v) => $v->whereNotNull('email_verified_at')))
-            ->first();
+        $buyer = null;
+        foreach ($emails as $email) {
+            $buyer = Member::query()
+                ->whereHas('user', fn ($q) => $q->whereRaw('lower(email) = ?', [$email])
+                    ->when(! TestMode::on(), fn ($v) => $v->whereNotNull('email_verified_at')))
+                ->first();
+            if ($buyer !== null) {
+                break;
+            }
+        }
 
         // The member's own link with their own account email: their own order, even if the email is not verified yet.
         $referrer = $order->ref === null ? null : $this->sponsors->find($order->ref);
-        if ($buyer === null && $referrer !== null && $order->email !== null) {
+        if ($buyer === null && $referrer !== null) {
             $referrer->loadMissing('user:id,email');
-            if (strtolower((string) $referrer->user->email) === $order->email) {
+            if (in_array(strtolower((string) $referrer->user->email), $emails, true)) {
                 $buyer = $referrer;
             }
         }
@@ -177,6 +184,26 @@ final class ShopifyOrderSync
         }
 
         return null;
+    }
+
+    /**
+     * Every email on the order, most reliable first: the Shopify customer account the buyer signed in
+     * with, then the checkout contact email. They differ with Google Pay / Apple Pay, which put the
+     * wallet's email on the order (test observation).
+     *
+     * @param  array<string, mixed>  $payload
+     * @return list<string>
+     */
+    private function emails(array $payload): array
+    {
+        $found = [];
+        foreach ([$payload['customer']['email'] ?? null, $payload['email'] ?? null, $payload['contact_email'] ?? null] as $email) {
+            if (is_string($email) && trim($email) !== '') {
+                $found[] = strtolower(trim($email));
+            }
+        }
+
+        return array_values(array_unique($found));
     }
 
     /** @param array<string, mixed> $payload */
