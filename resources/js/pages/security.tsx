@@ -6,11 +6,12 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
 import { __ } from '@/lib/i18n';
+import { formatCents } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { formatDate, formatDateTime } from '@/types/commerce';
 import { Head, router, usePage } from '@inertiajs/react';
-import { Download, KeyRound, Laptop, Mail, MessageSquare, ShieldCheck } from 'lucide-react';
+import { Download, KeyRound, Laptop, Mail, MessageSquare, ShieldCheck, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 
 type Channel = 'sms_marketing' | 'email_marketing';
@@ -18,6 +19,7 @@ type Channel = 'sms_marketing' | 'email_marketing';
 interface Props {
     recoveryCodes: { left: number; new: string[] | null };
     isMember: boolean;
+    cancelMembership: { until: string; refundCents: number } | null;
     sessions: { id: number; device: string; ip: string | null; lastSeen: string; current: boolean }[];
     events: { id: number; what: string; device: string | null; ip: string | null; newDevice: boolean; at: string }[];
     consents: Record<Channel, { granted: boolean; at: string | null; source: string | null }>;
@@ -55,6 +57,7 @@ export default function Security({
     requests,
     stepUpEndpoint,
     isMember,
+    cancelMembership,
     recoveryCodes,
 }: Props) {
     const { flash, errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
@@ -117,6 +120,7 @@ export default function Security({
                     </Card>
 
                     <RecoveryCodesCard left={recoveryCodes.left} fresh={recoveryCodes.new} />
+                    {cancelMembership && <CancelMembershipCard offer={cancelMembership} />}
 
                     <Card>
                         <CardHeader>
@@ -370,6 +374,61 @@ function RecoveryCodesCard({ left, fresh }: { left: number; fresh: string[] | nu
                     </Button>
                 </div>
                 <InputError message={error} />
+            </CardContent>
+        </Card>
+    );
+}
+
+/** Sprint 24d · New members can cancel on their own within 3 business days, for a full refund. */
+function CancelMembershipCard({ offer }: { offer: { until: string; refundCents: number } }) {
+    const { errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
+    const [open, setOpen] = useState(false);
+    const [confirm, setConfirm] = useState(false);
+    const [code, setCode] = useState('');
+    const [busy, setBusy] = useState(false);
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base">
+                    <Undo2 className="size-4" /> {__('Changed your mind?')}
+                </CardTitle>
+                <CardDescription>
+                    {__('You can cancel your membership until :date for a full refund of :amount. Your account closes and auto-ship stops.', {
+                        date: formatDateTime(offer.until),
+                        amount: formatCents(offer.refundCents),
+                    })}
+                </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-3">
+                {!open ? (
+                    <Button variant="outline" className="w-fit" onClick={() => setOpen(true)}>
+                        {__('Cancel my membership')}
+                    </Button>
+                ) : (
+                    <>
+                        <label className="flex items-start gap-2 text-sm">
+                            <input type="checkbox" className="mt-1" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} />
+                            {__('I understand my account will be closed, my place in the team is given up, and I will be signed out.')}
+                        </label>
+                        <SmsConfirm endpoint="/account/confirm-code" code={code} onCode={setCode} error={errors.code} />
+                        <InputError message={errors.cancel ?? errors.confirm} />
+                        <Button
+                            variant="destructive"
+                            className="w-fit"
+                            disabled={busy || !confirm || code.length !== 6}
+                            onClick={() =>
+                                router.post(
+                                    '/security/cancel-membership',
+                                    { code, confirm },
+                                    { preserveScroll: true, onStart: () => setBusy(true), onFinish: () => setBusy(false) },
+                                )
+                            }
+                        >
+                            {__('Cancel and refund :amount', { amount: formatCents(offer.refundCents) })}
+                        </Button>
+                    </>
+                )}
             </CardContent>
         </Card>
     );

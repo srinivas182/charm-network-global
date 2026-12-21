@@ -85,3 +85,22 @@ Dual-verified email change, phone number change, ID check without payment, 14-da
 - `MemberSiteSettings`: "Review a member's first website before it goes live", default **off**, switched on A19 with a reason (audited).
 - Sprint 16/17 tests updated to the new rules; new tests in `tests/Feature/Sprint24/MemberSitesPublishTest.php` (+1 todo: William's decision on first-site review).
 
+### 24d · Agreed gap list — done
+| Item | What was built |
+|---|---|
+| Dual-verified email change | Profile settings: SMS code (or password if no phone) **and** the link sent to the new address (24 h). The old address is told when it is asked for and when it is done. The profile form no longer changes the email. `ContactChanges`, audited. |
+| Phone number change | Password **and** the code texted to the new number (15 min). Email notice. Audited. |
+| ID check without payment | Already met: the ID check is a free upload reviewed by staff, open to any member whatever their payment state. Now covered by a test (a dormant member submits one). |
+| 14-day liabilities report | A7 card: owed now + what releases on each of the next 14 platform days, running total, CSV (`Liabilities`). |
+| Checkout attestation | "This book is for my own use…" required at join and on Books & auto-ship; stamped on the order (`attested_at`). Wording TO BE CONFIRMED by counsel. |
+| Member self-cancellation | Security & privacy: within 3 business days of joining (Mon–Fri, platform zone), SMS code + confirmation → full refund of the join order, account closed, auto-ship stopped, signed out (`MembershipCancellation`). Holidays and longer state periods TO BE CONFIRMED. |
+| Buyback report | A11 card: Books sold vs bought back per month for 12 months, rate, CSV, and members with more than one refund (`BuybackReport`). |
+| QA-24 thresholds | `tests/load/qa24.js`: abort-on-fail error rate, 0.1% webhook failures, 99% checks, p95/p99 for pages, member pages and webhooks; runbook section 3 updated. |
+
+Tests: `tests/Feature/Sprint24/GapListTest.php` (+2 todos: counsel wording and cancellation holidays).
+
+### Sprint review
+- Shipped as four PRs: 24c (#43), 24b (#44), 24a (#45), 24d. Each passed `composer check`, the npm checks and CI before merge, and deployed through deploy.yml.
+- Suite at the end: 521 passed, 17 todo; Vitest 19 passed. Spanish: every new string translated (the 17 strings still missing are the admin CMS block labels from Sprint 23).
+- Still with William / counsel: payout day and limit, Paymenture API documents, first-site review setting, auto-ship and attestation wording, cancellation holidays. Shopify single sign-on (item 3) remains on hold.
+

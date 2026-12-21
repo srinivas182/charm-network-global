@@ -11,6 +11,7 @@ use App\Domain\Commerce\BooksCheckout;
 use App\Domain\Commerce\CardDetails;
 use App\Domain\Commerce\Order;
 use App\Domain\Commerce\Pricing;
+use App\Domain\Commerce\PurchaseAttestation;
 use App\Domain\Commerce\Subscription;
 use App\Domain\CompPlan\CompPlanRepository;
 use App\Domain\Integrations\IntegrationNotConfigured;
@@ -87,9 +88,9 @@ final class BooksController
             'checkout_key' => ['required', 'uuid'],
             'use_saved_card' => ['required', 'boolean'],
             'autoship' => ['required', 'boolean'],
-        ] + ($member->subscription?->isOn() ? [] : AutoshipTerms::consentRule()) + ($request->boolean('use_saved_card') ? [] : CardDetails::rules()), [
+        ] + ($member->subscription?->isOn() ? [] : AutoshipTerms::consentRule()) + PurchaseAttestation::rule() + ($request->boolean('use_saved_card') ? [] : CardDetails::rules()), [
             'autoship_terms.accepted_if' => 'Please tick the box to agree to the auto-ship terms, or untick auto-ship.',
-        ]);
+        ] + PurchaseAttestation::messages());
 
         $address = Address::fromArray($data['ship_to']);
         $card = $data['use_saved_card'] ? null : CardDetails::fromArray($data['card']);
@@ -122,6 +123,8 @@ final class BooksController
         if (! $result->approved()) {
             throw ValidationException::withMessages(['card' => $result->memberMessage()]);
         }
+
+        PurchaseAttestation::record((string) $data['checkout_key']);
 
         return redirect()->route('member.books')->with('status', match (true) {
             $wasDormant => 'Welcome back! You are active again and your place in the tree is kept.',

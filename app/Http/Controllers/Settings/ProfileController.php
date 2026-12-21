@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Settings;
 
 use App\Domain\Privacy\PrivacyRequest;
 use App\Domain\Privacy\PrivacyRequests;
+use App\Domain\Security\ContactChange;
+use App\Domain\Security\ContactChanges;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -19,9 +21,14 @@ class ProfileController extends Controller
      */
     public function edit(Request $request): Response
     {
+        $user = $request->user();
+
         return Inertia::render('settings/profile', [
-            'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
+            'mustVerifyEmail' => $user instanceof MustVerifyEmail,
             'status' => $request->session()->get('status'),
+            'hasPhone' => $user?->hasVerifiedPhone() ?? false,
+            'phone' => $user?->phone_e164 === null ? null : ContactChanges::maskPhone($user->phone_e164),
+            'pendingEmail' => $user === null ? null : ContactChange::query()->where(['user_id' => $user->id, 'kind' => ContactChange::EMAIL])->whereNull('completed_at')->where('expires_at', '>', now())->value('value'),
         ]);
     }
 
@@ -31,13 +38,7 @@ class ProfileController extends Controller
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
         $user = $request->user() ?? abort(401);
-        $user->fill($request->validated());
-
-        if ($user->isDirty('email')) {
-            $user->email_verified_at = null;
-        }
-
-        $user->save();
+        $user->fill($request->validated())->save();
 
         return to_route('profile.edit');
     }

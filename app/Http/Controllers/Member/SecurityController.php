@@ -8,6 +8,7 @@ use App\Domain\Alerts\AlertPreferences;
 use App\Domain\Alerts\WebPushReady;
 use App\Domain\Marketing\Consent;
 use App\Domain\Marketing\Consents;
+use App\Domain\Members\MembershipCancellation;
 use App\Domain\Privacy\PrivacyRequest;
 use App\Domain\Privacy\PrivacyRequests;
 use App\Domain\Security\DeviceName;
@@ -18,6 +19,7 @@ use App\Support\Audit\AuditLog;
 use App\Support\Audit\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -55,6 +57,7 @@ final class SecurityController
 
         return Inertia::render('security', [
             'isMember' => $user->member !== null,
+            'cancelMembership' => $user->member === null ? null : app(MembershipCancellation::class)->offer($user->member),
             'sessions' => $sessions->list($user, SessionTracker::key($request->session())),
             'events' => AuditLog::query()->where('actor_id', $user->id)->whereIn('action', array_keys(self::EVENTS))->latest('id')->limit(15)->get()
                 ->map(fn (AuditLog $e): array => [
@@ -93,6 +96,27 @@ final class SecurityController
                 'new' => $request->session()->get('new_recovery_codes'),
             ],
         ]);
+    }
+
+    /** Sprint 24d · A new member cancels within 3 business days: full refund of the join order, account closed. */
+    public function cancelMembership(Request $request, StepUpCode $stepUp, MembershipCancellation $cancellation): RedirectResponse
+    {
+        $user = $this->user($request);
+        $member = $user->member ?? abort(404);
+        $data = $request->validate(['code' => ['required', 'string', 'max:12'], 'confirm' => ['accepted']]);
+        $stepUp->verify($user, (string) $data['code']);
+
+        try {
+            $refund = $cancellation->cancel($member);
+        } catch (InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['cancel' => $e->getMessage()]);
+        }
+
+        Auth::guard('web')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('home')->with('status', __('Your membership is cancelled and :amount is being refunded to your card. Your bank decides how soon it shows on your statement.', ['amount' => $refund->format()]));
     }
 
     /**

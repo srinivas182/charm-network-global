@@ -48,6 +48,7 @@ function payJoin(array $overrides = []): array
         'card' => ['token' => 'fake-ok', 'brand' => 'visa', 'last4' => '1111', 'expiry' => '12/30'],
         'autoship' => true,
         'autoship_terms' => true,
+        'attest_personal_use' => true,
         'checkout_key' => (string) Str::uuid(),
     ], $overrides);
 }

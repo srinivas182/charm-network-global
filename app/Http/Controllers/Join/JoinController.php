@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Join;
 use App\Domain\Commerce\Address;
 use App\Domain\Commerce\AutoshipTerms;
 use App\Domain\Commerce\CardDetails;
+use App\Domain\Commerce\PurchaseAttestation;
 use App\Domain\CompPlan\CompPlanRepository;
 use App\Domain\Enrollment\EnrollmentDraft;
 use App\Domain\Enrollment\EnrollmentService;
@@ -269,7 +270,7 @@ final class JoinController
         $data = $request->validate(ShipTo::rules($request->input('ship_to.country'), null) + CardDetails::rules() + [
             'autoship' => ['required', 'boolean'],
             'checkout_key' => ['required', 'uuid'],
-        ] + AutoshipTerms::consentRule(), ['autoship_terms.accepted_if' => 'Please tick the box to agree to the auto-ship terms, or choose a one-time purchase.']);
+        ] + AutoshipTerms::consentRule() + PurchaseAttestation::rule(), ['autoship_terms.accepted_if' => 'Please tick the box to agree to the auto-ship terms, or choose a one-time purchase.'] + PurchaseAttestation::messages());
 
         try {
             [$member, $result] = $checkout->pay(
@@ -287,6 +288,8 @@ final class JoinController
         if ($member === null) {
             throw ValidationException::withMessages(['card' => $result->memberMessage()]);
         }
+
+        PurchaseAttestation::record((string) $data['checkout_key']);
 
         $request->session()->forget(self::SESSION);
         $member->loadMissing('user');

@@ -41,6 +41,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property string|null $gateway
  * @property string|null $provider_transaction_id
  * @property CarbonImmutable|null $created_at
+ * @property CarbonImmutable|null $attested_at
  * @property-read Member|null $member
  * @property-read Collection<int, OrderItem> $items
  * @property-read Fulfilment|null $fulfilment
@@ -84,6 +85,7 @@ final class Order extends Model
         return [
             'ship_to' => 'array',
             'paid_at' => 'immutable_datetime',
+            'attested_at' => 'immutable_datetime',
             'refunded_at' => 'immutable_datetime',
             'books_quantity' => 'integer',
             'subtotal_cents' => 'integer',

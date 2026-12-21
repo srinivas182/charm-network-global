@@ -105,7 +105,7 @@ it('restarts a dormant member who buys within the window, keeping their place; f
     Notification::assertSentTo($member->user, RestartReminder::class, fn (RestartReminder $n) => $n->daysLeft === 14);
 
     $this->actingAs($member->user)->post('/books/buy', [
-        'ship_to' => shipToUs(), 'checkout_key' => (string) Str::uuid(), 'use_saved_card' => true, 'autoship' => false,
+        'ship_to' => shipToUs(), 'checkout_key' => (string) Str::uuid(), 'use_saved_card' => true, 'autoship' => false, 'attest_personal_use' => true,
     ])->assertSessionHasNoErrors();
 
     $member->refresh();
