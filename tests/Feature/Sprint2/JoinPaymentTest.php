@@ -8,33 +8,13 @@ use App\Domain\Commerce\Subscription;
 use App\Domain\Cycles\MemberCycle;
 use App\Domain\Markets\Market;
 use App\Domain\Members\Member;
-use App\Domain\Security\LogSmsVerifier;
 use App\Models\User;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Str;
 
 beforeEach(function () {
     installPlatform();
     Notification::fake();
 });
-
-function joinToStepFour(string $plan = 'instalments', string $phone = '+15550401111'): void
-{
-    test()->post('/join', ['name' => 'Ana Buyer', 'email' => 'ana@example.com', 'password' => 'correct horse battery staple 1', 'password_confirmation' => 'correct horse battery staple 1']);
-    test()->post('/join/phone/send', ['phone' => $phone]);
-    test()->post('/join/phone/verify', ['code' => app(LogSmsVerifier::class)->lastCode($phone)]);
-    test()->post('/join/plan', ['annual_plan' => $plan, 'distributor_agreement' => true, 'cancellation_right' => true, 'income_disclosure' => true, 'age_18' => true])->assertRedirect('/join/books');
-}
-
-function joinPayment(array $overrides = []): array
-{
-    return array_replace_recursive([
-        'ship_to' => shipToUs(['name' => 'Ana Buyer']),
-        'card' => ['token' => 'fake-ok', 'brand' => 'visa', 'last4' => '4242', 'expiry' => '09/31'],
-        'autoship' => true,
-        'checkout_key' => (string) Str::uuid(),
-    ], $overrides);
-}
 
 it('quotes the join order: join fee, Books, flat US shipping and tax', function () {
     joinToStepFour();

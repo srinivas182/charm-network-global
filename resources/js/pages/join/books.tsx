@@ -1,5 +1,6 @@
 import AddressFields from '@/components/cng/address-fields';
 import CardFields, { type CardFieldsHandle } from '@/components/cng/card-fields';
+import { AutoshipConsent, type AutoshipTerms, HowBooksWork } from '@/components/cng/how-books-work';
 import JoinLayout from '@/components/cng/join-layout';
 import OrderSummary from '@/components/cng/order-summary';
 import { useQuote } from '@/components/cng/use-quote';
@@ -21,11 +22,13 @@ interface Props {
     payment: PaymentConfig;
     paymentsReady: boolean;
     checkoutKey: string;
+    autoshipTerms: AutoshipTerms;
 }
 
 /** D1 · Step 4 — first Books Package, shipping address, card and order summary. */
-export default function JoinBooks({ sponsor, prices, annualPlan, name, payment, paymentsReady, checkoutKey }: Props) {
+export default function JoinBooks({ sponsor, prices, annualPlan, name, payment, paymentsReady, checkoutKey, autoshipTerms }: Props) {
     const [autoship, setAutoship] = useState(true);
+    const [agreed, setAgreed] = useState(false);
     const [address, setAddress] = useState(emptyAddress(name));
     const [processing, setProcessing] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -42,7 +45,7 @@ export default function JoinBooks({ sponsor, prices, annualPlan, name, payment, 
             const result = await card.current!.tokenize();
             router.post(
                 '/join/books/pay',
-                { ship_to: address, card: result, autoship, checkout_key: key },
+                { ship_to: address, card: result, autoship, autoship_terms: autoship && agreed, checkout_key: key },
                 {
                     onError: (errs) => {
                         setErrors(errs);
@@ -137,6 +140,8 @@ export default function JoinBooks({ sponsor, prices, annualPlan, name, payment, 
                     ))}
                 </fieldset>
 
+                <HowBooksWork terms={autoshipTerms} />
+
                 <section className="grid gap-3">
                     <h2 className="text-sm font-semibold">{__('Shipping address')}</h2>
                     <AddressFields
@@ -155,7 +160,22 @@ export default function JoinBooks({ sponsor, prices, annualPlan, name, payment, 
                     <CardFields ref={card} payment={payment} error={errors.card ?? errors.email ?? errors.phone} />
                 </section>
 
-                <Button type="submit" size="lg" disabled={processing || !quote || !paymentsReady} className="bg-[#990000] hover:bg-[#7a0000]">
+                {autoship && (
+                    <AutoshipConsent
+                        terms={autoshipTerms}
+                        checked={agreed}
+                        onChange={setAgreed}
+                        error={errors.autoship_terms}
+                        firstCharge={__('on day 1 of your next cycle (in :days days)', { days: autoshipTerms.cycleDays })}
+                    />
+                )}
+
+                <Button
+                    type="submit"
+                    size="lg"
+                    disabled={processing || !quote || !paymentsReady || (autoship && !agreed)}
+                    className="bg-[#990000] hover:bg-[#7a0000]"
+                >
                     {processing && <LoaderCircle className="size-4 animate-spin" />}
                     {quote ? __('Pay :total_cents and join', { total_cents: formatCents(quote.total_cents) }) : __('Pay and join')}
                 </Button>

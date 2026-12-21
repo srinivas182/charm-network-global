@@ -128,7 +128,7 @@ describe('team follow-ups', function () {
         $this->actingAs($me->user)->post("/team/{$stranger->id}/note", ['reason' => 'welcome'])->assertSessionHasErrors('note');
         $this->post("/team/{$downline->id}/note", ['reason' => 'welcome', 'extra' => 'You could make $5,000 a month!'])->assertSessionHasErrors('note');
         $this->post("/team/{$downline->id}/note", ['reason' => 'welcome', 'extra' => 'Financial freedom awaits'])->assertSessionHasErrors('note');
-        Notification::assertNothingSentTo($stranger->user);
+        Notification::assertNotSentTo($stranger->user, TeamNote::class);
     });
 
     it('caps notes per day', function () {

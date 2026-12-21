@@ -107,7 +107,7 @@ describe('alerts', function () {
 
         Http::assertSent(fn (HttpRequest $r) => str_ends_with($r->url(), '/Accounts/AC123/Messages.json')
             && $r['MessagingServiceSid'] === 'MG1' && $r['To'] === $member->user->phone_e164 && str_contains($r['Body'], 'Auto-ship renews on Jan 5, 2027'));
-        expect($member->user->notifications()->count())->toBe(2);
+        expect($member->user->notifications()->where('type', AutoshipUpcoming::class)->count())->toBe(2);
     });
 
     it('warns three days before a cycle resets with no Books and no auto-ship, once', function () {

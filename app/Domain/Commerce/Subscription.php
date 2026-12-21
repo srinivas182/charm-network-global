@@ -24,6 +24,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $payment_method_id
  * @property CarbonImmutable|null $reminded_at
  * @property CarbonImmutable|null $cancelled_at
+ * @property CarbonImmutable|null $terms_accepted_at
+ * @property string|null $terms_version
+ * @property CarbonImmutable|null $confirmed_at
  * @property-read Member $member
  * @property-read PaymentMethod|null $paymentMethod
  */
@@ -48,6 +51,8 @@ final class Subscription extends Model
             'skip_until' => BusinessDateCast::class,
             'reminded_at' => 'immutable_datetime',
             'cancelled_at' => 'immutable_datetime',
+            'terms_accepted_at' => 'immutable_datetime',
+            'confirmed_at' => 'immutable_datetime',
             'failed_attempts' => 'integer',
         ];
     }

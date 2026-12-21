@@ -52,14 +52,14 @@ it('holds a message with an income claim for staff, who can approve, reject or r
     $this->actingAs($leader->user)->post('/messages', ['scope' => 'directs', 'segment' => 'any', 'subject' => 'Big news', 'body' => 'You could make $3,000 a month and quit your job!']);
     $msg = Broadcast::query()->sole();
     expect($msg->status)->toBe(Broadcast::PENDING)->and($msg->flags)->not->toBeEmpty();
-    Notification::assertNothingSentTo($a->user);
+    Notification::assertNotSentTo($a->user, BroadcastReceived::class);
 
     $this->actingAs(staff('finance'))->get('/admin/comms')->assertForbidden();
     $c = staff('compliance');
     $this->actingAs($c)->get('/admin/comms')->assertInertia(fn ($p) => $p->component('admin/comms')->has('pendingBroadcasts', 1));
     $this->actingAs($c)->post("/admin/comms/broadcasts/{$msg->id}/decide", ['action' => 'reject', 'reason' => 'Income claim, please reword'])->assertRedirect();
     expect($msg->fresh()->status)->toBe(Broadcast::REJECTED);
-    Notification::assertNothingSentTo($a->user);
+    Notification::assertNotSentTo($a->user, BroadcastReceived::class);
 
     $this->actingAs($leader->user)->post('/messages', ['scope' => 'directs', 'segment' => 'any', 'subject' => 'Book news', 'body' => 'The new book is out. Have a look!']);
     $ok = Broadcast::query()->latest('id')->first();

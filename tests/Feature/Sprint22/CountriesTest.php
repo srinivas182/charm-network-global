@@ -75,7 +75,7 @@ it('lets people in an open country join, with that country\'s extra terms record
     expect(collect($quote['lines'])->firstWhere('kind', 'shipping')['amount_cents'])->toBe(3200)
         ->and($quote['tax_cents'])->toBe(0)->and($quote['duties_notice'])->toBeTrue();
 
-    $this->post('/join/books/pay', ['ship_to' => mexicoAddress(), 'card' => ['token' => 'fake-ok', 'brand' => 'visa', 'last4' => '4242', 'expiry' => '09/31'], 'autoship' => true, 'checkout_key' => (string) Str::uuid()])->assertRedirect('/join/done');
+    $this->post('/join/books/pay', ['ship_to' => mexicoAddress(), 'card' => ['token' => 'fake-ok', 'brand' => 'visa', 'last4' => '4242', 'expiry' => '09/31'], 'autoship' => true, 'autoship_terms' => true, 'checkout_key' => (string) Str::uuid()])->assertRedirect('/join/done');
     $member = Member::query()->latest('id')->firstOrFail();
     expect($member->country)->toBe('MX')->and(DB::table('agreement_acceptances')->where('user_id', $member->user_id)->where('document', 'country_terms_MX')->value('version'))->not->toBeNull();
 

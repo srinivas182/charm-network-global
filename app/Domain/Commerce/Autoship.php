@@ -10,6 +10,7 @@ use App\Domain\Payments\Billing;
 use App\Domain\Payments\ChargeResult;
 use App\Domain\Payments\PaymentGateway;
 use App\Domain\Tax\TaxUnavailable;
+use App\Notifications\AutoshipConfirmed;
 use App\Notifications\AutoshipUpcoming;
 use App\Notifications\PaymentDeclined;
 use App\Support\Audit\AuditLogger;
@@ -39,11 +40,17 @@ final class Autoship
         private readonly PaymentGateway $gateway,
         private readonly BooksOrders $books,
         private readonly AuditLogger $audit,
+        private readonly AutoshipTerms $terms,
     ) {}
 
+    /**
+     * Starts (or restarts) auto-ship. The member has just agreed to the terms (the consent box
+     * is required wherever auto-ship is chosen), so the terms version is recorded and the
+     * confirmation email they keep is sent (24c).
+     */
     public function start(Member $member, Address $shipTo, PaymentMethod $method, CarbonImmutable $firstChargeOn): Subscription
     {
-        return Subscription::query()->updateOrCreate(['member_id' => $member->id], [
+        $subscription = Subscription::query()->updateOrCreate(['member_id' => $member->id], [
             'status' => Subscription::ACTIVE,
             'next_charge_on' => $firstChargeOn->toDateString(),
             'failed_attempts' => 0,
@@ -52,7 +59,15 @@ final class Autoship
             'ship_to' => $shipTo->toArray(),
             'payment_method_id' => $method->id,
             'cancelled_at' => null,
+            'terms_accepted_at' => now(),
+            'terms_version' => AutoshipTerms::VERSION,
+            'confirmed_at' => now(),
         ]);
+
+        $member->loadMissing('user');
+        $member->user->notify(new AutoshipConfirmed($firstChargeOn->toFormattedDateString(), $method->label(), $this->terms->toArray()));
+
+        return $subscription;
     }
 
     /**

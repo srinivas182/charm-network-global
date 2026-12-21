@@ -60,4 +60,11 @@ Dual-verified email change, phone number change, ID check without payment, 14-da
 - Shopify single sign-on (item 3): on hold.
 
 ## End-of-sprint review
-_To be completed at the end of the sprint._
+
+### 24c · How Books and auto-ship work — done
+- `HowBooksWork` panel (four parts + timeline) on join step 4 and Books & auto-ship; every figure comes from the live comp plan through `AutoshipTerms` (price, cycle days, reminder days, retry days), so the words never drift from what is charged.
+- `AutoshipConsent` box with the renewal terms beside it; required (`accepted_if:autoship,true`) on join and when turning auto-ship on. Each subscription records `terms_accepted_at` and `terms_version` (raise `AutoshipTerms::VERSION` when the wording changes).
+- `AutoshipConfirmed`: a required email the member keeps (what you get, what you pay, next charge, reminder, how to change or cancel, terms version), sent after the database commit.
+- The 3-day reminder already existed (`autoship_reminder_days`); its email now also says how to stop before the charge.
+- Help centre article "How Books and auto-ship work" (EN/ES), installed by migration without touching edited articles.
+- Tests: `tests/Feature/Sprint24/AutoshipMessagingTest.php` (+1 todo: wording approval by CNG and counsel).

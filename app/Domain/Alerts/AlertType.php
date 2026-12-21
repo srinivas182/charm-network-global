@@ -21,6 +21,8 @@ final class AlertType
 
     public const AUTOSHIP_UPCOMING = 'autoship_upcoming';
 
+    public const AUTOSHIP_CONFIRMED = 'autoship_confirmed';
+
     public const PAYMENT_DECLINED = 'payment_declined';
 
     public const BOOK_SHIPPED = 'book_shipped';
@@ -57,6 +59,7 @@ final class AlertType
         self::EVENTS => ['label' => 'Events', 'hint' => 'Reminders for events you signed up for, and changes to them.', 'email' => true, 'sms' => false, 'push' => true, 'required' => false],
         self::TEAM_NOTE => ['label' => 'Notes from your sponsor', 'hint' => 'Short messages from your upline sent through the platform.', 'email' => true, 'sms' => false, 'push' => true, 'required' => false],
         self::AUTOSHIP_UPCOMING => ['label' => 'Auto-ship reminder', 'hint' => 'A few days before your card is charged.', 'email' => true, 'sms' => false, 'push' => false, 'required' => true],
+        self::AUTOSHIP_CONFIRMED => ['label' => 'Auto-ship confirmation', 'hint' => 'The terms you agreed to when auto-ship starts, to keep.', 'email' => true, 'sms' => false, 'push' => false, 'required' => true],
         self::ACCOUNT_REVIEW => ['label' => 'ID and tax form review', 'hint' => 'When staff approve your ID or tax form, or say what to fix.', 'email' => true, 'sms' => false, 'push' => true, 'required' => true],
         self::PAYMENT_DECLINED => ['label' => 'Payment declined', 'hint' => 'When a card payment fails.', 'email' => true, 'sms' => true, 'push' => true, 'required' => true],
         self::BOOK_SHIPPED => ['label' => 'Book shipped', 'hint' => 'With the tracking link.', 'email' => true, 'sms' => false, 'push' => true, 'required' => false],
