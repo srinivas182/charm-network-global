@@ -8,10 +8,10 @@ use App\Domain\Members\Member;
 use App\Jobs\EvaluateBadges;
 use Illuminate\Http\UploadedFile;
 
-/** What a member does in the builder: start from a design, save drafts, add a photo, publish. */
+/** What a member does in the builder: start from a design, save drafts, add a photo, publish instantly (24a). */
 final class SiteEditor
 {
-    public function __construct(private readonly ClaimChecker $checker, private readonly SitePhoto $photos) {}
+    public function __construct(private readonly ClaimChecker $checker, private readonly SitePhoto $photos, private readonly MemberSiteSettings $settings) {}
 
     public function for(Member $member): ?MemberSite
     {
@@ -55,22 +55,31 @@ final class SiteEditor
     }
 
     /**
-     * Publishes the draft, or sends it to staff review when it is the first site, has a new photo,
-     * or the claim checker found something.
+     * Sprint 24a · Publishes the draft straight away. Wording the claim checker flags blocks the
+     * publish (the attempt is kept for A19's "Blocked at publish" list) and the member is told what
+     * to change. A site staff took offline, or a first site while CNG has first-site review on,
+     * goes to staff review instead.
      *
-     * @return 'published'|'in_review'
+     * @return 'published'|'in_review'|'blocked'
      */
     public function publish(MemberSite $site): string
     {
-        $needsReview = ! $site->approved_once || ! empty($site->flags) || ($site->draft_photo !== null && $site->draft_photo !== $site->live_photo);
+        $flags = $this->checker->check(SiteContent::texts($site->draft));
 
-        if ($needsReview) {
-            $site->forceFill(['status' => MemberSite::IN_REVIEW, 'submitted_at' => now(), 'review_note' => null])->save();
+        if ($flags !== []) {
+            $site->forceFill(['flags' => $flags, 'blocked_at' => now(), 'blocked_flags' => $flags])->save();
+
+            return 'blocked';
+        }
+
+        if ($site->held_by_staff || (! $site->approved_once && $this->settings->reviewFirstSite())) {
+            $site->forceFill(['flags' => [], 'status' => MemberSite::IN_REVIEW, 'submitted_at' => now(), 'review_note' => null])->save();
 
             return 'in_review';
         }
 
-        $site->forceFill(['live' => $site->draft, 'live_photo' => $site->draft_photo, 'status' => MemberSite::PUBLISHED, 'published_at' => now(), 'submitted_at' => null])->save();
+        $site->forceFill(['live' => $site->draft, 'live_photo' => $site->draft_photo, 'flags' => [], 'status' => MemberSite::PUBLISHED,
+            'published_at' => now(), 'submitted_at' => null, 'review_note' => null, 'blocked_at' => null, 'blocked_flags' => null])->save();
         EvaluateBadges::dispatch($site->member_id)->afterCommit();
 
         return 'published';

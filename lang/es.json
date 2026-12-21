@@ -1636,5 +1636,19 @@
     "Releases in 1 day · :date": "Se libera en 1 día · :date",
     "Releases in :days days · :date": "Se libera en :days días · :date",
     "Sent automatically to your payout account. The estimate includes money that releases before that day.": "Se envía automáticamente a tu cuenta de pagos. El estimado incluye el dinero que se libera antes de ese día.",
-    "Under the :minimum payout minimum": "Por debajo del mínimo de pago de :minimum"
+    "Under the :minimum payout minimum": "Por debajo del mínimo de pago de :minimum",
+    "Remove “:phrase”: :reason.": "Quita “:phrase”: :reason.",
+    "income promises are not allowed": "no se permiten promesas de ingresos",
+    "lifestyle promises are not allowed": "no se permiten promesas de estilo de vida",
+    "health claims are not allowed": "no se permiten afirmaciones de salud",
+    "guarantees are not allowed": "no se permiten garantías",
+    "this wording is not allowed": "no se permite esta frase",
+    "Not published yet. Change this wording, then publish again.": "Todavía no se publicó. Cambia estas palabras y vuelve a publicar.",
+    "CNG checks this website before it goes live, usually within one business day.": "CNG revisa este sitio antes de publicarlo, normalmente en un día hábil.",
+    "Change these words before you publish": "Cambia estas palabras antes de publicar",
+    "Drag a section by its handle to move it, or use the arrows.": "Arrastra una sección por su asa para moverla, o usa las flechas.",
+    "Drag to move the :section section": "Arrastra para mover la sección :section",
+    "Publishing is instant. The legal footer and Income Disclosure link are added to every page for you.": "La publicación es inmediata. El pie legal y el enlace a la Declaración de Ingresos se añaden a cada página por ti.",
+    "Minimal": "Minimalista",
+    "Quiet and simple: lots of white space, products first.": "Sencillo y tranquilo: mucho espacio en blanco, primero los productos."
 }

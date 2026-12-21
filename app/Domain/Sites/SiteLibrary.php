@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Domain\Sites;
 
 /**
- * What a member website can be built from: three designs, a curated colour palette, two type
+ * What a member website can be built from: four designs (Minimal added in Sprint 24a), a curated colour palette, two type
  * styles, the section types, and the FAQ answers CNG approves. Keeping choices curated is what
  * keeps every site professional, whoever builds it.
  */
 final class SiteLibrary
 {
-    public const TEMPLATES = ['modern', 'classic', 'bold'];
+    public const TEMPLATES = ['modern', 'classic', 'bold', 'minimal'];
 
     public const ACCENTS = ['crimson', 'noir', 'emerald', 'navy', 'plum', 'coral', 'gold', 'slate'];
 
@@ -79,6 +79,8 @@ final class SiteLibrary
         // Each design starts with a different order and look.
         if ($template === 'bold') {
             $sections = self::reorder($sections, ['hero', 'clothing', 'books', 'story', 'how', 'video', 'faq', 'social', 'contact', 'join']);
+        } elseif ($template === 'minimal') {
+            $sections = self::reorder($sections, ['hero', 'books', 'clothing', 'story', 'faq', 'contact', 'how', 'video', 'social', 'join']);
         } elseif ($template === 'classic') {
             $sections = self::reorder($sections, ['hero', 'story', 'books', 'how', 'clothing', 'faq', 'video', 'social', 'join', 'contact']);
         }
@@ -86,7 +88,7 @@ final class SiteLibrary
         return [
             'template' => $template,
             'theme' => ['accent' => match ($template) {
-                'classic' => 'noir', default => 'crimson'
+                'classic' => 'noir', 'minimal' => 'slate', default => 'crimson'
             }, 'font' => $template === 'classic' ? 'serif' : 'sans'],
             'language' => $language,
             'description' => $es ? "Libros y ropa de Charm Network Global con {$firstName}." : "Books and clothing from Charm Network Global with {$firstName}.",

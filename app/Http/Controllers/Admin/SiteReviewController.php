@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Domain\Sites\ClaimChecker;
 use App\Domain\Sites\MemberSite;
+use App\Domain\Sites\MemberSiteSettings;
 use App\Domain\Sites\SiteReviews;
 use App\Http\Presenters\SitePresenter;
 use App\Models\User;
@@ -18,29 +19,58 @@ use Inertia\Inertia;
 use Inertia\Response;
 use InvalidArgumentException;
 
-/** A19 · Member websites: the review queue and live sites. */
+/** A19 · Member websites: what went live, what the checker blocked, the (now small) review queue, and take-offline. */
 final class SiteReviewController
 {
-    public function index(Request $request): Response
+    /** Tabs: since Sprint 24a members publish instantly, so A19 opens on what went live recently. */
+    private const TABS = ['recent', 'blocked', 'in_review', 'published', 'changes_requested', 'unpublished', 'all'];
+
+    public function index(Request $request, MemberSiteSettings $settings): Response
     {
-        $status = in_array($request->query('status'), ['in_review', 'published', 'changes_requested', 'unpublished', 'all'], true) ? (string) $request->query('status') : 'in_review';
-        $sites = MemberSite::query()->with('member.user:id,name')->when($status !== 'all', fn ($q) => $q->where('status', $status))
-            ->orderByRaw('submitted_at IS NULL')->orderBy('submitted_at')->latest('updated_at')->paginate(25)->withQueryString();
+        $status = in_array($request->query('status'), self::TABS, true) ? (string) $request->query('status') : 'recent';
+        $recentSince = now()->subDays(7);
+        $blockedSince = now()->subDays(30);
+        $query = MemberSite::query()->with('member.user:id,name');
+        $query = match ($status) {
+            'recent' => $query->where('status', MemberSite::PUBLISHED)->where('published_at', '>=', $recentSince)->latest('published_at'),
+            'blocked' => $query->where('blocked_at', '>=', $blockedSince)->latest('blocked_at'),
+            'all' => $query->latest('updated_at'),
+            default => $query->where('status', $status)->orderByRaw('submitted_at IS NULL')->orderBy('submitted_at')->latest('updated_at'),
+        };
+        $sites = $query->paginate(25)->withQueryString();
 
         return Inertia::render('admin/sites', [
             'status' => $status,
+            'reviewFirstSite' => $settings->reviewFirstSite(),
             'counts' => MemberSite::query()->groupBy('status')->pluck(DB::raw('COUNT(*)'), 'status')->map(fn ($n): int => (int) $n)->all()
-                + ['all' => MemberSite::query()->count()],
+                + [
+                    'all' => MemberSite::query()->count(),
+                    'recent' => MemberSite::query()->where('status', MemberSite::PUBLISHED)->where('published_at', '>=', $recentSince)->count(),
+                    'blocked' => MemberSite::query()->where('blocked_at', '>=', $blockedSince)->count(),
+                ],
             'sites' => $sites->through(fn (MemberSite $s): array => [
                 'id' => $s->id, 'memberId' => $s->member_id, 'name' => $s->member->user->name, 'status' => $s->status, 'flags' => count($s->flags ?? []),
                 'firstTime' => ! $s->approved_once, 'submittedAt' => $s->submitted_at?->toIso8601String(), 'publishedAt' => $s->published_at?->toIso8601String(),
                 'reviewedAt' => $s->reviewed_at?->toIso8601String(), 'savedAt' => $s->updated_at?->toIso8601String(), 'reviewNote' => $s->review_note,
+                'blockedAt' => $s->blocked_at?->toIso8601String(),
+                'blocked' => array_map(fn (array $f): string => '“'.$f['phrase'].'” · '.(ClaimChecker::LABELS[$f['category']] ?? $f['category']), $s->blocked_flags ?? []),
                 // Live sites open at the member's link; any other site opens a staff-only preview of what the member
                 // made (test observation: the link showed the company page because the site is not live).
                 'link' => $s->isLive() ? url('/'.$s->member->linkSlug()) : route('admin.sites.preview', $s),
                 'live' => $s->isLive(),
             ]),
         ]);
+    }
+
+    /** 24a · "Review a member's first website before it goes live" (default off). */
+    public function settings(Request $request, MemberSiteSettings $settings): RedirectResponse
+    {
+        $data = $request->validate(['review_first_site' => ['required', 'boolean'], 'reason' => ['required', 'string', 'min:5', 'max:300']]);
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+        $settings->setReviewFirstSite((bool) $data['review_first_site'], (string) $data['reason'], $user);
+
+        return back()->with('status', $data['review_first_site'] ? 'First websites now wait for review.' : 'Members now publish straight away.');
     }
 
     public function show(MemberSite $site, SitePresenter $presenter): Response
@@ -83,7 +113,7 @@ final class SiteReviewController
             throw ValidationException::withMessages(['reason' => $e->getMessage()]);
         }
 
-        $from = in_array($request->input('from'), ['in_review', 'published', 'changes_requested', 'unpublished', 'all'], true) ? (string) $request->input('from') : null;
+        $from = in_array($request->input('from'), self::TABS, true) ? (string) $request->input('from') : null;
 
         return redirect()->route('admin.sites', $from === null ? [] : ['status' => $from])->with('status', match ($data['action']) {
             'approve' => 'Approved. The website is live and the member has been told.',

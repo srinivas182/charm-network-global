@@ -4,6 +4,7 @@ use App\Domain\Members\Member;
 use App\Domain\Members\UsernamePolicy;
 use App\Domain\Sites\ClaimChecker;
 use App\Domain\Sites\MemberSite;
+use App\Domain\Sites\MemberSiteSettings;
 use App\Domain\Sites\SiteContent;
 use App\Domain\Sites\SiteLibrary;
 use App\Domain\Sites\SitePhoto;
@@ -47,7 +48,7 @@ it('creates a complete, publishable website from each design in one click', func
 
     $this->actingAs($m->user)->get('/website')->assertOk()
         ->assertInertia(fn ($p) => $p->component('website')->where('site.status', 'draft')->where('preview.member.firstName', 'Jane'));
-})->with(['modern', 'classic', 'bold']);
+})->with(['modern', 'classic', 'bold', 'minimal']);
 
 it('cleans what the builder sends', function () {
     $draft = SiteLibrary::starter('modern', 'Ana');
@@ -102,7 +103,8 @@ it('flags income, lifestyle, health and guarantee claims in English and Spanish'
         ->and(collect($flags)->pluck('field')->unique()->values()->all())->toBe(['story.body', 'hero.subheadline', 'join.text']);
 });
 
-it('sends a first website to review, publishes it when approved, then publishes clean edits straight away', function () {
+it('with first-site review switched on, sends a first website to review, publishes it when approved, then publishes clean edits straight away', function () {
+    app(MemberSiteSettings::class)->setReviewFirstSite(true, 'CNG wants to see first sites', owner());
     $m = activeMember();
     $site = startSite($m);
 
@@ -127,14 +129,13 @@ it('sends a first website to review, publishes it when approved, then publishes 
     $this->actingAs($m->user)->post('/website/publish')->assertRedirect();
     expect($site->fresh()->status)->toBe(MemberSite::PUBLISHED)->and($site->fresh()->live['sections'][0]['data']['headline'])->toBe('Welcome to my book club');
 
-    // A risky claim goes back to review, and the live version stays as it was.
+    // Sprint 24a: a risky claim is blocked at publish with an explanation; the live version stays as it was.
     $draft['sections'][0]['data']['headline'] = 'Earn six figures from home';
     $this->actingAs($m->user)->putJson('/website/draft', ['draft' => $draft])->assertOk()->assertJsonPath('site.flags.0.category', 'income');
-    $this->actingAs($m->user)->post('/website/publish');
-    expect($site->fresh()->status)->toBe(MemberSite::IN_REVIEW)->and($site->fresh()->live['sections'][0]['data']['headline'])->toBe('Welcome to my book club');
+    $this->actingAs($m->user)->post('/website/publish')->assertSessionHasErrors(['publish' => 'Not published yet. Change this wording, then publish again. Remove “six figures”: income promises are not allowed.']);
+    expect($site->fresh()->status)->toBe(MemberSite::PUBLISHED)->and($site->fresh()->live['sections'][0]['data']['headline'])->toBe('Welcome to my book club')
+        ->and($site->fresh()->blocked_at)->not->toBeNull();
 
-    $this->actingAs(staff('compliance'))->post("/admin/sites/{$site->id}/decide", ['action' => 'changes', 'reason' => 'Please remove the income claim'])->assertRedirect();
-    expect($site->fresh()->status)->toBe(MemberSite::CHANGES_REQUESTED);
     $this->flushSession();
     $this->get('/'.$m->linkSlug())->assertInertia(fn ($p) => $p->component('member-site')->where('site.sections.0.data.headline', 'Welcome to my book club'));
 });
@@ -146,15 +147,20 @@ it('lets staff take a website offline, and the link falls back to the company pa
     approveSite($site);
 
     $this->actingAs(staff('support'))->post("/admin/sites/{$site->id}/decide", ['action' => 'unpublish', 'reason' => 'Complaint received'])->assertRedirect();
-    expect($site->fresh()->status)->toBe(MemberSite::UNPUBLISHED)->and($site->fresh()->approved_once)->toBeFalse();
+    expect($site->fresh()->status)->toBe(MemberSite::UNPUBLISHED)->and($site->fresh()->held_by_staff)->toBeTrue();
     $this->flushSession();
     $this->get('/'.$m->linkSlug())->assertInertia(fn ($p) => $p->component('site/page'));
+
+    // Sprint 24a: after staff take a site offline, the member's next publish waits for review.
+    $this->actingAs($m->user)->post('/website/publish');
+    expect($site->fresh()->status)->toBe(MemberSite::IN_REVIEW);
 
     $this->actingAs(staff('finance'))->get('/admin/sites')->assertForbidden();
     $this->actingAs($m->user)->get('/admin/sites')->assertForbidden();
 });
 
 it('lets staff preview a site that is not live, counts every tab, and keeps the tab after a decision (round 3)', function () {
+    app(MemberSiteSettings::class)->setReviewFirstSite(true, 'CNG wants to see first sites', owner());
     $m = activeMember();
     $site = startSite($m);
     $this->actingAs($m->user)->post('/website/publish');
@@ -193,7 +199,7 @@ it('shows a cancelled member\'s visitors the company page instead of their websi
     $this->get('/')->assertInertia(fn ($p) => $p->component('site/page'));
 });
 
-it('crops photos square, strips hidden data, and keeps new photos private until reviewed', function () {
+it('crops photos square, strips hidden data, and keeps new photos private until published', function () {
     $m = activeMember();
     $site = startSite($m);
 
@@ -206,11 +212,10 @@ it('crops photos square, strips hidden data, and keeps new photos private until 
     $this->actingAs($m->user)->get($url)->assertOk()->assertHeader('content-type', 'image/jpeg');
     $this->flushSession();
     auth()->logout();
-    $this->get($url)->assertNotFound(); // not public before review
+    $this->get($url)->assertNotFound(); // not public before it is published
 
     $this->actingAs($m->user)->post('/website/publish');
-    expect($site->fresh()->status)->toBe(MemberSite::IN_REVIEW);
-    approveSite($site);
+    expect($site->fresh()->status)->toBe(MemberSite::PUBLISHED); // Sprint 24a: photos no longer wait for review
     auth()->logout();
     $this->get($url)->assertOk();
 

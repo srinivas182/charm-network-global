@@ -98,9 +98,22 @@ function Section({ section, index, ctx }: { section: SiteSection; index: number;
     const { w, heading, dark, site } = ctx;
     // Bands alternate; in the Bold design the dark bands fall on even positions so they never touch the dark top section.
     const alt = dark ? index % 2 === 0 : index % 2 === 1;
+    const minimal = site.template === 'minimal';
     const band = cn(
         'px-4 py-14 @2xl:py-20',
-        dark ? (alt ? 'bg-[#1A1617] text-white' : 'bg-white') : site.template === 'classic' ? (alt ? 'bg-white' : '') : alt ? 'bg-slate-50' : '',
+        minimal
+            ? 'border-t border-slate-100'
+            : dark
+              ? alt
+                  ? 'bg-[#1A1617] text-white'
+                  : 'bg-white'
+              : site.template === 'classic'
+                ? alt
+                    ? 'bg-white'
+                    : ''
+                : alt
+                  ? 'bg-slate-50'
+                  : '',
     );
     const title = (text: string) =>
         text && (
@@ -116,6 +129,24 @@ function Section({ section, index, ctx }: { section: SiteSection; index: number;
     switch (section.type) {
         case 'hero': {
             const [label, href] = cta[(d.cta as keyof typeof cta) ?? 'books'] ?? cta.books;
+            if (minimal) {
+                return (
+                    <section className="px-4 pt-14 pb-14 @2xl:pt-24 @2xl:pb-20">
+                        <div className="mx-auto max-w-3xl">
+                            <Photo ctx={ctx} className="w-24 rounded-full @2xl:w-28" />
+                            <h1 className={cn('mt-8 text-4xl font-semibold tracking-tight @2xl:text-5xl', heading)}>{d.headline}</h1>
+                            <p className="mt-4 max-w-2xl text-lg text-slate-600">{d.subheadline}</p>
+                            <A
+                                ctx={ctx}
+                                href={href}
+                                className="mt-8 inline-flex items-center gap-2 rounded-full border-2 border-[var(--accent)] px-6 py-2.5 font-semibold text-[var(--accent)]"
+                            >
+                                {label} <ArrowRight className="size-4" aria-hidden />
+                            </A>
+                        </div>
+                    </section>
+                );
+            }
             if (site.template === 'classic') {
                 return (
                     <section className="px-4 pt-14 pb-16 text-center @2xl:pt-20">

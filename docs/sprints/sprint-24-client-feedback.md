@@ -77,3 +77,11 @@ Dual-verified email change, phone number change, ID check without payment, 14-da
 - Members get "Payout of $X sent" when any batch is approved, then "paid" or "could not be completed" as before.
 - Tests: `tests/Feature/Sprint24/AutoPayoutsTest.php` (+2 todos: Paymenture API; schedule and limit confirmed by CNG).
 
+### 24a · Member websites: publish instantly, checked automatically — done
+- Builder: sections now reorder by drag and drop (dnd-kit, keyboard-accessible, arrows kept); the top section stays first. Fourth design **Minimal** (white space, products first) alongside Modern, Classic and Bold; English and Spanish starters as before.
+- `SiteEditor::publish` publishes straight away, photo included. Wording the claim checker flags **blocks** the publish; the member sees one line per phrase, e.g. "Remove “quit my job”: income promises are not allowed." (`ClaimChecker::explain`, EN/ES), and the live site is untouched. The attempt is kept (`blocked_at`, `blocked_flags`).
+- Legal footer and Income Disclosure link stay locked in the renderer on every design.
+- A19 is now a monitor: **Recently published** (7 days, the default tab), **Blocked at publish** (30 days, with the phrases), review queue, live, offline, all. Taking a site offline marks it `held_by_staff`, so its next publish is reviewed.
+- `MemberSiteSettings`: "Review a member's first website before it goes live", default **off**, switched on A19 with a reason (audited).
+- Sprint 16/17 tests updated to the new rules; new tests in `tests/Feature/Sprint24/MemberSitesPublishTest.php` (+1 todo: William's decision on first-site review).
+

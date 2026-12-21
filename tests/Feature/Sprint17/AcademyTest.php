@@ -110,7 +110,7 @@ it('can require "Sharing honestly" before a website is published', function () {
 
     finishCourse($m, course('sharing-honestly'));
     $this->actingAs($m->user)->post('/website/publish')->assertSessionHasNoErrors();
-    expect(MemberSite::query()->sole()->status)->toBe(MemberSite::IN_REVIEW)
+    expect(MemberSite::query()->sole()->status)->toBe(MemberSite::PUBLISHED) // Sprint 24a: published straight away
         ->and(DB::table('audit_logs')->where('action', 'academy.settings_changed')->value('reason'))->toBe('CNG decision');
 });
 

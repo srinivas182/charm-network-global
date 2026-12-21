@@ -8,7 +8,7 @@ export interface SiteSection {
 }
 
 export interface SiteContent {
-    template: 'modern' | 'classic' | 'bold';
+    template: 'modern' | 'classic' | 'bold' | 'minimal';
     theme: { accent: string; font: 'sans' | 'serif' };
     language: 'en' | 'es';
     description: string;
