@@ -150,7 +150,7 @@ final class PayoutService
             $balances = DB::table('commission_entries')->select('member_id', DB::raw('SUM(net_cents) as available'))
                 ->where('release_at', '<=', $now)->groupBy('member_id')->havingRaw('SUM(net_cents) >= ?', [$minimum])->get();
 
-            $batch = PayoutBatch::query()->where('status', PayoutBatch::DRAFT)->lockForUpdate()->first();
+            $batch = PayoutBatch::query()->where('status', PayoutBatch::DRAFT)->where('automatic', false)->lockForUpdate()->first();
             $batch?->payouts()->delete();
             $amounts = $balances->pluck('available', 'member_id')->map(fn ($c): int => (int) $c)->all();
             $ids = array_map('intval', array_keys($amounts));
@@ -195,7 +195,8 @@ final class PayoutService
     }
 
     /** Approves a funded draft batch. Amounts are re-checked against each wallet at this moment. */
-    public function approve(PayoutBatch $batch, string $fundingReference, User $actor): PayoutBatch
+    /** A null actor is the automatic payout run (24b). */
+    public function approve(PayoutBatch $batch, string $fundingReference, ?User $actor): PayoutBatch
     {
         $batch = DB::transaction(function () use ($batch, $fundingReference, $actor): PayoutBatch {
             $batch = PayoutBatch::query()->with('payouts.member')->whereKey($batch->id)->lockForUpdate()->firstOrFail();
@@ -244,7 +245,7 @@ final class PayoutService
                 'count' => $batch->payouts()->count(),
                 'total_cents' => $total,
                 'funding_reference' => $fundingReference,
-                'approved_by' => $actor->id,
+                'approved_by' => $actor?->id,
                 'approved_at' => $now,
             ])->save();
 
@@ -253,8 +254,9 @@ final class PayoutService
             return $batch;
         });
 
-        foreach ($batch->payouts()->pluck('id') as $id) {
-            SendPayout::dispatch((int) $id);
+        foreach ($batch->payouts()->with('member.user')->get() as $payout) {
+            SendPayout::dispatch($payout->id);
+            $payout->member->user->notify(new PayoutUpdate('sent', $payout->amount_cents));
         }
 
         return $batch->refresh();

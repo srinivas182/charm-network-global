@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Member;
 
 use App\Domain\Commissions\CommissionEntry;
 use App\Domain\Commissions\Wallet;
+use App\Domain\Payouts\NextPayout;
 use App\Domain\Payouts\Payout;
 use App\Domain\Payouts\PayoutBatch;
 use App\Domain\Payouts\PayoutProviders;
@@ -47,6 +48,7 @@ final class WalletController
             'deflation' => $wallet->deflationMeter($member),
             'paidOut' => $wallet->paidOut($member)->cents,
             'frozen' => $wallet->isFrozen($member),
+            'nextPayout' => app(NextPayout::class)->for($member),
             'payout' => [
                 'provider' => $providers->chosen(),
                 'account' => $payouts->account($member)?->masked(),

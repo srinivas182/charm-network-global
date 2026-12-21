@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonImmutable|null $approved_at
  * @property CarbonImmutable|null $sent_at
  * @property CarbonImmutable|null $created_at
+ * @property bool $automatic
  * @property-read Collection<int, Payout> $payouts
  */
 final class PayoutBatch extends Model
@@ -38,7 +39,7 @@ final class PayoutBatch extends Model
 
     protected function casts(): array
     {
-        return ['approved_at' => 'immutable_datetime', 'sent_at' => 'immutable_datetime', 'created_at' => 'immutable_datetime', 'total_cents' => 'integer', 'count' => 'integer'];
+        return ['approved_at' => 'immutable_datetime', 'sent_at' => 'immutable_datetime', 'created_at' => 'immutable_datetime', 'total_cents' => 'integer', 'count' => 'integer', 'automatic' => 'boolean'];
     }
 
     /** @return HasMany<Payout, $this> */

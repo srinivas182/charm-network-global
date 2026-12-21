@@ -68,3 +68,12 @@ Dual-verified email change, phone number change, ID check without payment, 14-da
 - The 3-day reminder already existed (`autoship_reminder_days`); its email now also says how to stop before the charge.
 - Help centre article "How Books and auto-ship work" (EN/ES), installed by migration without touching edited articles.
 - Tests: `tests/Feature/Sprint24/AutoshipMessagingTest.php` (+1 todo: wording approval by CNG and counsel).
+
+### 24b · Automatic payouts with a countdown — done
+- Every commission line (dashboard, wallet, commission history, A8 ledger) shows "Releases in N days · date" with a progress bar while held, and "Available since …" after (`resources/js/lib/release.ts`, tested in Vitest).
+- Wallet & payouts opens with "Next payout: date · estimated $X" (`NextPayout`): released money plus money that releases before that day, with every reason it would not be paid (checklist gates, minimum, over the automatic limit, paused).
+- `AutoPayoutSettings` (A7 card, SMS code + reason, audited): monthly on a day 1–28 (default the 1st) or weekly; per-member automatic limit (default $2,500); pause; "Record funding" adds what Finance sent to the provider.
+- `AutoPayoutRun` runs inside `cng:daily` on the payout day only, once: drafts with the usual gates, approves payouts within the limit and the funding, longest-waiting members first, in a batch marked *automatic*; the rest stays in the draft for Finance. If the provider refuses, the payouts go back to the draft and nothing leaves the wallets. Audited as `payouts.auto_run`.
+- Members get "Payout of $X sent" when any batch is approved, then "paid" or "could not be completed" as before.
+- Tests: `tests/Feature/Sprint24/AutoPayoutsTest.php` (+2 todos: Paymenture API; schedule and limit confirmed by CNG).
+
