@@ -294,6 +294,8 @@ Route::middleware(['auth', 'can:access-admin', 'admin.idle'])->prefix('admin')->
     Route::middleware('can:payouts.manage')->prefix('payouts')->name('payouts')->group(function () {
         Route::get('/', [PayoutsController::class, 'index']);
         Route::post('prepare', [PayoutsController::class, 'prepare'])->name('.prepare');
+        Route::post('auto', [PayoutsController::class, 'autoSettings'])->middleware('throttle:10,1')->name('.auto');
+        Route::post('fund', [PayoutsController::class, 'fund'])->middleware('throttle:10,1')->name('.fund');
         Route::post('{batch}/approve', [PayoutsController::class, 'approve'])->name('.approve');
         Route::post('payout/{payout}/resolve', [PayoutsController::class, 'resolve'])->name('.resolve');
     });

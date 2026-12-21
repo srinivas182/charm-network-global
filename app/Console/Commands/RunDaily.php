@@ -8,6 +8,7 @@ use App\Domain\Alerts\CycleAlerts;
 use App\Domain\Commerce\AnnualFees;
 use App\Domain\Commerce\Autoship;
 use App\Domain\Cycles\CycleEngine;
+use App\Domain\Payouts\AutoPayoutRun;
 use App\Domain\Payouts\PayoutService;
 use App\Domain\Recognition\Recognition;
 use App\Domain\Risk\RiskScanner;
@@ -76,6 +77,13 @@ final class RunDaily extends Command
                 report($e);
             }
 
+            $autoPayouts = ['ran' => false, 'paid' => 0, 'paidCents' => 0, 'leftForFinance' => 0, 'note' => ''];
+            try {
+                $autoPayouts = app(AutoPayoutRun::class)->runIfDue($today); // 24b: on the scheduled day only
+            } catch (Throwable $e) {
+                report($e);
+            }
+
             try {
                 $this->call('cng:shopify-reconcile');
             } catch (Throwable $e) {
@@ -90,6 +98,7 @@ final class RunDaily extends Command
                 ['Auto-ships approved / declined', "{$renewals['approved']} / {$renewals['declined']}"],
                 ['Instalments paid / failed', "{$feeRun['paid']} / {$feeRun['failed']}"],
                 ['Reminders sent', (string) $reminders],
+                ['Automatic payouts', $autoPayouts['ran'] ? "{$autoPayouts['paid']} sent, {$autoPayouts['leftForFinance']} left for Finance" : 'not a payout day'],
             ]);
         } finally {
             $lock->release();

@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Domain\Commissions\CommissionEntry;
 use App\Domain\Integrations\IntegrationNotConfigured;
+use App\Domain\Payouts\AutoPayoutSettings;
 use App\Domain\Payouts\Payout;
 use App\Domain\Payouts\PayoutBatch;
 use App\Domain\Payouts\PayoutProviders;
@@ -13,7 +14,10 @@ use App\Domain\Payouts\PayoutResult;
 use App\Domain\Payouts\PayoutService;
 use App\Http\Auth\StepUpCode;
 use App\Models\User;
+use App\Support\Audit\AuditLog;
 use App\Support\Audit\AuditLogger;
+use App\Support\Clock\PlatformClock;
+use App\Support\Money\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -31,7 +35,9 @@ final class PayoutsController
     public function index(PayoutProviders $providers): Response
     {
         $now = now();
-        $draft = PayoutBatch::query()->where('status', PayoutBatch::DRAFT)->with('payouts.member.user:id,name', 'payouts.account')->latest('id')->first();
+        $draft = PayoutBatch::query()->where('status', PayoutBatch::DRAFT)->where('automatic', false)->with('payouts.member.user:id,name', 'payouts.account')->latest('id')->first();
+        $auto = app(AutoPayoutSettings::class);
+        $autoSettings = $auto->get();
 
         try {
             $sender = $providers->active()->name();
@@ -60,6 +66,10 @@ final class PayoutsController
                 ])->all(),
             ],
             'blocked' => Cache::get('payouts.blocked', []),
+            'auto' => $autoSettings + [
+                'nextRunOn' => $auto->nextRunOn(app(PlatformClock::class)->today()->addDays($autoSettings['last_run_on'] === app(PlatformClock::class)->today()->toDateString() ? 1 : 0))->toDateString(),
+                'lastRun' => AuditLog::query()->where('action', 'payouts.auto_run')->latest('id')->first(['reason', 'meta', 'created_at'])?->only(['reason', 'meta', 'created_at']),
+            ],
             'needsCheck' => Payout::query()->with('member.user:id,name')->where('status', Payout::SENT)->whereNotNull('failure')->latest('id')->limit(50)->get()
                 ->map(fn (Payout $p): array => ['id' => $p->id, 'memberId' => $p->member_id, 'name' => $p->member->user->name, 'cents' => $p->amount_cents, 'note' => (string) $p->failure])->all(),
             'batches' => PayoutBatch::query()->where('status', '!=', PayoutBatch::DRAFT)->withCount([
@@ -75,6 +85,7 @@ final class PayoutsController
                 'failed' => (int) $b->getAttribute('failed_count'),
                 'funding' => $b->funding_reference,
                 'approvedAt' => $b->approved_at?->toIso8601String(),
+                'automatic' => $b->automatic,
             ])->all(),
         ]);
     }
@@ -106,6 +117,49 @@ final class PayoutsController
         }
 
         return back()->with('status', "Batch {$batch->id} approved: {$batch->count} payout(s) are being sent.");
+    }
+
+    /** 24b · Schedule, automatic limit and pause switch for automatic payouts. */
+    public function autoSettings(Request $request, AutoPayoutSettings $settings, StepUpCode $stepUp): RedirectResponse
+    {
+        $data = $request->validate([
+            'enabled' => ['required', 'boolean'],
+            'paused' => ['required', 'boolean'],
+            'frequency' => ['required', 'in:monthly,weekly'],
+            'day_of_month' => ['required', 'integer', 'between:1,28'],
+            'weekday' => ['required', 'integer', 'between:1,7'],
+            'auto_limit_cents' => ['required', 'integer', 'between:0,10000000'],
+            'reason' => ['required', 'string', 'min:5', 'max:300'],
+            'code' => ['required', 'string', 'max:12'],
+        ]);
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+        $stepUp->verify($user, $data['code']);
+
+        try {
+            $settings->save($data, (string) $data['reason'], $user);
+        } catch (InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['auto' => $e->getMessage()]);
+        }
+
+        return back()->with('status', $data['paused'] ? 'Automatic payouts are paused.' : 'Automatic payout settings saved.');
+    }
+
+    /** 24b · Finance records money sent to the payout provider; automatic runs never pay more than this. */
+    public function fund(Request $request, AutoPayoutSettings $settings, StepUpCode $stepUp): RedirectResponse
+    {
+        $data = $request->validate([
+            'amount_cents' => ['required', 'integer', 'between:1,100000000'],
+            'reference' => ['required', 'string', 'min:3', 'max:120'],
+            'code' => ['required', 'string', 'max:12'],
+        ]);
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+        $stepUp->verify($user, $data['code']);
+
+        $total = $settings->addFunding((int) $data['amount_cents'], (string) $data['reference'], $user);
+
+        return back()->with('status', 'Funding recorded. Available for automatic payouts: '.Money::cents($total)->format().'.');
     }
 
     /** A payout left "to check": finance confirms in the provider's portal whether it was paid. */

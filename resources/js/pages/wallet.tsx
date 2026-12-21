@@ -39,10 +39,11 @@ interface Props {
     paidOut: number;
     frozen: boolean;
     payout: PayoutInfo;
+    nextPayout: { on: string | null; estimatedCents: number; automatic: boolean; notes: string[] };
 }
 
 /** D8 · Wallet & payouts. */
-export default function WalletPage({ available, held, earned, nextRelease, releases, deflation, recent, paidOut, payout }: Props) {
+export default function WalletPage({ available, held, earned, nextRelease, releases, deflation, recent, paidOut, payout, nextPayout }: Props) {
     const { flash } = usePage<SharedData>().props;
     const ready = payout.blockers.length === 0;
 
@@ -63,6 +64,39 @@ export default function WalletPage({ available, held, earned, nextRelease, relea
                         )}
                     </p>
                 )}
+
+                <section
+                    aria-label={__('Next payout')}
+                    className={cn(
+                        'flex flex-wrap items-start gap-3 rounded-xl border p-4',
+                        nextPayout.notes.length === 0 ? 'border-emerald-200 bg-emerald-50/60' : 'border-amber-200 bg-amber-50/60',
+                    )}
+                >
+                    <CalendarClock className="mt-0.5 size-5 shrink-0 text-[#990000]" aria-hidden />
+                    <div className="min-w-0 flex-1">
+                        <p className="font-semibold">
+                            {nextPayout.on
+                                ? __('Next payout: :date · estimated :amount', {
+                                      date: formatDate(nextPayout.on),
+                                      amount: formatCents(nextPayout.estimatedCents),
+                                  })
+                                : __('Next payout: paid by Finance · estimated :amount', { amount: formatCents(nextPayout.estimatedCents) })}
+                        </p>
+                        {nextPayout.notes.length === 0 ? (
+                            <p className="text-muted-foreground text-sm">
+                                {__('Sent automatically to your payout account. The estimate includes money that releases before that day.')}
+                            </p>
+                        ) : (
+                            <ul className="mt-1 grid gap-0.5 text-sm text-amber-900">
+                                {nextPayout.notes.map((n) => (
+                                    <li key={n} className="flex gap-1.5">
+                                        <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden /> {__(n)}
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </div>
+                </section>
 
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     <Card>

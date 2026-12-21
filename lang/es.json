@@ -1623,5 +1623,18 @@
     "on day 1 of your next cycle (in :days days)": "el día 1 de tu próximo ciclo (en :days días)",
     "today": "hoy",
     "Auto-ship confirmation": "Confirmación del envío automático",
-    "The terms you agreed to when auto-ship starts, to keep.": "Los términos que aceptaste cuando empieza el envío automático, para guardar."
+    "The terms you agreed to when auto-ship starts, to keep.": "Los términos que aceptaste cuando empieza el envío automático, para guardar.",
+    "Automatic payouts are paused: Finance pays released money by hand": "Los pagos automáticos están en pausa: Finanzas paga a mano el dinero liberado",
+    "Available since :date": "Disponible desde el :date",
+    "Hold period": "Periodo de retención",
+    "It is on its way to your payout account. We will tell you when it arrives.": "Va en camino a tu cuenta de pagos. Te avisaremos cuando llegue.",
+    "Next payout": "Próximo pago",
+    "Next payout: :date · estimated :amount": "Próximo pago: :date · estimado :amount",
+    "Next payout: paid by Finance · estimated :amount": "Próximo pago: lo hace Finanzas · estimado :amount",
+    "Over :limit: Finance approves it by hand": "Más de :limit: Finanzas lo aprueba a mano",
+    "Payout of :amount sent": "Pago de :amount enviado",
+    "Releases in 1 day · :date": "Se libera en 1 día · :date",
+    "Releases in :days days · :date": "Se libera en :days días · :date",
+    "Sent automatically to your payout account. The estimate includes money that releases before that day.": "Se envía automáticamente a tu cuenta de pagos. El estimado incluye el dinero que se libera antes de ese día.",
+    "Under the :minimum payout minimum": "Por debajo del mínimo de pago de :minimum"
 }

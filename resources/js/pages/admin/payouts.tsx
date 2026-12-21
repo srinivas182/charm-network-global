@@ -1,3 +1,4 @@
+import AutoPayoutsCard, { type AutoPayouts } from '@/components/cng/auto-payouts-card';
 import SmsConfirm from '@/components/cng/sms-confirm';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -25,6 +26,7 @@ interface Props {
         items: { memberId: number; name: string; cents: number; account: string }[];
     } | null;
     blocked: { memberId: number; name: string; cents: number; reasons: string[] }[];
+    auto: AutoPayouts;
     needsCheck: { id: number; memberId: number; name: string; cents: number; note: string }[];
     batches: {
         id: number;
@@ -36,13 +38,14 @@ interface Props {
         failed: number;
         funding: string | null;
         approvedAt: string | null;
+        automatic: boolean;
     }[];
 }
 
 const providerName = { paymenture: 'Paymenture', payquicker: 'PayQuicker' } as const;
 
 /** A7 · Escrow and payouts. */
-export default function Payouts({ provider, sender, owed, draft, blocked, needsCheck, batches }: Props) {
+export default function Payouts({ provider, sender, owed, draft, blocked, auto, needsCheck, batches }: Props) {
     const { flash, errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const [funding, setFunding] = useState('');
     const [code, setCode] = useState('');
@@ -131,6 +134,8 @@ export default function Payouts({ provider, sender, owed, draft, blocked, needsC
                         </Card>
                     ))}
                 </div>
+
+                <AutoPayoutsCard auto={auto} errors={errors} />
 
                 <Card>
                     <CardHeader>
@@ -278,6 +283,7 @@ export default function Payouts({ provider, sender, owed, draft, blocked, needsC
                                         <tr key={b.id} className="border-t">
                                             <td className="py-1.5">
                                                 #{b.id} <Badge variant="outline">{b.status}</Badge>
+                                                {b.automatic && <Badge className="ml-1 bg-sky-700">automatic</Badge>}
                                                 <span className="text-muted-foreground block text-xs">{b.provider}</span>
                                             </td>
                                             <td className="text-xs">{formatDateTime(b.approvedAt)}</td>

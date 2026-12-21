@@ -1,5 +1,6 @@
 import { __ } from '@/lib/i18n';
 import { formatCents } from '@/lib/money';
+import { releaseCountdown } from '@/lib/release';
 import { cn } from '@/lib/utils';
 import { type CommissionLine, formatDateTime } from '@/types/commerce';
 import { BookOpen, ChevronDown, Lock, RotateCcw, Shirt, SkipForward, Wallet } from 'lucide-react';
@@ -52,12 +53,7 @@ export default function CommissionLineRow({ line, showMember = false }: { line: 
                     >
                         {formatCents(line.netCents)}
                     </span>
-                    <span className="text-muted-foreground flex items-center justify-end gap-1 text-xs">
-                        {line.held && line.netCents > 0 && <Lock className="size-3" />}
-                        {line.held && line.netCents > 0
-                            ? __('releases :date', { date: formatDateTime(line.releaseAt).split(',').slice(0, 2).join(',') })
-                            : formatDateTime(line.earnedAt).split(',').slice(0, 2).join(',')}
-                    </span>
+                    <ReleaseStatus line={line} />
                 </span>
                 <ChevronDown className={cn('text-muted-foreground mt-0.5 size-4 shrink-0 transition', open && 'rotate-180')} />
             </button>
@@ -120,5 +116,41 @@ export default function CommissionLineRow({ line, showMember = false }: { line: 
                 </dl>
             )}
         </li>
+    );
+}
+
+const shortDate = (iso: string) => formatDateTime(iso).split(',').slice(0, 2).join(',');
+
+/** Sprint 24b · "Releases in 8 days · Dec 29" with a progress bar while held; "Available since …" after. */
+function ReleaseStatus({ line }: { line: CommissionLine }) {
+    if (line.netCents <= 0 || line.kind === 'skipped') {
+        return <span className="text-muted-foreground block text-xs">{shortDate(line.earnedAt)}</span>;
+    }
+
+    const c = releaseCountdown(line.earnedAt, line.releaseAt);
+
+    if (!c.held) {
+        return <span className="text-muted-foreground block text-xs">{__('Available since :date', { date: shortDate(line.releaseAt) })}</span>;
+    }
+
+    return (
+        <span className="block text-xs text-amber-800 dark:text-amber-300">
+            <span className="flex items-center justify-end gap-1">
+                <Lock className="size-3" aria-hidden />
+                {c.daysLeft === 1
+                    ? __('Releases in 1 day · :date', { date: shortDate(line.releaseAt) })
+                    : __('Releases in :days days · :date', { days: c.daysLeft, date: shortDate(line.releaseAt) })}
+            </span>
+            <span
+                className="bg-muted mt-1 ml-auto block h-1 w-28 overflow-hidden rounded-full"
+                role="progressbar"
+                aria-label={__('Hold period')}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(c.progress * 100)}
+            >
+                <span className="block h-full rounded-full bg-amber-500" style={{ width: `${Math.round(c.progress * 100)}%` }} />
+            </span>
+        </span>
     );
 }
