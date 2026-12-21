@@ -11,6 +11,9 @@ import { __ } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { formatDateTime } from '@/types/commerce';
+import { closestCenter, DndContext, type DragEndEvent, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
+import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     AlertTriangle,
@@ -22,6 +25,7 @@ import {
     ExternalLink,
     Eye,
     EyeOff,
+    GripVertical,
     ImagePlus,
     LoaderCircle,
     Mail,
@@ -39,6 +43,7 @@ interface Flag {
     category: string;
     phrase: string;
     label: string;
+    explain: string;
 }
 
 interface SiteState {
@@ -52,6 +57,8 @@ interface SiteState {
     reviewNote: string | null;
     publishedAt: string | null;
     savedAt: string | null;
+    reviewFirst: boolean;
+    heldByStaff: boolean;
 }
 
 interface Question {
@@ -96,6 +103,7 @@ const TEMPLATES: Record<string, { name: string; text: string }> = {
     modern: { name: 'Modern', text: 'Clean and bright, your photo beside your headline.' },
     classic: { name: 'Classic', text: 'Warm and elegant, centred, with a round photo.' },
     bold: { name: 'Bold', text: 'Dark and striking, big type for a confident look.' },
+    minimal: { name: 'Minimal', text: 'Quiet and simple: lots of white space, products first.' },
 };
 
 /** Choosing a design also applies its colour and heading style; both can be changed afterwards. */
@@ -103,6 +111,7 @@ const TEMPLATE_THEME: Record<string, SiteContent['theme']> = {
     modern: { accent: 'crimson', font: 'sans' },
     classic: { accent: 'noir', font: 'serif' },
     bold: { accent: 'crimson', font: 'sans' },
+    minimal: { accent: 'slate', font: 'sans' },
 };
 
 const STATUS: Record<SiteState['status'], { label: string; className: string }> = {
@@ -166,7 +175,7 @@ function Start() {
                 </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-6">
-                <div className="grid gap-4 md:grid-cols-3">
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     {Object.entries(TEMPLATES).map(([key, t]) => (
                         <button
                             key={key}
@@ -205,6 +214,21 @@ function Start() {
 
 /** A small drawing of each design, so people can choose without reading. */
 function TemplateThumb({ template }: { template: string }) {
+    if (template === 'minimal') {
+        return (
+            <span className="block bg-white p-4">
+                <span className="flex items-center gap-3">
+                    <span className="size-9 shrink-0 rounded-full bg-slate-200" />
+                    <span className="grid flex-1 gap-1.5">
+                        <span className="h-2.5 w-3/4 rounded bg-slate-800" />
+                        <span className="h-1.5 w-full rounded bg-slate-300" />
+                    </span>
+                </span>
+                <span className="mt-3 block h-px w-full bg-slate-200" />
+                <span className="mt-2 block h-3.5 w-14 rounded-full border border-slate-700" />
+            </span>
+        );
+    }
     if (template === 'bold') {
         return (
             <span className="block bg-[#111214] p-4">
@@ -312,6 +336,27 @@ function Builder({ site, preview, library, link, canPublish, academyGate }: Prop
             return { ...d, sections: next };
         });
 
+    // Sprint 24a · drag-and-drop ordering; the top section (photo and headline) always stays first.
+    const sensors = useSensors(
+        useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+        useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+    );
+    const onDragEnd = (e: DragEndEvent) => {
+        if (!e.over || e.active.id === e.over.id) return;
+        setDraft((d) => {
+            const from = d.sections.findIndex((x) => x.type === e.active.id);
+            const to = Math.max(
+                1,
+                d.sections.findIndex((x) => x.type === e.over!.id),
+            );
+            if (from < 1) return d;
+            const next = [...d.sections];
+            const [moved] = next.splice(from, 1);
+            next.splice(to, 0, moved);
+            return { ...d, sections: next };
+        });
+    };
+
     const status = STATUS[server.status];
     const blocked = saving === 'saving' || saving === 'error';
 
@@ -347,13 +392,11 @@ function Builder({ site, preview, library, link, canPublish, academyGate }: Prop
                         {server.flags.length > 0 && (
                             <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
                                 <p className="flex items-center gap-2 font-medium">
-                                    <AlertTriangle className="size-4" aria-hidden /> {__('CNG will check these words before they go live')}
+                                    <AlertTriangle className="size-4" aria-hidden /> {__('Change these words before you publish')}
                                 </p>
                                 <ul className="mt-1 list-disc pl-5">
                                     {server.flags.map((f, i) => (
-                                        <li key={i}>
-                                            “{f.phrase}” · {f.label}
-                                        </li>
+                                        <li key={i}>{f.explain || `“${f.phrase}” · ${f.label}`}</li>
                                     ))}
                                 </ul>
                                 <p className="mt-1 text-xs">
@@ -376,6 +419,7 @@ function Builder({ site, preview, library, link, canPublish, academyGate }: Prop
                                     !canPublish ||
                                     academyGate !== null ||
                                     blocked ||
+                                    server.flags.length > 0 ||
                                     (!server.hasChanges && server.status === 'published') ||
                                     server.status === 'in_review'
                                 }
@@ -389,9 +433,13 @@ function Builder({ site, preview, library, link, canPublish, academyGate }: Prop
                                 </a>
                             </Button>
                         </div>
-                        {!server.approvedOnce && (
+                        {server.reviewFirst || server.heldByStaff ? (
                             <p className="text-muted-foreground text-xs">
-                                {__('Your first website is checked by CNG before it goes live, usually within one business day.')}
+                                {__('CNG checks this website before it goes live, usually within one business day.')}
+                            </p>
+                        ) : (
+                            <p className="text-muted-foreground text-xs">
+                                {__('Publishing is instant. The legal footer and Income Disclosure link are added to every page for you.')}
                             </p>
                         )}
                         {server.isLive && (
@@ -555,61 +603,27 @@ function Builder({ site, preview, library, link, canPublish, academyGate }: Prop
                 </Panel>
 
                 <Panel title={__('Sections')} id="sections" open={open} setOpen={setOpen} always>
-                    <ol className="grid gap-2">
-                        {draft.sections.map((s, i) => (
-                            <li key={s.type} className="rounded-lg border">
-                                <div className="flex items-center gap-1 p-2">
-                                    <button
-                                        type="button"
-                                        className="flex flex-1 items-center gap-2 text-left text-sm font-medium"
-                                        aria-expanded={open === s.type}
-                                        onClick={() => setOpen(open === s.type ? null : s.type)}
+                    <p className="text-muted-foreground text-xs">{__('Drag a section by its handle to move it, or use the arrows.')}</p>
+                    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+                        <SortableContext items={draft.sections.map((s) => s.type)} strategy={verticalListSortingStrategy}>
+                            <ol className="grid gap-2">
+                                {draft.sections.map((s, i) => (
+                                    <SortableSection
+                                        key={s.type}
+                                        section={s}
+                                        index={i}
+                                        count={draft.sections.length}
+                                        open={open === s.type}
+                                        onToggle={() => setOpen(open === s.type ? null : s.type)}
+                                        onMove={(by) => move(i, by)}
+                                        onShow={() => updateSection(s.type, { enabled: !s.enabled })}
                                     >
-                                        <ChevronDown className={cn('size-4 transition', open === s.type && 'rotate-180')} aria-hidden />
-                                        <span className={cn(!s.enabled && 'text-muted-foreground line-through')}>{__(SECTION_NAMES[s.type])}</span>
-                                    </button>
-                                    {s.type !== 'hero' && (
-                                        <>
-                                            <Button
-                                                size="icon"
-                                                variant="ghost"
-                                                className="size-8"
-                                                disabled={i <= 1}
-                                                onClick={() => move(i, -1)}
-                                                aria-label={__('Move up')}
-                                            >
-                                                <ArrowUp className="size-4" />
-                                            </Button>
-                                            <Button
-                                                size="icon"
-                                                variant="ghost"
-                                                className="size-8"
-                                                disabled={i === draft.sections.length - 1}
-                                                onClick={() => move(i, 1)}
-                                                aria-label={__('Move down')}
-                                            >
-                                                <ArrowDown className="size-4" />
-                                            </Button>
-                                            <Button
-                                                size="icon"
-                                                variant="ghost"
-                                                className="size-8"
-                                                onClick={() => updateSection(s.type, { enabled: !s.enabled })}
-                                                aria-label={s.enabled ? __('Hide section') : __('Show section')}
-                                            >
-                                                {s.enabled ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
-                                            </Button>
-                                        </>
-                                    )}
-                                </div>
-                                {open === s.type && (
-                                    <div className="grid gap-3 border-t p-3">
                                         <SectionFields section={s} library={library} onChange={(data) => updateSection(s.type, { data })} />
-                                    </div>
-                                )}
-                            </li>
-                        ))}
-                    </ol>
+                                    </SortableSection>
+                                ))}
+                            </ol>
+                        </SortableContext>
+                    </DndContext>
                 </Panel>
 
                 <Panel title={__('Search & sharing')} id="seo" open={open} setOpen={setOpen}>
@@ -978,5 +992,100 @@ function Results({ results, link }: { results: NonNullable<Props['results']>; li
                 </CardContent>
             </Card>
         </div>
+    );
+}
+
+/** One section in the builder list: drag handle, arrows, show/hide, and its fields when open. */
+function SortableSection({
+    section: s,
+    index: i,
+    count,
+    open,
+    onToggle,
+    onMove,
+    onShow,
+    children,
+}: {
+    section: SiteSection;
+    index: number;
+    count: number;
+    open: boolean;
+    onToggle: () => void;
+    onMove: (by: number) => void;
+    onShow: () => void;
+    children: React.ReactNode;
+}) {
+    const fixed = s.type === 'hero';
+    const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
+        id: s.type,
+        disabled: fixed,
+    });
+
+    return (
+        <li
+            ref={setNodeRef}
+            style={{ transform: CSS.Transform.toString(transform), transition }}
+            className={cn('bg-card rounded-lg border', isDragging && 'relative z-10 shadow-lg ring-2 ring-[#990000]/40')}
+        >
+            <div className="flex items-center gap-1 p-2">
+                {fixed ? (
+                    <span className="size-8" aria-hidden />
+                ) : (
+                    <button
+                        type="button"
+                        ref={setActivatorNodeRef}
+                        {...attributes}
+                        {...listeners}
+                        className="text-muted-foreground hover:text-foreground flex size-8 cursor-grab touch-none items-center justify-center rounded active:cursor-grabbing"
+                        aria-label={__('Drag to move the :section section', { section: __(SECTION_NAMES[s.type]) })}
+                    >
+                        <GripVertical className="size-4" />
+                    </button>
+                )}
+                <button
+                    type="button"
+                    className="flex flex-1 items-center gap-2 text-left text-sm font-medium"
+                    aria-expanded={open}
+                    onClick={onToggle}
+                >
+                    <ChevronDown className={cn('size-4 transition', open && 'rotate-180')} aria-hidden />
+                    <span className={cn(!s.enabled && 'text-muted-foreground line-through')}>{__(SECTION_NAMES[s.type])}</span>
+                </button>
+                {!fixed && (
+                    <>
+                        <Button
+                            size="icon"
+                            variant="ghost"
+                            className="size-8"
+                            disabled={i <= 1}
+                            onClick={() => onMove(-1)}
+                            aria-label={__('Move up')}
+                        >
+                            <ArrowUp className="size-4" />
+                        </Button>
+                        <Button
+                            size="icon"
+                            variant="ghost"
+                            className="size-8"
+                            disabled={i === count - 1}
+                            onClick={() => onMove(1)}
+                            aria-label={__('Move down')}
+                        >
+                            <ArrowDown className="size-4" />
+                        </Button>
+                        <Button
+                            size="icon"
+                            variant="ghost"
+                            className="size-8"
+                            onClick={onShow}
+                            aria-label={s.enabled ? __('Hide section') : __('Show section')}
+                        >
+                            {s.enabled ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
+                        </Button>
+                    </>
+                )}
+            </div>
+            {open && <div className="grid gap-3 border-t p-3">{children}</div>}
+        </li>
     );
 }

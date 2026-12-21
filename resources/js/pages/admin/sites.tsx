@@ -1,12 +1,15 @@
 import Pager, { type Paginated } from '@/components/cng/pager';
+import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import { type SharedData } from '@/types';
 import { formatDateTime } from '@/types/commerce';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { AlertTriangle, ExternalLink } from 'lucide-react';
+import { useState } from 'react';
 
 interface Row {
     id: number;
@@ -22,9 +25,13 @@ interface Row {
     reviewNote: string | null;
     link: string;
     live: boolean;
+    blockedAt: string | null;
+    blocked: string[];
 }
 
 const LABELS: Record<string, string> = {
+    recent: 'Recently published',
+    blocked: 'Blocked at publish',
     in_review: 'Waiting for review',
     published: 'Live',
     changes_requested: 'Changes requested',
@@ -34,7 +41,8 @@ const LABELS: Record<string, string> = {
 };
 
 /** The date that matters for each state, with what happened then. */
-function when(s: Row): string {
+function when(s: Row, tab: string): string {
+    if (tab === 'blocked' && s.blockedAt) return `Blocked ${formatDateTime(s.blockedAt)}`;
     if (s.status === 'in_review' && s.submittedAt) return `Sent ${formatDateTime(s.submittedAt)}`;
     if (s.status === 'published' && s.publishedAt) return `Live since ${formatDateTime(s.publishedAt)}`;
     if (s.status === 'changes_requested' && s.reviewedAt) return `Changes asked ${formatDateTime(s.reviewedAt)}`;
@@ -44,8 +52,19 @@ function when(s: Row): string {
 }
 
 /** A19 · Member websites. */
-export default function Sites({ status, counts, sites }: { status: string; counts: Record<string, number>; sites: Paginated<Row> }) {
-    const { flash } = usePage<SharedData>().props;
+export default function Sites({
+    status,
+    counts,
+    sites,
+    reviewFirstSite,
+}: {
+    status: string;
+    counts: Record<string, number>;
+    sites: Paginated<Row>;
+    reviewFirstSite: boolean;
+}) {
+    const { flash, errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
+    const [reason, setReason] = useState('');
 
     return (
         <AppLayout
@@ -61,16 +80,50 @@ export default function Sites({ status, counts, sites }: { status: string; count
                     <Badge variant="secondary">Screen A19</Badge>
                 </div>
                 <p className="text-muted-foreground max-w-3xl text-sm">
-                    A member&apos;s first website, a new photo, or wording the checker flags (income, lifestyle or health claims, guarantees) waits
-                    here before it goes live. Other edits publish straight away. Every decision needs a reason and the member is told.
+                    Members publish straight away. Income, lifestyle or health claims and guarantees are blocked at publish, and the member is told
+                    what to change. Check what went live recently and take a site offline if needed; a site you take offline is reviewed before it
+                    goes live again. Every decision needs a reason and the member is told.
                 </p>
+                <div className="bg-card flex flex-wrap items-end gap-3 rounded-xl border p-4 text-sm">
+                    <div className="mr-auto">
+                        <p className="font-medium">Review a member&apos;s first website before it goes live</p>
+                        <p className="text-muted-foreground text-xs">
+                            {reviewFirstSite
+                                ? 'On: first websites wait here for review.'
+                                : 'Off: first websites publish straight away (recommended).'}
+                        </p>
+                    </div>
+                    <div className="grid gap-1">
+                        <Input
+                            aria-label="Reason for the change"
+                            placeholder="Reason (kept in the audit log)"
+                            value={reason}
+                            onChange={(e) => setReason(e.target.value)}
+                            className="w-64"
+                        />
+                        <InputError message={errors.reason} />
+                    </div>
+                    <Button
+                        variant="outline"
+                        disabled={reason.trim().length < 5}
+                        onClick={() =>
+                            router.post(
+                                '/admin/sites/settings',
+                                { review_first_site: !reviewFirstSite, reason },
+                                { preserveScroll: true, onSuccess: () => setReason('') },
+                            )
+                        }
+                    >
+                        {reviewFirstSite ? 'Turn off' : 'Turn on'}
+                    </Button>
+                </div>
                 {flash.status && (
                     <p className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{flash.status}</p>
                 )}
                 <Card>
                     <CardHeader className="flex-row flex-wrap items-center gap-2 space-y-0">
                         <CardTitle className="mr-auto text-base">Websites</CardTitle>
-                        {['in_review', 'published', 'changes_requested', 'unpublished', 'all'].map((s) => (
+                        {['recent', 'blocked', 'in_review', 'published', 'unpublished', 'all'].map((s) => (
                             <Button
                                 key={s}
                                 size="sm"
@@ -91,7 +144,7 @@ export default function Sites({ status, counts, sites }: { status: string; count
                                     <thead className="text-muted-foreground border-y text-left text-xs">
                                         <tr>
                                             <th className="px-4 py-2 font-medium">Member</th>
-                                            <th className="px-4 py-2 font-medium">Why it needs a look</th>
+                                            <th className="px-4 py-2 font-medium">{status === 'blocked' ? 'What the checker blocked' : 'Notes'}</th>
                                             <th className="px-4 py-2 font-medium">When</th>
                                             <th className="px-4 py-2 font-medium">Website</th>
                                             <th className="px-4 py-2 text-right font-medium">Action</th>
@@ -110,8 +163,14 @@ export default function Sites({ status, counts, sites }: { status: string; count
                                                     <Badge variant="outline">{LABELS[s.status] ?? s.status}</Badge>
                                                 </td>
                                                 <td className="max-w-xs px-4 py-3">
-                                                    {s.firstTime && <span className="mr-2">First website</span>}
-                                                    {s.flags > 0 && (
+                                                    {status === 'blocked' &&
+                                                        s.blocked.map((b) => (
+                                                            <span key={b} className="block text-xs text-amber-800">
+                                                                {b}
+                                                            </span>
+                                                        ))}
+                                                    {s.status === 'in_review' && s.firstTime && <span className="mr-2">First website</span>}
+                                                    {status !== 'blocked' && s.flags > 0 && (
                                                         <span className="inline-flex items-center gap-1 text-amber-800">
                                                             <AlertTriangle className="size-4" aria-hidden /> {s.flags} flagged phrase
                                                             {s.flags > 1 ? 's' : ''}
@@ -122,7 +181,7 @@ export default function Sites({ status, counts, sites }: { status: string; count
                                                         <span className="text-muted-foreground mt-1 block text-xs">Note sent: “{s.reviewNote}”</span>
                                                     )}
                                                 </td>
-                                                <td className="px-4 py-3 whitespace-nowrap">{when(s)}</td>
+                                                <td className="px-4 py-3 whitespace-nowrap">{when(s, status)}</td>
                                                 <td className="px-4 py-3">
                                                     <a
                                                         href={s.link}

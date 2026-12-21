@@ -9,6 +9,7 @@ use App\Domain\Academy\Course;
 use App\Domain\Growth\LinkVisits;
 use App\Domain\Sites\ClaimChecker;
 use App\Domain\Sites\MemberSite;
+use App\Domain\Sites\MemberSiteSettings;
 use App\Domain\Sites\SiteEditor;
 use App\Domain\Sites\SiteLeads;
 use App\Domain\Sites\SiteLibrary;
@@ -109,7 +110,15 @@ final class WebsiteController
         if ($gate !== null) {
             throw ValidationException::withMessages(['publish' => __('Finish the “:course” course in the Academy before publishing your website.', ['course' => Course::pick($gate->title, app()->getLocale())])]);
         }
-        $result = $this->editor->publish($this->site($request));
+        $site = $this->site($request);
+        $result = $this->editor->publish($site);
+
+        if ($result === 'blocked') {
+            throw ValidationException::withMessages(['publish' => implode(' ', array_merge(
+                [__('Not published yet. Change this wording, then publish again.')],
+                ClaimChecker::explain($site->flags ?? []),
+            ))]);
+        }
 
         return back()->with('status', $result === 'published'
             ? __('Published! Your changes are live.')
@@ -146,7 +155,9 @@ final class WebsiteController
     {
         return [
             'status' => $site->status, 'draft' => $site->draft, 'photo' => $this->photoUrl($site->member_id, $site->draft_photo),
-            'flags' => array_map(fn (array $f): array => $f + ['label' => __(ClaimChecker::LABELS[$f['category']] ?? $f['category'])], $site->flags ?? []),
+            'flags' => array_map(fn (array $f): array => $f + ['label' => __(ClaimChecker::LABELS[$f['category']] ?? $f['category']), 'explain' => ClaimChecker::explain([$f])[0] ?? ''], $site->flags ?? []),
+            'reviewFirst' => ! $site->approved_once && app(MemberSiteSettings::class)->reviewFirstSite(),
+            'heldByStaff' => $site->held_by_staff,
             'isLive' => $site->isLive(), 'hasChanges' => $site->hasUnpublishedChanges(), 'approvedOnce' => $site->approved_once,
             'reviewNote' => $site->review_note, 'publishedAt' => $site->published_at?->toIso8601String(), 'savedAt' => $site->updated_at?->toIso8601String(),
         ];

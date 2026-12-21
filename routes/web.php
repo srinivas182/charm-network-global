@@ -403,7 +403,8 @@ Route::middleware(['auth', 'can:access-admin', 'admin.idle'])->prefix('admin')->
     // A19 · Member websites (Sprint 16).
     Route::middleware('can:sites.review')->prefix('sites')->name('sites')->group(function () {
         Route::get('/', [SiteReviewController::class, 'index']);
-        Route::get('{site}', [SiteReviewController::class, 'show'])->name('.show');
+        Route::post('settings', [SiteReviewController::class, 'settings'])->middleware('throttle:10,1')->name('.settings');
+        Route::get('{site}', [SiteReviewController::class, 'show'])->whereNumber('site')->name('.show');
         Route::get('{site}/preview', [SiteReviewController::class, 'preview'])->whereNumber('site')->name('.preview');
         Route::post('{site}/decide', [SiteReviewController::class, 'decide'])->middleware('throttle:30,1')->name('.decide');
     });

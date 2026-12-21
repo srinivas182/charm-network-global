@@ -6,8 +6,8 @@ namespace App\Domain\Sites;
 
 /**
  * Finds wording that regulators treat as risky in direct selling: income and lifestyle claims,
- * health claims and guarantees (English and Spanish). A match does not block the member; it sends
- * the change to staff review and explains why.
+ * health claims and guarantees (English and Spanish). Since Sprint 24a a match blocks the publish
+ * and tells the member exactly what to change (`explain`).
  */
 final class ClaimChecker
 {
@@ -42,6 +42,31 @@ final class ClaimChecker
         'health' => 'Health claim',
         'guarantee' => 'Guarantee',
     ];
+
+    /** Why each kind of wording is not allowed, said to the member. */
+    public const REASONS = [
+        'income' => 'income promises are not allowed',
+        'lifestyle' => 'lifestyle promises are not allowed',
+        'health' => 'health claims are not allowed',
+        'guarantee' => 'guarantees are not allowed',
+    ];
+
+    /**
+     * One plain sentence per flag, e.g. Remove “quit your job”: income promises are not allowed.
+     *
+     * @param  list<array{field: string, category: string, phrase: string}>  $flags
+     * @return list<string>
+     */
+    public static function explain(array $flags): array
+    {
+        $lines = [];
+        foreach ($flags as $f) {
+            $line = __('Remove “:phrase”: :reason.', ['phrase' => $f['phrase'], 'reason' => __(self::REASONS[$f['category']] ?? 'this wording is not allowed')]);
+            $lines[] = is_string($line) ? $line : $f['phrase'];
+        }
+
+        return array_values(array_unique($lines));
+    }
 
     /**
      * @param  array<string, string>  $texts  field => text

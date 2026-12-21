@@ -11,8 +11,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A member's website. The builder edits the draft; visitors see the live copy. A first site, a new
- * photo, or wording the claim checker flags goes to staff review before it goes live.
+ * A member's website. The builder edits the draft; visitors see the live copy. Since Sprint 24a a
+ * member publishes instantly; wording the claim checker flags blocks the publish with an explanation.
+ * A site staff took offline (or a first site, when CNG turns that review on) goes to review instead.
  *
  * @property int $id
  * @property int $member_id
@@ -29,6 +30,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $review_note
  * @property CarbonImmutable|null $published_at
  * @property CarbonImmutable|null $updated_at
+ * @property CarbonImmutable|null $blocked_at
+ * @property list<array{field: string, category: string, phrase: string}>|null $blocked_flags
+ * @property bool $held_by_staff
  * @property-read Member $member
  * @property-read User|null $reviewer
  */
@@ -49,7 +53,7 @@ final class MemberSite extends Model
     protected function casts(): array
     {
         return [
-            'draft' => 'array', 'live' => 'array', 'flags' => 'array', 'approved_once' => 'boolean',
+            'draft' => 'array', 'live' => 'array', 'flags' => 'array', 'approved_once' => 'boolean', 'blocked_flags' => 'array', 'held_by_staff' => 'boolean', 'blocked_at' => 'immutable_datetime',
             'submitted_at' => 'immutable_datetime', 'reviewed_at' => 'immutable_datetime', 'published_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

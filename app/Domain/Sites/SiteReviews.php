@@ -21,7 +21,7 @@ final class SiteReviews
             throw new InvalidArgumentException('Only websites waiting for review can be approved.');
         }
 
-        $site->forceFill(['live' => $site->draft, 'live_photo' => $site->draft_photo, 'status' => MemberSite::PUBLISHED, 'approved_once' => true,
+        $site->forceFill(['live' => $site->draft, 'live_photo' => $site->draft_photo, 'status' => MemberSite::PUBLISHED, 'approved_once' => true, 'held_by_staff' => false,
             'published_at' => now(), 'reviewed_by' => $actor->id, 'reviewed_at' => now(), 'review_note' => $reason, 'submitted_at' => null])->save();
         $this->audit->record('site.approved', $site, $reason, ['member_id' => $site->member_id, 'flags' => count($site->flags ?? [])], $actor);
         $site->member->user->notify(new SiteReviewed(true, $reason));
@@ -39,10 +39,10 @@ final class SiteReviews
         $site->member->user->notify(new SiteReviewed(false, $reason));
     }
 
-    /** Takes a live website down; the member's link shows the company page until a new review. */
+    /** Takes a live website down; the member's link shows the company page, and the next publish is reviewed. */
     public function unpublish(MemberSite $site, string $reason, User $actor): void
     {
-        $site->forceFill(['status' => MemberSite::UNPUBLISHED, 'approved_once' => false, 'reviewed_by' => $actor->id, 'reviewed_at' => now(), 'review_note' => $reason])->save();
+        $site->forceFill(['status' => MemberSite::UNPUBLISHED, 'held_by_staff' => true, 'reviewed_by' => $actor->id, 'reviewed_at' => now(), 'review_note' => $reason])->save();
         $this->audit->record('site.unpublished', $site, $reason, ['member_id' => $site->member_id], $actor);
         $site->member->user->notify(new SiteReviewed(false, $reason, unpublished: true));
     }
