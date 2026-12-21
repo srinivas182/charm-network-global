@@ -1,0 +1,63 @@
+# Sprint 24 — Client feedback after the demo (21 Dec 2026)
+
+## Requirement (William, via Srini, 21 Dec 2026)
+1. **Website templates:** ready-made templates that members edit and publish directly, with no Super Admin review. An easy drag-and-drop builder.
+2. **Automatic payouts after the 13-day hold:** payouts run by themselves, with a visible countdown on every transaction.
+3. **Shopify auto-login:** *on hold.* Needs Shopify Plus; Multipass is no longer offered to new stores. Srini will come back on it.
+4. **Books and auto-ship messaging:** clear, structured wording that explains how Books orders and auto-ship work.
+
+Plus the gap list already agreed for Sprint 24 (24d).
+
+## Market leaders
+- **Member websites:** Exigo and ByDesign replicated sites; Wix, Squarespace and Shopify Online Store 2.0 builders; Linktree-style profile pages.
+- **Payouts:** Stripe Connect (daily, weekly or monthly automatic payouts after a set delay, with a minimum balance); PayQuicker and Hyperwallet scheduled disbursements; Uber and DoorDash earnings screens ("available on …").
+- **Subscription wording:** Amazon Subscribe & Save, HelloFresh, Dollar Shave Club; the California Automatic Renewal Law (Bus. & Prof. Code §17600 ff.) and ROSCA.
+
+## Their weaknesses
+- **MLM replicated sites** are either locked (one fixed page, the member only changes a photo) or wide open (any text, including income and health claims, which regulators watch closely in direct selling).
+- **General builders** have no compliance guard and no company-approved content.
+- **MLM payouts** are often a monthly "commission run" a person presses; members cannot see when each amount becomes theirs, which drives support tickets.
+- **Subscription pages** hide the renewal terms below the button; cancellation is hard to find. California requires the terms to be clear and conspicuous, next to the consent, before purchase, and an acknowledgment the customer can keep, including how to cancel.
+
+## Our recommendations (for approval)
+
+### 24a · Member websites: publish instantly, checked automatically
+- **Builder:** members use the same drag-and-drop block builder as A26 (Website & blog), limited to CNG-approved blocks: hero, about me, the Books, clothing, video, testimonials (members' own words, no earnings), events, FAQ, contact. Live preview on desktop and phone; English and Spanish versions.
+- **Ready templates:** four designs (Modern, Classic, Bold, Minimal), pre-filled with compliant default copy, so a member can publish in minutes and then edit.
+- **Publish is instant.** The content checker runs at publish time. Income, lifestyle, health or guarantee claims are **blocked with an explanation** ("Remove 'quit your job' — income promises are not allowed") instead of going to a review queue. Legal footer, income disclosure link and company disclaimers are locked on every site.
+- **Pictures:** re-encoded and stripped of metadata as today; no review.
+- **Staff look afterwards:** A19 becomes a monitor: "Recently published" (last 7 days), "Near misses" (wording the checker warned about but allowed), and "Take offline" with a reason, as today.
+- **Setting:** A19 "Review a member's first website before it goes live", default **off** (William can switch it back on).
+
+### 24b · Automatic payouts with a countdown
+- **Countdown on every commission:** "Releases in 8 days · 29 Dec" with a small progress bar, in Commission history, the wallet and Member 360; released lines say "Available since …".
+- **Wallet:** "Next payout: Fri 1 Jan · estimated $412.50", with the reason if something blocks it (tax form, ID check, under the minimum, on hold).
+- **Payout schedule (A7 setting):** monthly on a chosen day (default: the 1st) or weekly on a chosen day. The run starts by itself in the platform time zone.
+- **Automatic approval within limits:**
+  - Members pass the existing gates: approved W-9/W-8BEN, ID check when required, minimum balance, no risk hold.
+  - Per-member limit for automatic approval (A7 setting, default $2,500): above it, that payout waits for Finance.
+  - Funding: Finance enters the amount funded at the payout provider in A7; the run pays oldest balances first up to that amount and leaves the rest for Finance, with an alert.
+  - "Pause automatic payouts" switch; every run audited as "Automatic payout run".
+- **Members are told:** alert, email and push "Payout of $412.50 sent".
+- **Provider:** PayQuicker (API ready). Paymenture runs the same way once its API documents arrive (TO BE CONFIRMED).
+
+### 24c · How Books and auto-ship work
+- One **"How Books & auto-ship work"** panel and a 30-day timeline, used on: join step 3 (Books & payment), Books & auto-ship, the confirmation email, and the help centre (English and Spanish).
+- Four parts: **What you get** (one book a cycle, printed and shipped by Lulu; price, shipping, tax); **When you are charged** (today, then every 30 days from your start date, next date shown); **What it unlocks** (Books keeps you active and earning on Books; auto-ship is also needed to earn on clothing); **How to change it** (skip, change card or address, turn off auto-ship online at any time, and what happens to your status).
+- **Auto-ship consent:** the renewal terms sit next to the tick box and the pay button (price, every 30 days, continues until cancelled, how to cancel), plus a **confirmation email the member can keep** with the same terms and the cancel link.
+- **Reminder:** an alert and email 3 days before each auto-ship charge ("$219.99 on 4 Jan to Visa ending 4242 · Skip or change").
+
+### 24d · Agreed gap list (checklist v30)
+Dual-verified email change, phone number change, ID check without payment, 14-day liabilities report, checkout attestation, member self-cancellation (3 business days), buyback report, QA-24 thresholds. (Recovery codes were done in round 3.)
+
+**Order:** 24c (small, high value), 24b, 24a, then 24d. One PR each, CI green before merge, deployed after each.
+
+## TO BE CONFIRMED
+- Payout day and frequency (default monthly on the 1st), per-member automatic limit (default $2,500): William.
+- Paymenture API documents (24b with Paymenture).
+- Final wording of the Books and auto-ship panel and emails: William; renewal terms reviewed by CNG's counsel.
+- Whether the first website needs review after all (setting, default off): William.
+- Shopify single sign-on (item 3): on hold.
+
+## End-of-sprint review
+_To be completed at the end of the sprint._
