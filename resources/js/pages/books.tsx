@@ -1,5 +1,6 @@
 import AddressFields from '@/components/cng/address-fields';
 import CardFields, { type CardFieldsHandle } from '@/components/cng/card-fields';
+import { AutoshipConsent, type AutoshipTerms, HowBooksWork } from '@/components/cng/how-books-work';
 import OrderSummary from '@/components/cng/order-summary';
 import SmsConfirm from '@/components/cng/sms-confirm';
 import { useQuote } from '@/components/cng/use-quote';
@@ -35,6 +36,7 @@ interface Props {
     address: Address | null;
     payment: PaymentConfig;
     checkoutKey: string;
+    autoshipTerms: AutoshipTerms;
     dateWindow: { from: string; to: string } | null;
     openChange: boolean;
     orders: OrderRow[];
@@ -62,7 +64,7 @@ const printLabel: Record<string, string> = {
 };
 
 /** D6 · Books and auto-ship. */
-export default function Books({ me, prices, card, address, payment, checkoutKey, dateWindow, openChange, orders }: Props) {
+export default function Books({ me, prices, card, address, payment, checkoutKey, autoshipTerms, dateWindow, openChange, orders }: Props) {
     const { flash, errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const [panel, setPanel] = useState<Panel>(openChange ? 'card' : null);
     const autoship = me.autoship;
@@ -175,8 +177,18 @@ export default function Books({ me, prices, card, address, payment, checkoutKey,
                         </CardContent>
                     </Card>
 
-                    <BuyBooks me={me} card={card} address={address} payment={payment} checkoutKey={checkoutKey} autoshipOn={autoship !== null} />
+                    <BuyBooks
+                        me={me}
+                        card={card}
+                        address={address}
+                        payment={payment}
+                        checkoutKey={checkoutKey}
+                        autoshipOn={autoship !== null}
+                        terms={autoshipTerms}
+                    />
                 </div>
+
+                <HowBooksWork terms={autoshipTerms} />
 
                 <Card>
                     <CardHeader>
@@ -245,6 +257,7 @@ function BuyBooks({
     payment,
     checkoutKey,
     autoshipOn,
+    terms,
 }: {
     me: MemberStatusInfo;
     card: string | null;
@@ -252,11 +265,13 @@ function BuyBooks({
     payment: PaymentConfig;
     checkoutKey: string;
     autoshipOn: boolean;
+    terms: AutoshipTerms;
 }) {
     const { auth } = usePage<SharedData>().props;
     const [shipTo, setShipTo] = useState<Address>(address ?? emptyAddress(auth.user.name));
     const [useSaved, setUseSaved] = useState(card !== null);
     const [turnOnAutoship, setTurnOnAutoship] = useState(!autoshipOn);
+    const [agreed, setAgreed] = useState(false);
     const [processing, setProcessing] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [key, setKey] = useState(checkoutKey);
@@ -269,6 +284,10 @@ function BuyBooks({
     const [confirming, setConfirming] = useState(false);
     const submit: FormEventHandler = async (e) => {
         e.preventDefault();
+        if (autoship && !agreed) {
+            setErrors({ autoship_terms: __('Please tick the box to agree to the auto-ship terms, or untick auto-ship.') });
+            return;
+        }
         if (!(autoship && covered) && !confirming) {
             setConfirming(true);
             return;
@@ -280,7 +299,14 @@ function BuyBooks({
             const newCard = useSaved ? null : await cardRef.current!.tokenize();
             router.post(
                 '/books/buy',
-                { ship_to: shipTo, checkout_key: key, use_saved_card: useSaved, autoship, ...(newCard ? { card: newCard } : {}) },
+                {
+                    ship_to: shipTo,
+                    checkout_key: key,
+                    use_saved_card: useSaved,
+                    autoship,
+                    autoship_terms: autoship && agreed,
+                    ...(newCard ? { card: newCard } : {}),
+                },
                 {
                     preserveScroll: true,
                     onError: (errs) => {
@@ -341,6 +367,15 @@ function BuyBooks({
                     )}
                     {!useSaved && <CardFields ref={cardRef} payment={payment} />}
                     {!(autoship && covered) && <OrderSummary quote={quote} loading={loading} />}
+                    {autoship && (
+                        <AutoshipConsent
+                            terms={terms}
+                            checked={agreed}
+                            onChange={setAgreed}
+                            error={errors.autoship_terms}
+                            firstCharge={covered ? __('on day 1 of your next cycle') : __('today')}
+                        />
+                    )}
                     {errors.card && <p className="text-sm text-red-600">{errors.card}</p>}
                     {confirming && quote ? (
                         <div className="grid gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">

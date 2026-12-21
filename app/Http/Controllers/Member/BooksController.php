@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Member;
 
 use App\Domain\Commerce\Address;
 use App\Domain\Commerce\Autoship;
+use App\Domain\Commerce\AutoshipTerms;
 use App\Domain\Commerce\BooksCheckout;
 use App\Domain\Commerce\CardDetails;
 use App\Domain\Commerce\Order;
@@ -51,6 +52,7 @@ final class BooksController
             'address' => is_string($lastAddress) ? json_decode($lastAddress, true) : $lastAddress,
             'payment' => app(PaymentGateways::class)->clientConfig(),
             'checkoutKey' => (string) Str::uuid(),
+            'autoshipTerms' => app(AutoshipTerms::class)->toArray(),
             'dateWindow' => $subscription !== null && $subscription->status === Subscription::ACTIVE ? array_map(fn (CarbonImmutable $d): string => $d->toDateString(), $this->autoship->dateWindow($subscription)) : null,
             'openChange' => $request->query('change') === 'card',
             'orders' => Order::query()->with('fulfilment')->where('member_id', $member->id)->where('books_quantity', '>', 0)->latest('id')->limit(24)->get()
@@ -85,7 +87,9 @@ final class BooksController
             'checkout_key' => ['required', 'uuid'],
             'use_saved_card' => ['required', 'boolean'],
             'autoship' => ['required', 'boolean'],
-        ] + ($request->boolean('use_saved_card') ? [] : CardDetails::rules()));
+        ] + ($member->subscription?->isOn() ? [] : AutoshipTerms::consentRule()) + ($request->boolean('use_saved_card') ? [] : CardDetails::rules()), [
+            'autoship_terms.accepted_if' => 'Please tick the box to agree to the auto-ship terms, or untick auto-ship.',
+        ]);
 
         $address = Address::fromArray($data['ship_to']);
         $card = $data['use_saved_card'] ? null : CardDetails::fromArray($data['card']);

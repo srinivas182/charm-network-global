@@ -39,6 +39,7 @@ final class AutoshipUpcoming extends AlertNotification
             ->line(__('Your monthly Books Package will be charged to :card on :date.', ['card' => $this->card, 'date' => $this->date]))
             ->line(__('This keeps you active for your next cycle and keeps your clothing earnings switched on.'))
             ->action(__('Check card and address'), route('member.books'))
-            ->line(__('Need a different date this month? You can move it or skip a month from the same page.'));
+            ->line(__('Need a different date this month? You can move it or skip a month from the same page.'))
+            ->line(__('To stop auto-ship, cancel on the same page before :date and you will not be charged.', ['date' => $this->date]));
     }
 }

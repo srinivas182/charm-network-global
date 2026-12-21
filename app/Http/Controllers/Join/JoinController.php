@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Join;
 
 use App\Domain\Commerce\Address;
+use App\Domain\Commerce\AutoshipTerms;
 use App\Domain\Commerce\CardDetails;
 use App\Domain\CompPlan\CompPlanRepository;
 use App\Domain\Enrollment\EnrollmentDraft;
@@ -240,6 +241,7 @@ final class JoinController
             'payment' => $payment,
             'paymentsReady' => $payment['ready'],
             'checkoutKey' => (string) Str::uuid(),
+            'autoshipTerms' => app(AutoshipTerms::class)->toArray(),
         ]);
     }
 
@@ -267,7 +269,7 @@ final class JoinController
         $data = $request->validate(ShipTo::rules($request->input('ship_to.country'), null) + CardDetails::rules() + [
             'autoship' => ['required', 'boolean'],
             'checkout_key' => ['required', 'uuid'],
-        ]);
+        ] + AutoshipTerms::consentRule(), ['autoship_terms.accepted_if' => 'Please tick the box to agree to the auto-ship terms, or choose a one-time purchase.']);
 
         try {
             [$member, $result] = $checkout->pay(

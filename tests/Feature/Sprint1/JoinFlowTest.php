@@ -47,6 +47,7 @@ function payJoin(array $overrides = []): array
         'ship_to' => ['name' => 'New Member', 'line1' => '1 Main St', 'line2' => '', 'city' => 'Miami', 'region' => 'FL', 'postal_code' => '33101', 'country' => 'US', 'phone' => ''],
         'card' => ['token' => 'fake-ok', 'brand' => 'visa', 'last4' => '1111', 'expiry' => '12/30'],
         'autoship' => true,
+        'autoship_terms' => true,
         'checkout_key' => (string) Str::uuid(),
     ], $overrides);
 }

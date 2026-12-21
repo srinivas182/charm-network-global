@@ -155,3 +155,23 @@ function paidBy(string $sourceType, int $sourceId): array
         ->whereIn('kind', ['books', 'clothing'])->orderBy('level')
         ->pluck('net_cents', 'member_id')->all();
 }
+
+/** Join steps 1–3 (Sprint 2); lands on step 4, Books. */
+function joinToStepFour(string $plan = 'instalments', string $phone = '+15550401111'): void
+{
+    test()->post('/join', ['name' => 'Ana Buyer', 'email' => 'ana@example.com', 'password' => 'correct horse battery staple 1', 'password_confirmation' => 'correct horse battery staple 1']);
+    test()->post('/join/phone/send', ['phone' => $phone]);
+    test()->post('/join/phone/verify', ['code' => app(LogSmsVerifier::class)->lastCode($phone)]);
+    test()->post('/join/plan', ['annual_plan' => $plan, 'distributor_agreement' => true, 'cancellation_right' => true, 'income_disclosure' => true, 'age_18' => true])->assertRedirect('/join/books');
+}
+
+function joinPayment(array $overrides = []): array
+{
+    return array_replace_recursive([
+        'ship_to' => shipToUs(['name' => 'Ana Buyer']),
+        'card' => ['token' => 'fake-ok', 'brand' => 'visa', 'last4' => '4242', 'expiry' => '09/31'],
+        'autoship' => true,
+        'autoship_terms' => true,
+        'checkout_key' => (string) Str::uuid(),
+    ], $overrides);
+}
