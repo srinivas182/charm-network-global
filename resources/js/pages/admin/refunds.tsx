@@ -1,3 +1,4 @@
+import BuybackCard, { type Buyback } from '@/components/cng/buyback-card';
 import SmsConfirm from '@/components/cng/sms-confirm';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -31,6 +32,7 @@ interface OrderInfo {
 
 interface Props {
     search: string;
+    buyback: Buyback;
     order: OrderInfo | null;
     chargebacks: {
         id: number;
@@ -47,7 +49,7 @@ interface Props {
 }
 
 /** A8 · Refunds and clawbacks. */
-export default function Refunds({ search, order, chargebacks, negativeBalances, recentReversals }: Props) {
+export default function Refunds({ search, order, chargebacks, negativeBalances, recentReversals, buyback }: Props) {
     const { flash, errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const [q, setQ] = useState(search);
 
@@ -172,6 +174,8 @@ export default function Refunds({ search, order, chargebacks, negativeBalances, 
                         )}
                     </CardContent>
                 </Card>
+
+                <BuybackCard b={buyback} />
             </div>
         </AppLayout>
     );

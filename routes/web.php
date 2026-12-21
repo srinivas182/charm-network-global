@@ -136,6 +136,7 @@ Route::middleware('auth')->prefix('security')->name('security')->group(function 
     Route::get('/', [SecurityController::class, 'show']);
     Route::post('sessions', [SecurityController::class, 'endSessions'])->name('.sessions');
     Route::post('recovery-codes', [SecurityController::class, 'recoveryCodes'])->middleware('throttle:5,1')->name('.recovery-codes');
+    Route::post('cancel-membership', [SecurityController::class, 'cancelMembership'])->middleware('throttle:5,1')->name('.cancel-membership');
     Route::post('consent', [SecurityController::class, 'consent'])->middleware('throttle:20,1')->name('.consent');
     Route::post('privacy', [SecurityController::class, 'privacy'])->middleware('throttle:10,1')->name('.privacy');
     Route::get('privacy/{privacyRequest}/download', [SecurityController::class, 'download'])->middleware('throttle:10,1')->name('.download');

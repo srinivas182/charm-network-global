@@ -79,7 +79,7 @@ it('keeps charging a saved card on the gateway that saved it after the choice ch
     saveStripe();
     app(PaymentGateways::class)->choose('stripe', 'test', owner());
 
-    $this->actingAs($member->user)->post('/books/buy', ['ship_to' => shipToUs(), 'checkout_key' => (string) Str::uuid(), 'use_saved_card' => true, 'autoship' => false])
+    $this->actingAs($member->user)->post('/books/buy', ['ship_to' => shipToUs(), 'checkout_key' => (string) Str::uuid(), 'use_saved_card' => true, 'autoship' => false, 'attest_personal_use' => true])
         ->assertSessionHasNoErrors();
     expect(Order::query()->where('member_id', $member->id)->latest('id')->value('gateway'))->toBe('test');
     Http::assertNotSent(fn (HttpRequest $r) => str_contains($r->url(), 'payment_intents'));

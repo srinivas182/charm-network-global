@@ -24,10 +24,14 @@ export const options = {
         members: { executor: 'ramping-vus', exec: 'member', stages: [{ duration: '2m', target: PEAK }, { duration: '10m', target: PEAK }, { duration: '1m', target: 0 }] },
         shopify: { executor: 'constant-arrival-rate', exec: 'shopify', rate: Number(__ENV.ORDERS_PER_SECOND || 20), timeUnit: '1s', duration: '12m', preAllocatedVUs: 50 },
     },
+    // Pass criteria (Sprint 24d): docs/runbooks/load-test.md section 3. The run stops early if failures pass 1%.
     thresholds: {
-        'http_req_failed': ['rate<0.01'],
-        'http_req_duration{kind:page}': ['p(95)<800'],
-        'http_req_duration{kind:webhook}': ['p(95)<300'],
+        http_req_failed: [{ threshold: 'rate<0.01', abortOnFail: true, delayAbortEval: '1m' }],
+        'http_req_failed{scenario:shopify}': ['rate<0.001'], // webhooks must not be lost: Shopify retries, but we should not rely on it
+        checks: ['rate>0.99'],
+        'http_req_duration{kind:page}': ['p(95)<800', 'p(99)<2000'],
+        'http_req_duration{kind:page,scenario:members}': ['p(95)<800'],
+        'http_req_duration{kind:webhook}': ['p(95)<300', 'p(99)<1000'],
     },
 };
 

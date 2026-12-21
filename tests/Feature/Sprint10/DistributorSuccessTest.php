@@ -138,8 +138,9 @@ describe('alerts', function () {
     it('turns every existing member notice into an alert', function () {
         foreach (glob(app_path('Notifications/*.php')) as $file) {
             $class = 'App\\Notifications\\'.basename($file, '.php');
-            // ResumeJoinLink and SiteLeadAutoReply go to visitors, not members.
-            if (in_array(basename($file, '.php'), ['AlertNotification', 'NewDeviceSignIn', 'ResumeJoinLink', 'SiteLeadAutoReply', 'MarketOpened'], true)) {
+            // ResumeJoinLink and SiteLeadAutoReply go to visitors, not members. ConfirmNewEmail and ContactChanged
+            // (Sprint 24d) are security emails that must reach an address, like NewDeviceSignIn.
+            if (in_array(basename($file, '.php'), ['AlertNotification', 'NewDeviceSignIn', 'ResumeJoinLink', 'SiteLeadAutoReply', 'MarketOpened', 'ConfirmNewEmail', 'ContactChanged'], true)) {
                 continue;
             }
             expect(is_subclass_of($class, AlertNotification::class))->toBeTrue($class);

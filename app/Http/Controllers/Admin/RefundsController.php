@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Commerce\BuybackReport;
 use App\Domain\Commerce\Chargeback;
 use App\Domain\Commerce\Order;
 use App\Domain\Commerce\Refunds;
@@ -36,6 +37,7 @@ final class RefundsController
 
         return Inertia::render('admin/refunds', [
             'search' => $ref,
+            'buyback' => app(BuybackReport::class)->build(),
             'order' => $order === null ? null : [
                 'id' => $order->id,
                 'reference' => $order->reference,

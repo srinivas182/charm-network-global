@@ -49,11 +49,11 @@ it('asks for consent when an existing member turns auto-ship on', function () {
     $member = activeMember(autoship: false);
 
     $this->actingAs($member->user)->post('/books/buy', [
-        'ship_to' => shipToUs(), 'checkout_key' => (string) Str::uuid(), 'use_saved_card' => true, 'autoship' => true,
+        'ship_to' => shipToUs(), 'checkout_key' => (string) Str::uuid(), 'use_saved_card' => true, 'autoship' => true, 'attest_personal_use' => true,
     ])->assertSessionHasErrors('autoship_terms');
 
     $this->post('/books/buy', [
-        'ship_to' => shipToUs(), 'checkout_key' => (string) Str::uuid(), 'use_saved_card' => true, 'autoship' => true, 'autoship_terms' => true,
+        'ship_to' => shipToUs(), 'checkout_key' => (string) Str::uuid(), 'use_saved_card' => true, 'autoship' => true, 'attest_personal_use' => true, 'autoship_terms' => true,
     ])->assertSessionHasNoErrors();
 
     expect($member->fresh()->subscription->terms_version)->toBe(AutoshipTerms::VERSION);

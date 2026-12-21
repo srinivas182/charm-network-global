@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin;
 use App\Domain\Commissions\CommissionEntry;
 use App\Domain\Integrations\IntegrationNotConfigured;
 use App\Domain\Payouts\AutoPayoutSettings;
+use App\Domain\Payouts\Liabilities;
 use App\Domain\Payouts\Payout;
 use App\Domain\Payouts\PayoutBatch;
 use App\Domain\Payouts\PayoutProviders;
@@ -66,6 +67,7 @@ final class PayoutsController
                 ])->all(),
             ],
             'blocked' => Cache::get('payouts.blocked', []),
+            'liabilities' => app(Liabilities::class)->nextDays(),
             'auto' => $autoSettings + [
                 'nextRunOn' => $auto->nextRunOn(app(PlatformClock::class)->today()->addDays($autoSettings['last_run_on'] === app(PlatformClock::class)->today()->toDateString() ? 1 : 0))->toDateString(),
                 'lastRun' => AuditLog::query()->where('action', 'payouts.auto_run')->latest('id')->first(['reason', 'meta', 'created_at'])?->only(['reason', 'meta', 'created_at']),

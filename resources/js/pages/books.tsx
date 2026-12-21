@@ -1,6 +1,6 @@
 import AddressFields from '@/components/cng/address-fields';
 import CardFields, { type CardFieldsHandle } from '@/components/cng/card-fields';
-import { AutoshipConsent, type AutoshipTerms, HowBooksWork } from '@/components/cng/how-books-work';
+import { AutoshipConsent, type AutoshipTerms, HowBooksWork, PurchaseAttestation } from '@/components/cng/how-books-work';
 import OrderSummary from '@/components/cng/order-summary';
 import SmsConfirm from '@/components/cng/sms-confirm';
 import { useQuote } from '@/components/cng/use-quote';
@@ -272,6 +272,7 @@ function BuyBooks({
     const [useSaved, setUseSaved] = useState(card !== null);
     const [turnOnAutoship, setTurnOnAutoship] = useState(!autoshipOn);
     const [agreed, setAgreed] = useState(false);
+    const [attested, setAttested] = useState(false);
     const [processing, setProcessing] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [key, setKey] = useState(checkoutKey);
@@ -284,6 +285,10 @@ function BuyBooks({
     const [confirming, setConfirming] = useState(false);
     const submit: FormEventHandler = async (e) => {
         e.preventDefault();
+        if (!attested) {
+            setErrors({ attest_personal_use: __('Please confirm the book is for your own use.') });
+            return;
+        }
         if (autoship && !agreed) {
             setErrors({ autoship_terms: __('Please tick the box to agree to the auto-ship terms, or untick auto-ship.') });
             return;
@@ -376,6 +381,7 @@ function BuyBooks({
                             firstCharge={covered ? __('on day 1 of your next cycle') : __('today')}
                         />
                     )}
+                    <PurchaseAttestation checked={attested} onChange={setAttested} error={errors.attest_personal_use} />
                     {errors.card && <p className="text-sm text-red-600">{errors.card}</p>}
                     {confirming && quote ? (
                         <div className="grid gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">

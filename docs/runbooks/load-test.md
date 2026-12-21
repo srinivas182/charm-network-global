@@ -30,9 +30,13 @@ The three scenarios run together for about 13 minutes:
 
 ## 3. Pass criteria (k6 thresholds)
 
-- Fewer than 1% failed requests.
-- 95% of page loads under 800 ms.
-- 95% of webhooks answered under 300 ms. They are queued, not processed inline.
+- Fewer than 1% failed requests overall; the run stops early (after the first minute) if this is broken.
+- Fewer than 0.1% failed Shopify webhooks.
+- More than 99% of checks pass (pages answer 200, webhooks are accepted).
+- Pages: 95% under 800 ms and 99% under 2 s; signed-in member pages on their own: 95% under 800 ms.
+- Webhooks: 95% under 300 ms and 99% under 1 s. They are queued, not processed inline.
+
+These are the QA-24 thresholds agreed for Sprint 24d. Any threshold that fails fails the run (k6 exits non-zero).
 
 After the run also check:
 - Horizon: the queue drains within 2 minutes of the end, with no failed jobs.

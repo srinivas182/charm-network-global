@@ -122,3 +122,18 @@ export function AutoshipConsent({
         </div>
     );
 }
+
+/** Sprint 24d · Checkout attestation (inventory-loading safeguard). Wording TO BE CONFIRMED by counsel. */
+export function PurchaseAttestation({ checked, onChange, error }: { checked: boolean; onChange: (v: boolean) => void; error?: string }) {
+    return (
+        <div className="grid gap-1">
+            <label className={cn('flex items-start gap-2 text-sm', error && 'text-red-700')}>
+                <input type="checkbox" name="attest_personal_use" className="mt-1" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+                <span>
+                    {__("This book is for my own use. I'm not buying it only to qualify for commissions or a rank, and I won't stockpile books.")}
+                </span>
+            </label>
+            {error && <p className="text-sm text-red-600">{error}</p>}
+        </div>
+    );
+}

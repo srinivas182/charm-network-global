@@ -2,15 +2,15 @@
 
 namespace App\Http\Requests\Settings;
 
-use App\Models\User;
 use App\Support\Validation\PersonName;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class ProfileUpdateRequest extends FormRequest
 {
     /**
+     * The name only. Since Sprint 24d the email changes through ContactController (proven twice).
+     *
      * Get the validation rules that apply to the request.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
@@ -19,15 +19,6 @@ class ProfileUpdateRequest extends FormRequest
     {
         return [
             'name' => PersonName::rules(),
-
-            'email' => [
-                'required',
-                'string',
-                'lowercase',
-                'email',
-                'max:255',
-                Rule::unique(User::class)->ignore(($this->user() ?? abort(401))->id),
-            ],
         ];
     }
 

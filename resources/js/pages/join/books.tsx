@@ -1,6 +1,6 @@
 import AddressFields from '@/components/cng/address-fields';
 import CardFields, { type CardFieldsHandle } from '@/components/cng/card-fields';
-import { AutoshipConsent, type AutoshipTerms, HowBooksWork } from '@/components/cng/how-books-work';
+import { AutoshipConsent, type AutoshipTerms, HowBooksWork, PurchaseAttestation } from '@/components/cng/how-books-work';
 import JoinLayout from '@/components/cng/join-layout';
 import OrderSummary from '@/components/cng/order-summary';
 import { useQuote } from '@/components/cng/use-quote';
@@ -29,6 +29,7 @@ interface Props {
 export default function JoinBooks({ sponsor, prices, annualPlan, name, payment, paymentsReady, checkoutKey, autoshipTerms }: Props) {
     const [autoship, setAutoship] = useState(true);
     const [agreed, setAgreed] = useState(false);
+    const [attested, setAttested] = useState(false);
     const [address, setAddress] = useState(emptyAddress(name));
     const [processing, setProcessing] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -45,7 +46,7 @@ export default function JoinBooks({ sponsor, prices, annualPlan, name, payment, 
             const result = await card.current!.tokenize();
             router.post(
                 '/join/books/pay',
-                { ship_to: address, card: result, autoship, autoship_terms: autoship && agreed, checkout_key: key },
+                { ship_to: address, card: result, autoship, autoship_terms: autoship && agreed, attest_personal_use: attested, checkout_key: key },
                 {
                     onError: (errs) => {
                         setErrors(errs);
@@ -170,10 +171,12 @@ export default function JoinBooks({ sponsor, prices, annualPlan, name, payment, 
                     />
                 )}
 
+                <PurchaseAttestation checked={attested} onChange={setAttested} error={errors.attest_personal_use} />
+
                 <Button
                     type="submit"
                     size="lg"
-                    disabled={processing || !quote || !paymentsReady || (autoship && !agreed)}
+                    disabled={processing || !quote || !paymentsReady || (autoship && !agreed) || !attested}
                     className="bg-[#990000] hover:bg-[#7a0000]"
                 >
                     {processing && <LoaderCircle className="size-4 animate-spin" />}

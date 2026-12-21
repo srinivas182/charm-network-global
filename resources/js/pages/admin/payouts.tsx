@@ -1,4 +1,5 @@
 import AutoPayoutsCard, { type AutoPayouts } from '@/components/cng/auto-payouts-card';
+import LiabilitiesCard, { type Liabilities } from '@/components/cng/liabilities-card';
 import SmsConfirm from '@/components/cng/sms-confirm';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -27,6 +28,7 @@ interface Props {
     } | null;
     blocked: { memberId: number; name: string; cents: number; reasons: string[] }[];
     auto: AutoPayouts;
+    liabilities: Liabilities;
     needsCheck: { id: number; memberId: number; name: string; cents: number; note: string }[];
     batches: {
         id: number;
@@ -45,7 +47,7 @@ interface Props {
 const providerName = { paymenture: 'Paymenture', payquicker: 'PayQuicker' } as const;
 
 /** A7 · Escrow and payouts. */
-export default function Payouts({ provider, sender, owed, draft, blocked, auto, needsCheck, batches }: Props) {
+export default function Payouts({ provider, sender, owed, draft, blocked, auto, liabilities, needsCheck, batches }: Props) {
     const { flash, errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const [funding, setFunding] = useState('');
     const [code, setCode] = useState('');
@@ -136,6 +138,8 @@ export default function Payouts({ provider, sender, owed, draft, blocked, auto, 
                 </div>
 
                 <AutoPayoutsCard auto={auto} errors={errors} />
+
+                <LiabilitiesCard l={liabilities} />
 
                 <Card>
                     <CardHeader>

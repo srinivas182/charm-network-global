@@ -4,6 +4,7 @@ import { Transition } from '@headlessui/react';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
 
+import ContactChange from '@/components/cng/contact-change';
 import LanguageSwitch from '@/components/cng/language-switch';
 import DeleteUser from '@/components/delete-user';
 import HeadingSmall from '@/components/heading-small';
@@ -21,12 +22,23 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ];
 
-export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: boolean; status?: string }) {
+export default function Profile({
+    mustVerifyEmail,
+    status,
+    hasPhone,
+    phone,
+    pendingEmail,
+}: {
+    mustVerifyEmail: boolean;
+    status?: string;
+    hasPhone: boolean;
+    phone: string | null;
+    pendingEmail: string | null;
+}) {
     const { auth } = usePage<SharedData>().props;
 
     const { data, setData, patch, errors, processing, recentlySuccessful } = useForm({
         name: auth.user.name,
-        email: auth.user.email,
     });
 
     const submit: FormEventHandler = (e) => {
@@ -46,7 +58,7 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
                 </div>
 
                 <div className="space-y-6">
-                    <HeadingSmall title={__('Profile information')} description={__('Update your name and email address')} />
+                    <HeadingSmall title={__('Profile information')} description={__('Update your name')} />
 
                     <form onSubmit={submit} className="space-y-6">
                         <div className="grid gap-2">
@@ -63,23 +75,6 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
                             />
 
                             <InputError className="mt-2" message={errors.name} />
-                        </div>
-
-                        <div className="grid gap-2">
-                            <Label htmlFor="email">{__('Email address')}</Label>
-
-                            <Input
-                                id="email"
-                                type="email"
-                                className="mt-1 block w-full"
-                                value={data.email}
-                                onChange={(e) => setData('email', e.target.value)}
-                                required
-                                autoComplete="username"
-                                placeholder={__('Email address')}
-                            />
-
-                            <InputError className="mt-2" message={errors.email} />
                         </div>
 
                         {mustVerifyEmail && auth.user.email_verified_at === null && (
@@ -119,6 +114,8 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
                         </div>
                     </form>
                 </div>
+
+                <ContactChange hasPhone={hasPhone} phone={phone} pendingEmail={pendingEmail} />
 
                 <DeleteUser />
             </SettingsLayout>
