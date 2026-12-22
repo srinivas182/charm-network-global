@@ -310,6 +310,7 @@ function BuyBooks({
                     use_saved_card: useSaved,
                     autoship,
                     autoship_terms: autoship && agreed,
+                    attest_personal_use: attested,
                     ...(newCard ? { card: newCard } : {}),
                 },
                 {
@@ -365,10 +366,17 @@ function BuyBooks({
                         }}
                     />
                     {card && (
-                        <label className="flex items-center gap-2 text-sm">
-                            <input type="checkbox" checked={useSaved} onChange={(e) => setUseSaved(e.target.checked)} /> {__('Use my saved card (')}
-                            {card})
-                        </label>
+                        <fieldset className="grid gap-2 text-sm">
+                            <legend className="mb-1 font-medium">{__('Pay with')}</legend>
+                            <label className="flex items-center gap-2 rounded-lg border p-2.5">
+                                <input type="radio" name="pay_with" checked={useSaved} onChange={() => setUseSaved(true)} />
+                                {__('My saved card: :card', { card })}
+                            </label>
+                            <label className="flex items-center gap-2 rounded-lg border p-2.5">
+                                <input type="radio" name="pay_with" checked={!useSaved} onChange={() => setUseSaved(false)} />
+                                {autoship ? __('A different card (it also becomes your auto-ship card)') : __('A different card')}
+                            </label>
+                        </fieldset>
                     )}
                     {!useSaved && <CardFields ref={cardRef} payment={payment} />}
                     {!(autoship && covered) && <OrderSummary quote={quote} loading={loading} />}
@@ -376,12 +384,22 @@ function BuyBooks({
                         <AutoshipConsent
                             terms={terms}
                             checked={agreed}
-                            onChange={setAgreed}
+                            onChange={(v) => {
+                                setAgreed(v);
+                                if (v) setErrors((e) => withoutKey(e, 'autoship_terms'));
+                            }}
                             error={errors.autoship_terms}
                             firstCharge={covered ? __('on day 1 of your next cycle') : __('today')}
                         />
                     )}
-                    <PurchaseAttestation checked={attested} onChange={setAttested} error={errors.attest_personal_use} />
+                    <PurchaseAttestation
+                        checked={attested}
+                        onChange={(v) => {
+                            setAttested(v);
+                            if (v) setErrors((e) => withoutKey(e, 'attest_personal_use')); // round 4: the message stayed after ticking
+                        }}
+                        error={errors.attest_personal_use}
+                    />
                     {errors.card && <p className="text-sm text-red-600">{errors.card}</p>}
                     {confirming && quote ? (
                         <div className="grid gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
@@ -508,3 +526,5 @@ function CancelAutoship({ onDone }: { onDone: () => void }) {
         </div>
     );
 }
+
+const withoutKey = (errors: Record<string, string>, key: string) => Object.fromEntries(Object.entries(errors).filter(([k]) => k !== key));

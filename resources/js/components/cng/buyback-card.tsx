@@ -6,6 +6,7 @@ import { Download, PackageX } from 'lucide-react';
 export interface Buyback {
     months: { month: string; sold: number; salesCents: number; refunded: number; refundedCents: number }[];
     repeat: { memberId: number; name: string; refunds: number; refundedCents: number }[];
+    items: { date: string; order: string; memberId: number; name: string; books: number; cents: number; type: string }[];
 }
 
 const monthName = (ym: string) => new Date(`${ym}-15T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
@@ -18,10 +19,14 @@ export default function BuybackCard({ b }: { b: Buyback }) {
     const sold = b.months.reduce((n, m) => n + m.sold, 0);
     const back = b.months.reduce((n, m) => n + m.refunded, 0);
     const csv = () => {
+        const cell = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
         const rows = [
             ['Month', 'Books sold', 'Sales', 'Books bought back', 'Refunded'],
             ...b.months.map((m) => [m.month, String(m.sold), centsToInput(m.salesCents), String(m.refunded), centsToInput(m.refundedCents)]),
-        ];
+            [],
+            ['Date', 'Type', 'Order', 'Member', 'Member name', 'Books', 'Amount'],
+            ...b.items.map((i) => [i.date, i.type, i.order, `#${i.memberId}`, i.name, String(i.books), centsToInput(i.cents)]),
+        ].map((r) => r.map(cell));
         const a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob([rows.map((r) => r.join(',')).join('\n')], { type: 'text/csv' }));
         a.download = 'cng-buyback-report.csv';
@@ -36,7 +41,8 @@ export default function BuybackCard({ b }: { b: Buyback }) {
                     <PackageX className="size-4" /> Buyback report (last 12 months)
                 </CardTitle>
                 <CardDescription>
-                    {back} of {sold} Books Packages refunded ({rate(back, sold)}). Members with more than one refund are listed for a closer look.
+                    {back} of {sold} Books Packages refunded ({rate(back, sold)}). Members with more than one refund are listed for a closer look. The
+                    CSV also lists every refund and chargeback ({b.items.length}) with its order and amount.
                 </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4">

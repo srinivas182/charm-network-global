@@ -171,7 +171,7 @@ export default function JoinBooks({ sponsor, prices, annualPlan, name, payment, 
                     />
                 )}
 
-                <PurchaseAttestation checked={attested} onChange={setAttested} error={errors.attest_personal_use} />
+                <PurchaseAttestation checked={attested} onChange={setAttested} error={attested ? undefined : errors.attest_personal_use} />
 
                 <Button
                     type="submit"
