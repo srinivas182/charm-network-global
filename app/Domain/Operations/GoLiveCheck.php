@@ -63,7 +63,7 @@ final class GoLiveCheck
         $payout = $this->payouts->chosen();
         $payoutProvider = $payout === 'payquicker' ? Provider::PayQuicker : Provider::Paymenture;
         $payoutReady = $this->live($payoutProvider) && $this->payouts->real($payout)->isReady();
-        $add('Providers', 'Payouts live ('.ucfirst($payout).')', $payoutReady, 'Needs live keys and the provider\'s API connection (waiting for their API documentation).');
+        $add('Providers', 'Payouts live ('.ucfirst($payout).')', $payoutReady, 'Needs the provider\'s live keys saved and tested on Connections, then Go live.');
 
         foreach ([Provider::Avalara, Provider::Lulu, Provider::Shopify, Provider::Twilio, Provider::Email] as $p) {
             $add('Providers', $p->label().' live', $this->live($p), 'Save and test the live keys, then Go live.');

@@ -129,6 +129,8 @@ final class PayoutService
 
             if ($provider === 'payquicker') {
                 PayQuicker\EnsurePayQuickerPayee::dispatch($account->id)->afterCommit();
+            } elseif ($provider === 'paymenture') {
+                Paymenture\EnsurePaymentureUser::dispatch($account->id)->afterCommit();
             }
 
             return $account;

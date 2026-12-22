@@ -1686,5 +1686,8 @@
     "Your membership is cancelled and :amount is being refunded to your card. Your bank decides how soon it shows on your statement.": "Tu membresía está cancelada y se reembolsan :amount a tu tarjeta. Tu banco decide cuándo aparece en tu estado de cuenta.",
     "Your mobile number is changed. Sign-in codes now go to the new number.": "Tu número de celular cambió. Los códigos de inicio de sesión ahora llegan al número nuevo.",
     "Your mobile number was changed": "Se cambió tu número de celular",
-    "none": "ninguno"
+    "none": "ninguno",
+    "Link your Paymenture account first.": "Primero vincula tu cuenta de Paymenture.",
+    "Open my Paymenture wallet": "Abrir mi billetera de Paymenture",
+    "Paymenture could not open your wallet just now. Please try again, or sign in at Paymenture directly.": "Paymenture no pudo abrir tu billetera en este momento. Inténtalo de nuevo o inicia sesión directamente en Paymenture."
 }

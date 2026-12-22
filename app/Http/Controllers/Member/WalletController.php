@@ -6,6 +6,8 @@ namespace App\Http\Controllers\Member;
 
 use App\Domain\Commissions\CommissionEntry;
 use App\Domain\Commissions\Wallet;
+use App\Domain\Integrations\IntegrationVault;
+use App\Domain\Integrations\Provider;
 use App\Domain\Payouts\NextPayout;
 use App\Domain\Payouts\Payout;
 use App\Domain\Payouts\PayoutBatch;
@@ -54,6 +56,8 @@ final class WalletController
                 'account' => $payouts->account($member)?->masked(),
                 'blockers' => $payouts->blockers($member),
                 'portalUrl' => $providers->portalUrl(),
+                'walletSignIn' => $providers->chosen() === 'paymenture' && $payouts->account($member) !== null
+                    && app(IntegrationVault::class)->config(Provider::Paymenture)?->get('sso_enabled') === 'yes',
                 'history' => Payout::query()->where('member_id', $member->id)
                     ->whereIn('payout_batch_id', PayoutBatch::query()->select('id')->where('status', '!=', PayoutBatch::DRAFT))->latest('id')->limit(10)->get()
                     ->map(fn (Payout $p): array => ['id' => $p->id, 'cents' => $p->amount_cents, 'status' => $p->status, 'at' => $p->created_at?->toIso8601String(), 'failure' => $p->failure])->all(),
