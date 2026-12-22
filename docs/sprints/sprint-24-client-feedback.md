@@ -39,7 +39,7 @@ Plus the gap list already agreed for Sprint 24 (24d).
   - Funding: Finance enters the amount funded at the payout provider in A7; the run pays oldest balances first up to that amount and leaves the rest for Finance, with an alert.
   - "Pause automatic payouts" switch; every run audited as "Automatic payout run".
 - **Members are told:** alert, email and push "Payout of $412.50 sent".
-- **Provider:** PayQuicker (API ready). Paymenture runs the same way once its API documents arrive (TO BE CONFIRMED).
+- **Provider:** PayQuicker and Paymenture (Paymenture API connected in 24e, from its documentation received 22 Dec).
 
 ### 24c · How Books and auto-ship work
 - One **"How Books & auto-ship work"** panel and a 30-day timeline, used on: join step 3 (Books & payment), Books & auto-ship, the confirmation email, and the help centre (English and Spanish).
@@ -54,7 +54,7 @@ Dual-verified email change, phone number change, ID check without payment, 14-da
 
 ## TO BE CONFIRMED
 - Payout day and frequency (default monthly on the 1st), per-member automatic limit (default $2,500): William.
-- Paymenture API documents (24b with Paymenture).
+- ~~Paymenture API documents (24b with Paymenture).~~ Received 22 Dec; built in 24e.
 - Final wording of the Books and auto-ship panel and emails: William; renewal terms reviewed by CNG's counsel.
 - Whether the first website needs review after all (setting, default off): William.
 - Shopify single sign-on (item 3): on hold.
@@ -102,5 +102,17 @@ Tests: `tests/Feature/Sprint24/GapListTest.php` (+2 todos: counsel wording and c
 ### Sprint review
 - Shipped as four PRs: 24c (#43), 24b (#44), 24a (#45), 24d. Each passed `composer check`, the npm checks and CI before merge, and deployed through deploy.yml.
 - Suite at the end: 521 passed, 17 todo; Vitest 19 passed. Spanish: every new string translated (the 17 strings still missing are the admin CMS block labels from Sprint 23).
-- Still with William / counsel: payout day and limit, Paymenture API documents, first-site review setting, auto-ship and attestation wording, cancellation holidays. Shopify single sign-on (item 3) remains on hold.
+- Still with William / counsel: payout day and limit, first-site review setting, auto-ship and attestation wording, cancellation holidays. Shopify single sign-on (item 3) remains on hold.
+
+### 24e · Paymenture payouts connected — done
+Built from Paymenture's API documentation (paymenture-docs.web.app, received 22 Dec 2026).
+- `PaymentureClient`: one client for Paymenture's services (`{host}/api-<service>`; sandbox `sandbox-api.tygapay.com`, live `api.tygabank.com`). Every call is signed as documented: `x-api-key` + `x-api-hash` = HMAC-SHA256(api-secret, path without `/api-<service>` + query + body as an unencoded, dot-notation query string), with a millisecond timestamp. Amounts are sent as strings built from integer cents.
+- Members: when a member links their payout account (or at their first payout) the platform finds their Paymenture user by our id (`CNG-<member id>`), links an existing Paymenture account with the same email, or creates one with their W-9 name and address. The Paymenture id is kept on the payout account.
+- Payouts: each approved payout is one `POST /payout` into the member's Paymenture e-wallet from CNG's Tenant Distribution Wallet, deduplicated by `cng-payout-<id>`, processed immediately (Finance already approved the batch with an SMS code); a payout left `pending` is confirmed. A 409 or a refused retry never returns money on a guess: it stays "sent" with a "Check in Paymenture" note. A first refusal returns the money to the wallet.
+- Completion: Paymenture's webhook carries no signature, so it is only a prompt. `CheckPaymenturePayout` (queued) reads the payout back with our signed call, checks it is the same CNG payout, then settles it. The hourly `cng:payouts-sync` does the same for any webhook missed.
+- Connections (A15): API address (limited to Paymenture's own domains), API key, API secret, wallet sign-in switch, portal address; step-by-step guide; Test connection calls `/verify` and shows CNG's tenant name.
+- Wallet: "Open my Paymenture wallet" signs the member in through Paymenture SSO (`/client-token`) once Paymenture switches SSO on for CNG.
+- Automatic payouts (24b) now work with Paymenture too; funding is still recorded by Finance, because the distribution wallet balance is not exposed by the API.
+- Not used yet: Corpay automatic bank withdrawal (minimum $50 and a fee per transfer); members withdraw from their Paymenture wallet themselves.
+- Tests: `tests/Feature/Sprint24/PaymentureTest.php` (13 + 1 todo: production webhook IP and processing mode confirmed with Paymenture).
 

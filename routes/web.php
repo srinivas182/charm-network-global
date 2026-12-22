@@ -49,6 +49,7 @@ use App\Http\Controllers\Member\DashboardController;
 use App\Http\Controllers\Member\EventsController;
 use App\Http\Controllers\Member\HelpController;
 use App\Http\Controllers\Member\MessagesController;
+use App\Http\Controllers\Member\PaymentureWalletController;
 use App\Http\Controllers\Member\PayoutAccountController;
 use App\Http\Controllers\Member\PushSubscriptionController;
 use App\Http\Controllers\Member\RetailLogController;
@@ -161,6 +162,7 @@ Route::middleware(['auth', 'member'])->group(function () {
     Route::get('commissions', CommissionsController::class)->name('member.commissions');
     Route::get('commissions/statement/{month}', StatementController::class)->where('month', '\d{4}-\d{2}')->middleware('throttle:20,1')->name('member.statement');
     Route::post('wallet/payout-account', PayoutAccountController::class)->name('member.payout-account');
+    Route::get('wallet/paymenture', PaymentureWalletController::class)->middleware('throttle:10,1')->name('member.paymenture-wallet');
     Route::get('kyc-tax', [MemberComplianceController::class, 'show'])->name('kyc-tax');
     Route::post('kyc-tax/tax-form', [MemberComplianceController::class, 'storeTaxForm'])->name('kyc-tax.tax-form');
     Route::post('kyc-tax/kyc', [MemberComplianceController::class, 'storeKyc'])->middleware('throttle:10,1')->name('kyc-tax.kyc');

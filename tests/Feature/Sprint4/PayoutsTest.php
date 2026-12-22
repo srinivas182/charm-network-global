@@ -5,10 +5,7 @@ use App\Domain\Commissions\Wallet;
 use App\Domain\Compliance\Compliance;
 use App\Domain\Compliance\KycCheck;
 use App\Domain\Compliance\TaxForm;
-use App\Domain\Integrations\IntegrationVault;
-use App\Domain\Integrations\Provider;
 use App\Domain\Members\Member;
-use App\Domain\Payouts\PaymentureProvider;
 use App\Domain\Payouts\Payout;
 use App\Domain\Payouts\PayoutBatch;
 use App\Domain\Payouts\PayoutService;
@@ -112,14 +109,4 @@ it('lets a member link their payout account only with an SMS code, and shows the
         ->where('frozen', false));
 });
 
-it('never reports a Paymenture payout as sent before its API is connected', function () {
-    Http::fake();
-    $this->actingAs(owner())->put('/admin/integrations/paymenture/sandbox', ['values' => [
-        'api_base_url' => 'https://sandbox.paymenture.example', 'client_id' => 'id', 'client_secret' => 'my-secret-value-1', 'program_id' => 'p', 'webhook_secret' => 'w', 'portal_url' => 'https://members.example',
-    ]])->assertSessionHasNoErrors();
-
-    $provider = app(PaymentureProvider::class);
-    $result = $provider->test(app(IntegrationVault::class)->config(Provider::Paymenture));
-    expect($result->passed)->toBeFalse()->and($result->message)->toContain('API')->and($provider->isReady())->toBeFalse();
-    Http::assertNothingSent();
-});
+// The Paymenture API is connected since Sprint 24e: see tests/Feature/Sprint24/PaymentureTest.php.

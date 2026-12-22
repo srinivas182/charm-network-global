@@ -23,6 +23,7 @@ interface PayoutInfo {
     account: string | null;
     blockers: string[];
     portalUrl: string | null;
+    walletSignIn: boolean;
     history: { id: number; cents: number; status: 'pending' | 'sent' | 'paid' | 'failed'; at: string | null; failure: string | null }[];
 }
 
@@ -290,10 +291,16 @@ function PayoutSection({ payout, ready }: { payout: PayoutInfo; ready: boolean }
                             </div>
                         )}
                     </div>
-                    {payout.portalUrl && (
-                        <a href={payout.portalUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm underline">
-                            {__('Open your')} {name} {__('account')} <ExternalLink className="size-3.5" />
+                    {payout.walletSignIn ? (
+                        <a href="/wallet/paymenture" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm underline">
+                            {__('Open my Paymenture wallet')} <ExternalLink className="size-3.5" />
                         </a>
+                    ) : (
+                        payout.portalUrl && (
+                            <a href={payout.portalUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm underline">
+                                {__('Open your')} {name} {__('account')} <ExternalLink className="size-3.5" />
+                            </a>
+                        )
                     )}
                 </CardContent>
             </Card>

@@ -16,6 +16,7 @@ final class OutboundAddress
     /** API hosts must end with one of these (when a provider has a known domain). */
     public const API_DOMAINS = [
         'payquicker' => ['payquicker.io'],
+        'paymenture' => ['tygapay.com', 'tygabank.com', 'paymenture.com'],
     ];
 
     public static function assertAllowed(Provider $provider, string $field, string $url): void

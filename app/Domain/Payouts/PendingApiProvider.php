@@ -11,10 +11,8 @@ use App\Domain\Integrations\Provider;
 use App\Domain\Integrations\TestResult;
 
 /**
- * Paymenture and PayQuicker. Keys, funding, batches, the member portal link and webhooks are
- * all in place; the provider's own payout API call is completed from its API documentation,
- * which CNG is obtaining (TO BE CONFIRMED). Until then this adapter refuses to send, so no
- * payout is ever reported as paid when it was not.
+ * Shared base for the payout providers (PayQuicker, and Paymenture since Sprint 24e). A provider
+ * that is not connected refuses to send, so no payout is ever reported as paid when it was not.
  */
 abstract class PendingApiProvider implements ConnectionTester, PayoutProvider
 {

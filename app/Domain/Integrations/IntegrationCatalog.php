@@ -29,7 +29,13 @@ final class IntegrationCatalog
                 new Field('secret_key', 'Secret key', 'Same page → "Secret key" → Reveal, then copy (sk_test_… or sk_live_…). Never share it.', secret: true, placeholder: 'sk_test_…'),
                 new Field('webhook_secret', 'Webhook signing secret', 'Developers → Webhooks → your CNG endpoint → "Signing secret" (whsec_…). Needed for refunds and disputes made in Stripe.', secret: true, required: false, placeholder: 'whsec_…'),
             ],
-            Provider::Paymenture => self::payoutFields('Paymenture'),
+            Provider::Paymenture => [
+                new Field('api_base_url', 'API address', 'Sandbox: https://sandbox-api.tygapay.com · Live: https://api.tygabank.com (Paymenture runs on TygaPay). Just the address, without /api-… at the end.', default: 'https://sandbox-api.tygapay.com'),
+                new Field('api_key', 'API key', 'From Paymenture Support (help@paymenture.com) with your API credentials. Sent with every request.'),
+                new Field('api_secret', 'API secret', 'Sent with the API key. Used only on CNG\'s server to sign requests; it is never sent to Paymenture. Copy it straight into this box.', secret: true),
+                new Field('sso_enabled', 'Wallet sign-in from CNG', 'Choose Yes once Paymenture has switched on SSO for CNG\'s account: members then open their Paymenture wallet from Wallet & payouts without a password.', default: 'no', options: ['no' => 'No (members sign in to Paymenture themselves)', 'yes' => 'Yes (SSO switched on by Paymenture)']),
+                new Field('portal_url', 'Member portal address', 'Where members sign in to Paymenture to see and withdraw their money. Shown as a button in the wallet when wallet sign-in is off.', required: false, placeholder: 'https://…'),
+            ],
             Provider::PayQuicker => [
                 new Field('api_base_url', 'API address', 'Sandbox: https://api.sandbox.payquicker.io/api/v2 (or the sbx1–sbx9 address PayQuicker gives you). Live: https://api.payquicker.io/api/v2.', default: 'https://api.sandbox.payquicker.io/api/v2'),
                 new Field('client_id', 'Client ID', 'From PayQuicker with your API v2 credentials (OAuth client ID).'),
@@ -99,19 +105,6 @@ final class IntegrationCatalog
         };
     }
 
-    /** @return list<Field> */
-    private static function payoutFields(string $name): array
-    {
-        return [
-            new Field('api_base_url', 'API address', "The sandbox or live API address {$name} gives you with your API credentials (starts with https://).", placeholder: 'https://…'),
-            new Field('client_id', 'Client ID / API key', "From {$name}'s administrator portal or your account manager, under API or integration settings.", placeholder: ''),
-            new Field('client_secret', 'Client secret', 'Shown with the client ID. Copy it straight into this box.', secret: true),
-            new Field('program_id', 'Program / funding account ID', "The {$name} program (or funding account) that CNG funds and pays members from.", required: false),
-            new Field('webhook_secret', 'Webhook signing secret', "Used to check payout status updates really come from {$name}.", secret: true, required: false),
-            new Field('portal_url', 'Member portal address', "Where members sign in to {$name} to see and withdraw their money. Shown as a button in the wallet.", required: false, placeholder: 'https://…'),
-        ];
-    }
-
     /**
      * The guide shown beside the form.
      *
@@ -149,7 +142,19 @@ final class IntegrationCatalog
                 'sandbox' => 'Stripe test mode keys (pk_test_ / sk_test_). No real money moves.',
                 'live' => 'Stripe live keys (pk_live_ / sk_live_). Real cards are charged.',
             ],
-            Provider::Paymenture => self::payoutGuide('Paymenture'),
+            Provider::Paymenture => [
+                'intro' => 'Paymenture pays members their released commissions into their Paymenture e-wallet. Each member is set up in Paymenture the first time they are paid (or when they link their account in the wallet), and each approved payout is paid from CNG\'s Tenant Distribution Wallet at Paymenture. Paymenture tells the platform when each payout completes; the platform checks every update with Paymenture before marking it paid, and checks again every hour.',
+                'steps' => [
+                    ['title' => 'Ask Paymenture for API credentials', 'body' => ['Email help@paymenture.com for a sandbox API key and API secret for CNG\'s tenant, and later the live ones.', 'Ask them to set payout processing for the API (the platform confirms each payout itself, because Finance already approved the batch in CNG).', 'Optional: ask them to switch on SSO for CNG\'s tenant, so members can open their Paymenture wallet from CNG without a password.']],
+                    ['title' => 'Copy the credentials', 'body' => ['API address: https://sandbox-api.tygapay.com for the sandbox, https://api.tygabank.com for live.', 'Enter the API key and API secret.', 'Wallet sign-in from CNG: choose Yes only after Paymenture confirms SSO is on.']],
+                    ['title' => 'Webhook address and firewall', 'body' => ['The webhook address below is sent with every payout automatically; nothing to set up at Paymenture.', 'The site sits behind Cloudflare: if a Cloudflare rule blocks bots, allow Paymenture\'s webhook address 34.121.162.156 (sandbox) and ask Paymenture for the production one.']],
+                    ['title' => 'Fund the distribution wallet', 'body' => ['Payouts are paid from CNG\'s Tenant Distribution Wallet at Paymenture. It is funded through Paymenture or your account manager, outside the API, and its balance is not shown by the API.', 'Escrow & payouts shows the total of each batch and the 14-day outlook. Fund at least that, then record the funding in Escrow & payouts so automatic payouts can run.']],
+                    ['title' => 'Test, then go live', 'body' => ['Select Save, then Test connection: it signs a request and shows CNG\'s tenant name.', 'Pay one small sandbox batch to a test member and check it in the Paymenture dashboard.', 'Repeat on the Live tab with the live address and credentials, then Go live.']],
+                ],
+                'links' => [['label' => 'Paymenture API documentation', 'url' => 'https://paymenture-docs.web.app/docs/transactions-payouts']],
+                'sandbox' => 'Paymenture sandbox (sandbox-api.tygapay.com): no real money moves.',
+                'live' => 'Paymenture live (api.tygabank.com): members are paid real money.',
+            ],
             Provider::PayQuicker => [
                 'intro' => 'PayQuicker pays members their released commissions. Each member is set up as a PayQuicker payee the first time they are paid (or when they link their account in the wallet), and each approved payout is sent from CNG\'s funding account. Payment statuses are checked every hour.',
                 'steps' => [
@@ -280,31 +285,13 @@ final class IntegrationCatalog
         };
     }
 
-    /** @return array{intro: string, steps: list<array{title: string, body: list<string>}>, links: list<array{label: string, url: string}>, sandbox: string, live: string} */
-    private static function payoutGuide(string $name): array
-    {
-        return [
-            'intro' => "{$name} pays members their released commissions. CNG funds the {$name} program, the platform sends each approved payout batch, and members withdraw from their own {$name} account. Choose which payout provider is used at the top of this page.",
-            'steps' => [
-                ['title' => 'Ask for API access and a sandbox', 'body' => ["Ask your {$name} account manager for API credentials for a sandbox (test) program and, later, the live program.", 'Also ask for their API documentation and send it to MCS: the final connection step is completed from it.']],
-                ['title' => 'Copy the credentials', 'body' => ['Enter the API address, client ID and client secret they give you.', 'Add the program or funding account ID that CNG funds.']],
-                ['title' => 'Webhook and member portal', 'body' => ["Give {$name} the webhook address shown below so payout updates come back automatically, and copy their signing secret here.", 'Enter the member portal address: members see a button to it in their wallet.']],
-                ['title' => 'Fund the program before each batch', 'body' => ['Escrow & payouts shows the total of each batch. Transfer that amount to the program, then approve the batch with the funding reference and an SMS code.']],
-                ['title' => 'Test, then go live', 'body' => ['Select Save, then Test connection. When the live program is ready, repeat on the Live tab and select Go live.']],
-            ],
-            'links' => [],
-            'sandbox' => "{$name} sandbox program: payouts are simulated.",
-            'live' => "{$name} live program: members are paid real money.",
-        ];
-    }
-
     /** @return list<array{label: string, route: string, note: string, params?: array<string, string>}> */
     public static function webhooks(Provider $provider): array
     {
         return match ($provider) {
             Provider::Stripe => [['label' => 'Stripe webhook address', 'route' => 'webhooks.stripe', 'note' => 'Add it in Stripe (step 3) for refunds and disputes.']],
             Provider::Nmi => [['label' => 'NMI webhook address', 'route' => 'webhooks.nmi', 'note' => 'Add it in NMI → Options → Settings → Webhooks with the events chargeback.batch.complete, transaction.refund.success and transaction.void.success.']],
-            Provider::Paymenture => [['label' => 'Paymenture webhook address', 'route' => 'webhooks.payouts', 'params' => ['provider' => 'paymenture'], 'note' => 'Give this to Paymenture for payout status updates.']],
+            Provider::Paymenture => [['label' => 'Paymenture webhook address', 'route' => 'webhooks.payouts', 'params' => ['provider' => 'paymenture'], 'note' => 'Sent with every payout automatically. Shown here so you can allow it in Cloudflare if needed.']],
             Provider::Lulu => [['label' => 'Lulu status updates', 'route' => 'webhooks.lulu', 'note' => 'Registered for you by "Register webhook".']],
             Provider::Shopify => [['label' => 'Shopify order updates', 'route' => 'webhooks.shopify', 'note' => 'Registered for you by "Register webhooks".']],
             Provider::Mailchimp => [['label' => 'Mailchimp webhook address', 'route' => 'webhooks.mailchimp', 'note' => 'Shown once the keys are saved. Add it in Mailchimp (step 4). The address contains a code made from your webhook secret, so keep it private.']],
