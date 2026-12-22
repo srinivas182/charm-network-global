@@ -1689,5 +1689,9 @@
     "none": "ninguno",
     "Link your Paymenture account first.": "Primero vincula tu cuenta de Paymenture.",
     "Open my Paymenture wallet": "Abrir mi billetera de Paymenture",
-    "Paymenture could not open your wallet just now. Please try again, or sign in at Paymenture directly.": "Paymenture no pudo abrir tu billetera en este momento. Inténtalo de nuevo o inicia sesión directamente en Paymenture."
+    "Paymenture could not open your wallet just now. Please try again, or sign in at Paymenture directly.": "Paymenture no pudo abrir tu billetera en este momento. Inténtalo de nuevo o inicia sesión directamente en Paymenture.",
+    "Pay with": "Pagar con",
+    "My saved card: :card": "Mi tarjeta guardada: :card",
+    "A different card": "Otra tarjeta",
+    "A different card (it also becomes your auto-ship card)": "Otra tarjeta (también será tu tarjeta del envío automático)"
 }

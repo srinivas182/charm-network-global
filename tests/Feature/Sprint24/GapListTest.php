@@ -159,7 +159,10 @@ it('reports Books bought back each month and members with repeated refunds', fun
         ->has('buyback.months', 12)
         ->where('buyback.months.11.refunded', $refunded)
         ->where('buyback.repeat.0.memberId', $m->id)
-        ->where('buyback.repeat.0.refunds', $refunded));
+        ->where('buyback.repeat.0.refunds', $refunded)
+        // Round 4: every refund is listed for the CSV, with its order reference and amount.
+        ->where('buyback.items', fn ($items) => count($items) === $refunded
+            && collect($items)->every(fn ($i) => $i['type'] === 'Refunded' && $i['memberId'] === $m->id && $i['cents'] > 0 && str_starts_with($i['order'], 'CNG-'))));
 });
 
 it('uses the cancellation holidays and longer state periods confirmed by counsel')->todo();

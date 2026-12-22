@@ -10,7 +10,8 @@ use Carbon\CarbonImmutable;
 /**
  * Sprint 24d · Buyback report (A11): Books Packages bought back (refunded) each month over the last
  * 12 months against Books sales, and members with more than one refund, so compliance can show the
- * buyback policy is honoured and spot inventory loading. Months are platform months.
+ * buyback policy is honoured and spot inventory loading. Months are platform months. Every refund and
+ * chargeback is also listed (items) for the CSV; chargebacks are listed but not counted as buybacks.
  */
 final class BuybackReport
 {
@@ -19,7 +20,7 @@ final class BuybackReport
     public function __construct(private readonly PlatformClock $clock) {}
 
     /**
-     * @return array{months: list<array{month: string, sold: int, salesCents: int, refunded: int, refundedCents: int}>, repeat: list<array{memberId: int, name: string, refunds: int, refundedCents: int}>}
+     * @return array{months: list<array{month: string, sold: int, salesCents: int, refunded: int, refundedCents: int}>, repeat: list<array{memberId: int, name: string, refunds: int, refundedCents: int}>, items: list<array{date: string, order: string, memberId: int, name: string, books: int, cents: int, type: string}>}
      */
     public function build(?CarbonImmutable $now = null): array
     {
@@ -57,6 +58,24 @@ final class BuybackReport
             ->map(fn ($r): array => ['memberId' => (int) $r->getAttribute('member_id'), 'name' => (string) $r->getAttribute('name'), 'refunds' => (int) $r->getAttribute('refunds'), 'refundedCents' => (int) $r->getAttribute('cents')])
             ->all();
 
-        return ['months' => array_values($months), 'repeat' => array_values($repeat)];
+        // Round 4: every refund and chargeback behind the totals, so the CSV can be checked line by line.
+        $items = [];
+        $refunds = Order::query()->with('member.user:id,name')->where('books_quantity', '>', 0)
+            ->whereIn('status', [Order::STATUS_REFUNDED, Order::STATUS_CHARGED_BACK])->where('refunded_at', '>=', $fromUtc)
+            ->latest('refunded_at')->limit(5000)->get();
+
+        foreach ($refunds as $o) {
+            $items[] = [
+                'date' => $this->clock->local($o->refunded_at ?? CarbonImmutable::now())->toDateString(),
+                'order' => $o->reference,
+                'memberId' => (int) $o->member_id,
+                'name' => $o->member === null ? '' : $o->member->user->name,
+                'books' => $o->books_quantity,
+                'cents' => $o->total_cents,
+                'type' => $o->status === Order::STATUS_REFUNDED ? 'Refunded' : 'Charged back',
+            ];
+        }
+
+        return ['months' => array_values($months), 'repeat' => array_values($repeat), 'items' => $items];
     }
 }
