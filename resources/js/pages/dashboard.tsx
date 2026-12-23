@@ -194,7 +194,9 @@ export default function Dashboard({ me, checklist, followUps, celebrations, team
                                 </>
                             ) : (
                                 <Link href="/books" className="underline">
-                                    {__('Turn on auto-ship to unlock clothing earnings')}
+                                    {me.clothingNeedsAutoship
+                                        ? __('Turn on auto-ship to unlock clothing earnings')
+                                        : __('Optional: turn on auto-ship')}
                                 </Link>
                             )
                         }

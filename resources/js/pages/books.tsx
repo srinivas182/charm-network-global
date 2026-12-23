@@ -340,7 +340,9 @@ function BuyBooks({
                 <CardDescription>
                     {me.dormant
                         ? __('One purchase makes you active again today and keeps your place.')
-                        : __('Counts as this cycle’s Books purchase. A one-time purchase does not unlock clothing earnings; auto-ship does.')}
+                        : me.clothingNeedsAutoship
+                          ? __('Counts as this cycle’s Books purchase. A one-time purchase does not unlock clothing earnings; auto-ship does.')
+                          : __('Counts as this cycle’s Books purchase: keeps you active and opens clothing earnings for this cycle.')}
                 </CardDescription>
             </CardHeader>
             <CardContent>

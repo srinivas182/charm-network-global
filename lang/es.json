@@ -1863,5 +1863,8 @@
     "Waiting for month end": "Esperando el fin de mes",
     "Your :percent% member price": "Tu precio de miembro con :percent%",
     "Your link applies code :code automatically: your customers save :percent%, and so do you when you shop through it. There is no public discount on the store.": "Tu enlace aplica el código :code automáticamente: tus clientes ahorran :percent%, y tú también cuando compras con él. No hay descuento público en la tienda.",
-    "Your personal discount code is being set up in the store.": "Estamos preparando tu código de descuento personal en la tienda."
+    "Your personal discount code is being set up in the store.": "Estamos preparando tu código de descuento personal en la tienda.",
+    "Optional: places your Books purchase every cycle so you stay active without thinking about it.": "Opcional: hace tu compra de Libros en cada ciclo para que sigas activo sin pensarlo.",
+    "Counts as this cycle’s Books purchase: keeps you active and opens clothing earnings for this cycle.": "Cuenta como la compra de Libros de este ciclo: te mantiene activo y abre las ganancias de ropa en este ciclo.",
+    "Optional: turn on auto-ship": "Opcional: activa el envío automático"
 }
