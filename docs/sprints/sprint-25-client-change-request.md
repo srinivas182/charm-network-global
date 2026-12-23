@@ -111,5 +111,25 @@ Books and on the Books page. CNG adds the same address in Shopify and in its Lul
 6. **Box 2 details.** Support email and phone, and the card statement descriptor (from NMI).
 7. **"Possible AVOID" (15 Dec, item 1).** We read it as "avoid Shopify Plus; use the Grow approach". Please confirm.
 
+## Status (23 Dec 2026)
+
+Approved by Srini on 23 Dec 2026. Built, merged and deployed: 25a, 25c, 25e, 25f, 25g, 25i; 25h in its PR.
+Waiting for William's answers (questions 1–7 above): **25b** (auto-ship wording, box 1) and **25d** (retail 10% and 20% link discount).
+
+| Item | PR | What shipped |
+|---|---|---|
+| 25a Last click wins | #50 | Sponsor links and the Shopify theme script remember the latest member link for 30 days. CNG re-pastes the script from A15 → Shopify. |
+| 25e Wallet first | #51 | Dashboard opens with withdrawable money, next payout date and estimate, and a live countdown to the next release. |
+| 25i Returns address | #52 | Company setting on A23 (also support email, phone and card statement name for 25b). Shown in the help centre, on Books and in Books emails. |
+| 25c Honesty Receipt | #53 | The client's form and certification on D10; receipt email to the customer (Yes → verified, No → A17 case); account emails refused; shared customer email flagged; unanswered after 30 days → unconfirmed; monthly and urgent reminders; A11 counts. |
+| 25f Visual team tree | #54 | Org-chart cards (photo from the published website or initials, ID, level, CP rank, status), connectors, show levels 1–5, zoom, drag, search, summary tiles. No earnings on cards. |
+| 25g Templates | #55 | 8 designs, 12 colours, layouts per section, CNG banner library on A19 (checked wording, audited, dates). |
+| 25h Shopify customers | #56 | Members created or matched in Shopify, tagged "CNG Member" and "CNG-<id>"; email changes follow; tags removed when membership ends; daily backfill; "Sign in to the store" card. |
+
+## CNG actions
+- Shopify: add **write_customers** to the CNG Platform app scopes, release, approve in the store (25h). Re-paste the theme script (25a).
+- A23: enter support email, phone and the card statement name (needed for 25b's wording).
+- A19: review the four starter banners and add Spanish where wanted.
+
 ## End-of-sprint review
-_To be completed at the end of the sprint._
+_To be completed when 25b and 25d are built._
