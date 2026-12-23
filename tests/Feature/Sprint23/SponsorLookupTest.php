@@ -32,11 +32,10 @@ it('lets the person joining change the sponsor from a link, or join CNG directly
         ->assertRedirect('/join')->assertCookieExpired(LandingController::COOKIE);
 });
 
-it('still remembers the first member link a visitor opens', function () {
+it('does not rewrite the remembered link when the visitor reopens the same one', function () {
     $jane = makeMember(username: 'jane');
-    makeMember(username: 'bobby');
 
-    $response = $this->withUnencryptedCookie(LandingController::COOKIE, (string) $jane->id)->get('/bobby');
+    $response = $this->withUnencryptedCookie(LandingController::COOKIE, (string) $jane->id)->get('/jane');
 
     expect(collect($response->headers->getCookies())->map->getName())->not->toContain(LandingController::COOKIE);
 });

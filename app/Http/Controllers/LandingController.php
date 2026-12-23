@@ -19,8 +19,9 @@ use Inertia\Response;
 
 /**
  * D0 · Public landing page and personal sponsor links
- * (charmnetworkglobal.com/3417 or /jane). The first link a visitor opens is
- * remembered for 30 days (first click wins); without one, visitors join under root 3333.
+ * (charmnetworkglobal.com/3417 or /jane). The latest link a visitor opens is
+ * remembered for 30 days (last click wins, confirmed by CNG 15 Dec 2026, Sprint 25a);
+ * without one, visitors join under root 3333.
  */
 final class LandingController
 {
@@ -54,18 +55,17 @@ final class LandingController
         }
 
         // Someone signed in (staff checking A19, a member looking at a site) is not a prospect: show the
-        // website of the link they opened (test observation). Prospects see the first link they came
-        // through, which is also who would sponsor them.
+        // website of the link they opened (test observation) and remember nothing.
         if ($request->user() !== null) {
             return $this->render($sponsor, hasLink: true);
         }
 
-        if ($remembered === null) {
+        // Last click wins: the link just opened replaces any earlier one and starts a fresh 30 days.
+        if ($remembered?->id !== $sponsor->id) {
             Cookie::queue(Cookie::make(self::COOKIE, (string) $sponsor->id, 60 * 24 * (int) config('cng.sponsor_cookie_days'), httpOnly: true, sameSite: 'lax'));
-            $remembered = $sponsor;
         }
 
-        return $this->render($remembered, hasLink: true);
+        return $this->render($sponsor, hasLink: true);
     }
 
     public static function rememberedSponsorId(Request $request): ?string

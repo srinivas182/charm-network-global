@@ -263,7 +263,7 @@ final class IntegrationCatalog
                     ['title' => 'Install it on the store', 'body' => ['From the app\'s home page, select Install app and choose billyisaac.shop. Approve the read-only access.']],
                     ['title' => 'Copy the keys', 'body' => ['Open the app\'s Settings. Copy the Client ID and Client secret into the boxes here, with the store\'s .myshopify.com address.']],
                     ['title' => 'Save, test and register order updates', 'body' => ['Select Save, then Test connection. The platform swaps the keys for a short-lived access token and refreshes it by itself.', 'Select Register webhooks so Shopify tells us about new, changed and cancelled orders. A nightly check also catches anything missed.']],
-                    ['title' => 'Add the link script to the theme', 'body' => ['Shopify admin → Online Store → Themes → … → Edit code → layout/theme.liquid.', 'Paste the script below just above </body> and save. It remembers the member\'s ?ref= link (first click wins, 30 days) and adds it to the cart, so retail orders are credited to the right member.']],
+                    ['title' => 'Add the link script to the theme', 'body' => ['Shopify admin → Online Store → Themes → … → Edit code → layout/theme.liquid.', 'Paste the script below just above </body> and save. It remembers the member\'s ?ref= link (the latest link clicked wins, for 30 days) and adds it to the cart, so retail orders are credited to the right member.']],
                 ],
                 'links' => [['label' => 'Shopify Dev Dashboard', 'url' => 'https://dev.shopify.com'], ['label' => 'Shopify: client credentials', 'url' => 'https://shopify.dev/docs/apps/build/authentication-authorization/access-tokens/client-credentials-grant']],
                 'sandbox' => 'A development store, for testing order sync before launch.',
@@ -305,12 +305,12 @@ final class IntegrationCatalog
     {
         return <<<'HTML'
 <script>
-/* Charm Network Global: remember the member link (?ref=) and add it to the cart. */
+/* Charm Network Global: remember the latest member link (?ref=, last click wins, 30 days) and add it to the cart. */
 (function () {
   var name = 'cng_ref', days = 30;
   var ref = new URLSearchParams(location.search).get('ref');
   var saved = document.cookie.match(/(?:^|; )cng_ref=([^;]+)/);
-  if (ref && /^[a-z0-9-]{1,40}$/i.test(ref) && !saved) {
+  if (ref && /^[a-z0-9-]{1,40}$/i.test(ref) && (!saved || decodeURIComponent(saved[1]) !== ref)) {
     document.cookie = name + '=' + encodeURIComponent(ref) + ';path=/;max-age=' + days * 86400 + ';SameSite=Lax';
     saved = [null, encodeURIComponent(ref)];
   }
