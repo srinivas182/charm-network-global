@@ -37,6 +37,9 @@ export interface MemberNode {
     teamSize: number | null;
     directs: number | null;
     depth: number | null;
+    /** Sprint 25f · clothing rank (CP1–CP…) of the latest cycle, and the published website photo. */
+    rank?: number | null;
+    photo?: string | null;
 }
 
 export interface SponsorSummary {

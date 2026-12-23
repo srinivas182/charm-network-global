@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Member;
 use App\Domain\Genealogy\GenealogyRepository;
 use App\Domain\Members\Member;
 use App\Http\Presenters\MemberPresenter;
+use App\Support\Clock\PlatformClock;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -37,7 +38,8 @@ final class TeamController
         $list = $this->genealogy->level($me->id, $level, $needsHelp ? [Member::STATUS_DORMANT] : null, $filters['q'] ?? null);
 
         return Inertia::render('team', [
-            'me' => MemberPresenter::node($me->loadMissing('user:id,name')),
+            'me' => MemberPresenter::node(GenealogyRepository::withCard(Member::query()->select('members.*'))->with('user:id,name')->findOrFail($me->id)),
+            'summary' => $this->genealogy->summary($me->id, app(PlatformClock::class)->today()->startOfMonth(), self::LEVELS),
             'levels' => $this->genealogy->levelStatusCounts($me->id, self::LEVELS),
             'children' => $this->genealogy->children($me->id)->map(fn (Member $m) => MemberPresenter::node($m))->all(),
             'list' => [
@@ -73,7 +75,7 @@ final class TeamController
 
         abort_if($depth === null || $depth === 0 || $depth > self::LEVELS, 404);
 
-        $selected = Member::query()->with('user:id,name')->findOrFail($member);
+        $selected = GenealogyRepository::withCard(Member::query()->select('members.*'))->with('user:id,name')->findOrFail($member);
 
         return response()->json([
             'member' => array_merge(MemberPresenter::node($selected), ['depth' => $depth]),
