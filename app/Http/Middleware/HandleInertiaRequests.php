@@ -6,6 +6,7 @@ use App\Domain\Admin\Capability;
 use App\Domain\Markets\CountryCatalog;
 use App\Domain\Markets\ExchangeRates;
 use App\Domain\Markets\Markets;
+use App\Domain\Settings\CompanyDetails;
 use App\Models\User;
 use App\Support\Locale\Locales;
 use Illuminate\Http\Request;
@@ -69,6 +70,12 @@ class HandleInertiaRequests extends Middleware
             ],
             // Countries open for new addresses, with their address rules (Sprint 22).
             'markets' => fn (): array => self::markets($member?->country),
+            // Sprint 25i · Returns address and support contact, shown in help, Books and auto-ship wording.
+            'company' => function (): array {
+                $c = app(CompanyDetails::class)->get();
+
+                return ['returnsAddress' => app(CompanyDetails::class)->returnsLines(), 'supportEmail' => $c['support_email'], 'supportPhone' => $c['support_phone'], 'billingDescriptor' => $c['billing_descriptor']];
+            },
             'unreadAlerts' => $member === null ? 0 : fn (): int => $user->unreadNotifications()->count(),
             'flash' => [
                 'status' => $request->session()->get('status'),

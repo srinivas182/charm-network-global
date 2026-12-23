@@ -9,6 +9,7 @@ use App\Domain\Help\HelpArticle;
 use App\Domain\Help\HelpEditor;
 use App\Domain\Help\HelpMessage;
 use App\Domain\Help\HelpText;
+use App\Domain\Settings\CompanyDetails;
 use App\Domain\Sites\ClaimChecker;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -48,9 +49,30 @@ final class HelpController
                 'unhelpful' => (clone $answers)->where('helpful', false)->count(),
                 'aiOn' => $ai->isAvailable(),
             ],
+            'company' => app(CompanyDetails::class)->get(),
             // Questions only: never the member's name or account details.
             'unanswered' => $this->unanswered($since),
         ]);
+    }
+
+    /** Sprint 25i · Returns address and support contact (audited, with a reason). */
+    public function company(Request $request, CompanyDetails $company): RedirectResponse
+    {
+        $data = $request->validate([
+            'returns_address' => ['required', 'string', 'min:10', 'max:400'],
+            'support_email' => ['nullable', 'email', 'max:190'],
+            'support_phone' => ['nullable', 'string', 'max:40', 'regex:/^[0-9 +().-]+$/'],
+            'billing_descriptor' => ['nullable', 'string', 'max:40'],
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+        ]);
+        $company->save([
+            'returns_address' => (string) $data['returns_address'],
+            'support_email' => isset($data['support_email']) ? (string) $data['support_email'] : null,
+            'support_phone' => isset($data['support_phone']) ? (string) $data['support_phone'] : null,
+            'billing_descriptor' => isset($data['billing_descriptor']) ? (string) $data['billing_descriptor'] : null,
+        ], (string) $data['reason'], $this->user($request));
+
+        return back()->with('status', 'Company contact and returns details saved.');
     }
 
     public function store(Request $request): RedirectResponse

@@ -32,6 +32,7 @@ interface Props {
     screens: Record<string, string>;
     stats: Record<string, number | boolean>;
     unanswered: { id: number; question: string; why: string; times: number; at: string | null }[];
+    company: { returns_address: string; support_email: string | null; support_phone: string | null; billing_descriptor: string | null };
 }
 
 const empty = (): Omit<Article, 'id' | 'slug' | 'published' | 'views' | 'helpful' | 'unhelpful'> => ({
@@ -83,6 +84,8 @@ export default function AdminHelp(p: Props) {
                     <p className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{flash.status}</p>
                 )}
                 <InputError message={errors.article ?? errors.reason} />
+
+                <CompanyCard company={p.company} errors={errors} />
 
                 <div className="grid gap-3 sm:grid-cols-3 xl:grid-cols-6">
                     {(
@@ -154,6 +157,107 @@ export default function AdminHelp(p: Props) {
                 )}
             </div>
         </AppLayout>
+    );
+}
+
+/** Sprint 25i · Returns address and support contact members see (help center, Books, auto-ship wording, emails). */
+function CompanyCard({ company, errors }: { company: Props['company']; errors: Record<string, string> }) {
+    const [open, setOpen] = useState(false);
+    const [form, setForm] = useState({ ...company, reason: '' });
+    const [busy, setBusy] = useState(false);
+    const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+        setForm({ ...form, [key]: e.target.value });
+
+    return (
+        <Card>
+            <CardHeader className="gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                    <CardTitle className="text-base">Returns address &amp; support contact</CardTitle>
+                    <CardDescription>
+                        Shown to members in the help center, on the Books page, in Books emails and in the auto-ship wording. Changes are audited.
+                    </CardDescription>
+                </div>
+                {!open && (
+                    <Button variant="outline" onClick={() => setOpen(true)}>
+                        Edit
+                    </Button>
+                )}
+            </CardHeader>
+            <CardContent>
+                {!open ? (
+                    <dl className="grid gap-3 text-sm sm:grid-cols-4">
+                        <div>
+                            <dt className="text-muted-foreground text-xs uppercase">Returns address</dt>
+                            <dd className="whitespace-pre-line">{company.returns_address}</dd>
+                        </div>
+                        <div>
+                            <dt className="text-muted-foreground text-xs uppercase">Support email</dt>
+                            <dd>{company.support_email ?? <span className="text-amber-700">Not set (to be confirmed)</span>}</dd>
+                        </div>
+                        <div>
+                            <dt className="text-muted-foreground text-xs uppercase">Support phone</dt>
+                            <dd>{company.support_phone ?? <span className="text-amber-700">Not set (to be confirmed)</span>}</dd>
+                        </div>
+                        <div>
+                            <dt className="text-muted-foreground text-xs uppercase">Name on card statements</dt>
+                            <dd>{company.billing_descriptor ?? <span className="text-amber-700">Not set (to be confirmed)</span>}</dd>
+                        </div>
+                    </dl>
+                ) : (
+                    <form
+                        className="grid gap-3 md:grid-cols-2"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            setBusy(true);
+                            router.put('/admin/help/company', form, {
+                                preserveScroll: true,
+                                onSuccess: () => setOpen(false),
+                                onFinish: () => setBusy(false),
+                            });
+                        }}
+                    >
+                        <label className="grid gap-1 text-sm md:row-span-3">
+                            Returns address
+                            <textarea
+                                rows={5}
+                                value={form.returns_address}
+                                onChange={set('returns_address')}
+                                className="border-input bg-background rounded-md border px-3 py-2 text-sm"
+                            />
+                            <InputError message={errors.returns_address} />
+                        </label>
+                        <label className="grid gap-1 text-sm">
+                            Support email
+                            <Input type="email" value={form.support_email ?? ''} onChange={set('support_email')} />
+                            <InputError message={errors.support_email} />
+                        </label>
+                        <label className="grid gap-1 text-sm">
+                            Support phone
+                            <Input type="tel" value={form.support_phone ?? ''} onChange={set('support_phone')} />
+                            <InputError message={errors.support_phone} />
+                        </label>
+                        <label className="grid gap-1 text-sm">
+                            Name on card statements (from NMI)
+                            <Input value={form.billing_descriptor ?? ''} onChange={set('billing_descriptor')} maxLength={40} />
+                            <InputError message={errors.billing_descriptor} />
+                        </label>
+                        <label className="grid gap-1 text-sm md:col-span-2">
+                            Reason for the change
+                            <Input value={form.reason} onChange={set('reason')} />
+                            <InputError message={errors.reason} />
+                        </label>
+                        <div className="flex gap-2 md:col-span-2">
+                            <Button type="submit" disabled={busy}>
+                                Save
+                            </Button>
+                            <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+                                Cancel
+                            </Button>
+                        </div>
+                    </form>
+                )}
+            </CardContent>
+        </Card>
     );
 }
 

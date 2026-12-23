@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Notifications;
 
 use App\Domain\Alerts\AlertType;
+use App\Domain\Settings\CompanyDetails;
 use App\Support\Money\Money;
 use Illuminate\Notifications\Messages\MailMessage;
 
@@ -60,6 +61,7 @@ final class AutoshipConfirmed extends AlertNotification
             ->line(__('What it does: it counts as your Books purchase for each 30-day cycle, keeps you active and unlocks clothing earnings.'))
             ->line(__('How to change or cancel: in Books & auto-ship you can skip a month, move the date, change the card or address, or cancel online at any time. Cancelling before a charge date stops that charge.'))
             ->action(__('Open Books & auto-ship'), route('member.books'))
+            ->line(app(CompanyDetails::class)->returnsSentence())
             ->line(__('Terms version :version.', ['version' => $t['version']]));
     }
 }

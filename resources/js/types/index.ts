@@ -91,6 +91,7 @@ export interface SharedData {
     locales: Record<string, string>;
     translations: Record<string, string>;
     markets: MarketOption[];
+    company: CompanyInfo;
     [key: string]: unknown;
 }
 
@@ -112,4 +113,12 @@ export interface ScreenMeta {
     title: string;
     purpose: string;
     week: number;
+}
+
+/** Sprint 25i · Company returns address and support contact (shared on every page). */
+export interface CompanyInfo {
+    returnsAddress: string[];
+    supportEmail: string | null;
+    supportPhone: string | null;
+    billingDescriptor: string | null;
 }

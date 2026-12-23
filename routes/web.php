@@ -379,6 +379,7 @@ Route::middleware(['auth', 'can:access-admin', 'admin.idle'])->prefix('admin')->
     Route::middleware('can:help.manage')->prefix('help')->name('help')->group(function () {
         Route::get('/', [AdminHelpController::class, 'index']);
         Route::post('articles', [AdminHelpController::class, 'store'])->name('.store');
+        Route::put('company', [AdminHelpController::class, 'company'])->name('.company');
         Route::put('articles/{article}', [AdminHelpController::class, 'update'])->name('.update');
         Route::put('articles/{article}/publish', [AdminHelpController::class, 'publish'])->name('.publish');
     });
