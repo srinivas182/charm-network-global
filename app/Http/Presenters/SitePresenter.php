@@ -6,6 +6,8 @@ namespace App\Http\Presenters;
 
 use App\Domain\CompPlan\CompPlanRepository;
 use App\Domain\Members\Member;
+use App\Domain\Sites\SiteBanners;
+use App\Domain\Sites\SiteContent;
 use App\Domain\Sites\SiteLibrary;
 use App\Support\Money\Money;
 
@@ -35,7 +37,7 @@ final class SitePresenter
         $faq = $content['language'] === 'es' ? self::FAQ_ES : SiteLibrary::FAQ;
 
         return [
-            'site' => $content,
+            'site' => SiteContent::complete($content),
             'mode' => $mode, // live, preview, review
             'member' => ['id' => $member->id, 'name' => $member->user->name, 'firstName' => explode(' ', $member->user->name)[0], 'photo' => $photoUrl],
             'links' => [
@@ -47,6 +49,8 @@ final class SitePresenter
             ],
             'prices' => ['books' => $booksPrice, 'shippingUs' => Money::cents($prices['shipping_us_cents'])->format()],
             'faq' => array_map(fn (array $f): array => ['q' => $f['q'], 'a' => str_replace(':books_price', $booksPrice, $f['a'])], $faq),
+            // Sprint 25g · CNG-approved banners showing today, in the site's language.
+            'banners' => app(SiteBanners::class)->showing((string) $content['language']),
         ];
     }
 }

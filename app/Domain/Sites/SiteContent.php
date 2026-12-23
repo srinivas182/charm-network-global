@@ -56,20 +56,56 @@ final class SiteContent
                 $clean['whatsapp'] = strlen($digits) >= 8 && strlen($digits) <= 15 ? $digits : '';
             }
 
-            $sections[] = ['id' => $type, 'type' => $type, 'enabled' => (bool) ($raw['enabled'] ?? true), 'data' => $clean];
+            if ($type === 'banner') {
+                $id = $data['banner'] ?? '';
+                $clean['banner'] = is_scalar($id) && SiteBanner::query()->whereKey((int) $id)->exists() ? (string) (int) $id : '';
+            }
+
+            $section = ['id' => $type, 'type' => $type, 'enabled' => (bool) ($raw['enabled'] ?? true), 'data' => $clean];
+            if (isset(SiteLibrary::LAYOUTS[$type])) {
+                $section['layout'] = self::pick($raw['layout'] ?? null, SiteLibrary::LAYOUTS[$type], 'auto');
+            }
+            $sections[] = $section;
         }
 
         if (! isset($seen['hero'])) {
             throw new InvalidArgumentException('Your website needs its top section (the photo and headline).');
         }
 
-        return [
+        return self::complete([
             'template' => $template,
             'theme' => ['accent' => self::pick($theme['accent'] ?? null, SiteLibrary::ACCENTS, 'crimson'), 'font' => self::pick($theme['font'] ?? null, SiteLibrary::FONTS, 'sans')],
             'language' => self::pick($input['language'] ?? null, SiteLibrary::LANGUAGES, 'en'),
             'description' => self::text($input['description'] ?? '', 160),
             'sections' => $sections,
-        ];
+        ]);
+    }
+
+    /**
+     * Sprint 25g · Adds section types a site does not have yet (e.g. "banner" for sites made before
+     * it existed), switched off at the end, so the builder always offers every section.
+     *
+     * @param  array<string, mixed>  $content
+     * @return array<string, mixed>
+     */
+    public static function complete(array $content): array
+    {
+        $have = array_column(is_array($content['sections'] ?? null) ? $content['sections'] : [], 'type');
+        foreach (array_keys(SiteLibrary::SECTIONS) as $type) {
+            if (! in_array($type, $have, true)) {
+                $data = $type === 'banner' ? ['banner' => ''] : array_map(fn (): string => '', SiteLibrary::SECTIONS[$type]);
+                if ($type === 'faq') {
+                    $data['items'] = [];
+                }
+                $section = ['id' => $type, 'type' => $type, 'enabled' => false, 'data' => $data];
+                if (isset(SiteLibrary::LAYOUTS[$type])) {
+                    $section['layout'] = 'auto';
+                }
+                $content['sections'][] = $section;
+            }
+        }
+
+        return $content;
     }
 
     /**
@@ -82,7 +118,8 @@ final class SiteContent
     {
         $out = ['description' => (string) ($content['description'] ?? '')];
         foreach ($content['sections'] ?? [] as $section) {
-            if (! ($section['enabled'] ?? false) || in_array($section['type'], ['social', 'video'], true)) {
+            // Banners are CNG's own approved wording (checked when staff save them).
+            if (! ($section['enabled'] ?? false) || in_array($section['type'], ['social', 'video', 'banner'], true)) {
                 continue;
             }
             foreach ($section['data'] as $field => $value) {

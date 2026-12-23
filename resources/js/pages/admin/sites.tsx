@@ -57,11 +57,13 @@ export default function Sites({
     counts,
     sites,
     reviewFirstSite,
+    banners,
 }: {
     status: string;
     counts: Record<string, number>;
     sites: Paginated<Row>;
     reviewFirstSite: boolean;
+    banners: Banner[];
 }) {
     const { flash, errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const [reason, setReason] = useState('');
@@ -210,7 +212,157 @@ export default function Sites({
                         </div>
                     </CardContent>
                 </Card>
+
+                <BannerLibrary banners={banners} errors={errors} />
             </div>
         </AppLayout>
+    );
+}
+
+interface Banner {
+    id: number;
+    title: { en: string; es: string };
+    text: { en: string; es: string };
+    tone: string;
+    cta: string | null;
+    active: boolean;
+    startsOn: string | null;
+    endsOn: string | null;
+    showing: boolean;
+}
+
+const TONES: Record<string, string> = { accent: 'Website colour', dark: 'Dark', light: 'Light', celebrate: 'Celebration' };
+const BUTTONS: Record<string, string> = {
+    books: 'Get the Books Package',
+    shop: 'Shop the collection',
+    join: 'Join my team',
+    contact: 'Ask me a question',
+};
+
+/** Sprint 25g · Banners and messages members can place on their website (they cannot reword them). */
+function BannerLibrary({ banners, errors }: { banners: Banner[]; errors: Record<string, string> }) {
+    const [editing, setEditing] = useState<number | 'new' | null>(null);
+
+    return (
+        <Card>
+            <CardHeader className="flex-row flex-wrap items-center gap-2 space-y-0">
+                <div className="mr-auto">
+                    <CardTitle className="text-base">Banners &amp; messages</CardTitle>
+                    <p className="text-muted-foreground text-sm">
+                        Pre-approved banners members can add to their website and move anywhere. Members cannot change the wording. Wording is checked
+                        for income and health claims when you save. A banner outside its dates or switched off disappears from every site.
+                    </p>
+                </div>
+                <Button size="sm" onClick={() => setEditing('new')}>
+                    New banner
+                </Button>
+            </CardHeader>
+            <CardContent className="grid gap-3">
+                <InputError message={errors.banner} />
+                {editing === 'new' && <BannerForm onClose={() => setEditing(null)} errors={errors} />}
+                {banners.map((b) =>
+                    editing === b.id ? (
+                        <BannerForm key={b.id} banner={b} onClose={() => setEditing(null)} errors={errors} />
+                    ) : (
+                        <div key={b.id} className="flex flex-wrap items-start gap-3 rounded-lg border p-3">
+                            <div className="min-w-0 flex-1">
+                                <p className="font-semibold">{b.title.en}</p>
+                                <p className="text-muted-foreground text-sm">{b.text.en}</p>
+                                <p className="text-muted-foreground mt-1 text-xs">
+                                    {TONES[b.tone] ?? b.tone} · {b.cta ? BUTTONS[b.cta] : 'No button'}
+                                    {(b.startsOn || b.endsOn) && ` · ${b.startsOn ?? '…'} to ${b.endsOn ?? '…'}`}
+                                    {!b.title.es && ' · no Spanish yet (English is shown)'}
+                                </p>
+                            </div>
+                            <Badge variant={b.showing ? 'default' : 'secondary'}>
+                                {b.showing ? 'Showing' : b.active ? 'Outside its dates' : 'Off'}
+                            </Badge>
+                            <Button size="sm" variant="outline" onClick={() => setEditing(b.id)}>
+                                Edit
+                            </Button>
+                        </div>
+                    ),
+                )}
+            </CardContent>
+        </Card>
+    );
+}
+
+function BannerForm({ banner, onClose, errors }: { banner?: Banner; onClose: () => void; errors: Record<string, string> }) {
+    const [form, setForm] = useState({
+        title_en: banner?.title.en ?? '',
+        title_es: banner?.title.es ?? '',
+        text_en: banner?.text.en ?? '',
+        text_es: banner?.text.es ?? '',
+        tone: banner?.tone ?? 'accent',
+        cta: banner?.cta ?? '',
+        active: banner?.active ?? true,
+        starts_on: banner?.startsOn ?? '',
+        ends_on: banner?.endsOn ?? '',
+        reason: '',
+    });
+    const field = (key: keyof typeof form, label: string, max: number) => (
+        <label className="grid gap-1 text-sm">
+            {label}
+            <Input value={String(form[key])} maxLength={max} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
+            <InputError message={errors[key]} />
+        </label>
+    );
+    const save = () =>
+        (banner ? router.put : router.post)(
+            banner ? `/admin/sites/banners/${banner.id}` : '/admin/sites/banners',
+            { ...form, cta: form.cta || null, starts_on: form.starts_on || null, ends_on: form.ends_on || null },
+            { preserveScroll: true, onSuccess: onClose },
+        );
+
+    return (
+        <div className="border-primary/40 grid gap-3 rounded-lg border p-3 md:grid-cols-2">
+            {field('title_en', 'Title (English)', 60)}
+            {field('title_es', 'Title (Spanish)', 60)}
+            {field('text_en', 'Message (English)', 200)}
+            {field('text_es', 'Message (Spanish)', 200)}
+            <label className="grid gap-1 text-sm">
+                Style
+                <select className="rounded-md border px-3 py-2" value={form.tone} onChange={(e) => setForm({ ...form, tone: e.target.value })}>
+                    {Object.entries(TONES).map(([k, v]) => (
+                        <option key={k} value={k}>
+                            {v}
+                        </option>
+                    ))}
+                </select>
+            </label>
+            <label className="grid gap-1 text-sm">
+                Button
+                <select className="rounded-md border px-3 py-2" value={form.cta} onChange={(e) => setForm({ ...form, cta: e.target.value })}>
+                    <option value="">No button</option>
+                    {Object.entries(BUTTONS).map(([k, v]) => (
+                        <option key={k} value={k}>
+                            {v}
+                        </option>
+                    ))}
+                </select>
+            </label>
+            <label className="grid gap-1 text-sm">
+                Show from (optional)
+                <Input type="date" value={form.starts_on} onChange={(e) => setForm({ ...form, starts_on: e.target.value })} />
+            </label>
+            <label className="grid gap-1 text-sm">
+                Show until (optional)
+                <Input type="date" value={form.ends_on} onChange={(e) => setForm({ ...form, ends_on: e.target.value })} />
+                <InputError message={errors.ends_on} />
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={form.active} onChange={(e) => setForm({ ...form, active: e.target.checked })} /> Available to members
+            </label>
+            {field('reason', 'Reason for the change', 300)}
+            <div className="flex gap-2 md:col-span-2">
+                <Button onClick={save} disabled={form.reason.trim().length < 5}>
+                    Save
+                </Button>
+                <Button variant="ghost" onClick={onClose}>
+                    Cancel
+                </Button>
+            </div>
+        </div>
     );
 }

@@ -1,14 +1,25 @@
-export type SectionType = 'hero' | 'story' | 'books' | 'clothing' | 'how' | 'faq' | 'video' | 'social' | 'contact' | 'join';
+export type SectionType = 'hero' | 'story' | 'books' | 'clothing' | 'how' | 'faq' | 'video' | 'social' | 'contact' | 'join' | 'banner';
 
 export interface SiteSection {
     id: string;
     type: SectionType;
     enabled: boolean;
+    /** Sprint 25g · layout picked by the member; "auto" follows the design. */
+    layout?: string;
     data: Record<string, string> & { items?: string[] };
 }
 
+/** Sprint 25g · a CNG-approved banner, already in the site's language. */
+export interface SiteBanner {
+    id: number;
+    title: string;
+    text: string;
+    tone: 'accent' | 'dark' | 'light' | 'celebrate';
+    cta: 'books' | 'shop' | 'join' | 'contact' | null;
+}
+
 export interface SiteContent {
-    template: 'modern' | 'classic' | 'bold' | 'minimal';
+    template: 'modern' | 'classic' | 'bold' | 'minimal' | 'elegant' | 'fresh' | 'boutique' | 'spotlight';
     theme: { accent: string; font: 'sans' | 'serif' };
     language: 'en' | 'es';
     description: string;
@@ -22,6 +33,7 @@ export interface SiteProps {
     links: { join: string; books: string; shop: string; disclosure: string; ask: string };
     prices: { books: string; shippingUs: string };
     faq: Record<string, { q: string; a: string }>;
+    banners?: Record<string, SiteBanner>;
 }
 
 export const ACCENTS: Record<string, { hex: string; soft: string; name: string }> = {
@@ -33,6 +45,10 @@ export const ACCENTS: Record<string, { hex: string; soft: string; name: string }
     coral: { hex: '#C2410C', soft: '#FDEEE6', name: 'Coral' },
     gold: { hex: '#8A6A12', soft: '#F8F1DE', name: 'Gold' },
     slate: { hex: '#334155', soft: '#EEF1F5', name: 'Slate' },
+    teal: { hex: '#0F766E', soft: '#E6F4F2', name: 'Teal' },
+    rose: { hex: '#BE185D', soft: '#FCEAF2', name: 'Rose' },
+    forest: { hex: '#2F5D3A', soft: '#EAF2EC', name: 'Forest' },
+    indigo: { hex: '#4338CA', soft: '#ECEBFB', name: 'Indigo' },
 };
 
 /** Words the site itself shows, in the language the member chose for their site. */

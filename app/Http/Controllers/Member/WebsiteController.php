@@ -10,6 +10,8 @@ use App\Domain\Growth\LinkVisits;
 use App\Domain\Sites\ClaimChecker;
 use App\Domain\Sites\MemberSite;
 use App\Domain\Sites\MemberSiteSettings;
+use App\Domain\Sites\SiteBanners;
+use App\Domain\Sites\SiteContent;
 use App\Domain\Sites\SiteEditor;
 use App\Domain\Sites\SiteLeads;
 use App\Domain\Sites\SiteLibrary;
@@ -46,7 +48,8 @@ final class WebsiteController
             'site' => $site === null ? null : $this->siteProps($site),
             'preview' => $site === null ? null : $this->presenter->props($member, $site->draft, $this->photoUrl($member->id, $site->draft_photo), 'preview'),
             'library' => ['templates' => SiteLibrary::TEMPLATES, 'accents' => SiteLibrary::ACCENTS, 'fonts' => SiteLibrary::FONTS,
-                'faq' => array_map(fn (array $f): string => __($f['q']), SiteLibrary::FAQ), 'ctas' => SiteLibrary::CTAS],
+                'faq' => array_map(fn (array $f): string => __($f['q']), SiteLibrary::FAQ), 'ctas' => SiteLibrary::CTAS, 'layouts' => SiteLibrary::LAYOUTS,
+                'banners' => array_values(app(SiteBanners::class)->showing($site === null ? app()->getLocale() : (string) ($site->draft['language'] ?? 'en')))],
             'questions' => $tab === 'questions' ? DB::table('site_leads')->where('member_id', $member->id)->latest('id')->limit(100)
                 ->get(['id', 'name', 'email', 'phone', 'message', 'consent_email', 'consent_sms', 'status', 'created_at'])
                 ->map(fn ($l): array => (array) $l + ['at' => CarbonImmutable::parse((string) $l->created_at, 'UTC')->toIso8601String()])->all() : [],
@@ -154,7 +157,7 @@ final class WebsiteController
     private function siteProps(MemberSite $site): array
     {
         return [
-            'status' => $site->status, 'draft' => $site->draft, 'photo' => $this->photoUrl($site->member_id, $site->draft_photo),
+            'status' => $site->status, 'draft' => SiteContent::complete($site->draft), 'photo' => $this->photoUrl($site->member_id, $site->draft_photo),
             'flags' => array_map(fn (array $f): array => $f + ['label' => __(ClaimChecker::LABELS[$f['category']] ?? $f['category']), 'explain' => ClaimChecker::explain([$f])[0] ?? ''], $site->flags ?? []),
             'reviewFirst' => ! $site->approved_once && app(MemberSiteSettings::class)->reviewFirstSite(),
             'heldByStaff' => $site->held_by_staff,
