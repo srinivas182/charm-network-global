@@ -58,7 +58,7 @@ final class SiteLibrary
         'books_price' => ['q' => 'What does the Books Package cost?', 'a' => ':books_price for one book, as a monthly auto-ship or a one-time purchase, plus shipping.'],
         'cancel' => ['q' => 'Can I cancel?', 'a' => 'Yes. You can cancel within 3 business days for a full refund, and you can stop auto-ship at any time from your back office.'],
         'income' => ['q' => 'How much do distributors earn?', 'a' => 'Most members earn little or nothing. Read the Income Disclosure Statement to see what members actually earned.'],
-        'clothing_credit' => ['q' => 'If I buy clothing, who gets credit?', 'a' => 'Orders through my link are credited to me as your distributor. You pay the same price.'],
+        'clothing_credit' => ['q' => 'If I buy clothing, who gets credit?', 'a' => 'Orders through my link are credited to me as your distributor, and my link takes 20% off with my member code.'],
         'who_can_join' => ['q' => 'Who can join?', 'a' => 'Anyone 18 or older can join as an independent distributor.'],
     ];
 
@@ -82,7 +82,7 @@ final class SiteLibrary
                     : 'I joined Charm Network Global because I love the books and the Billy Isaac clothing collection, and I enjoy sharing them with friends and family.']),
             $s('books', ['title' => $es ? 'El paquete de libros' : 'The Books Package', 'note' => $es ? 'Un libro cada mes, entregado en tu puerta.' : 'One book each month, delivered to your door.']),
             $s('clothing', ['title' => $es ? 'La colección Billy Isaac' : 'The Billy Isaac collection',
-                'note' => $es ? 'Compra la colección a través de mi enlace. Pagas el mismo precio.' : 'Shop the collection through my link. You pay the same price.']),
+                'note' => $es ? 'Compra la colección a través de mi enlace: mi código de miembro te da un 20% de descuento.' : 'Shop the collection through my link: my member code takes 20% off.']),
             $s('how', ['title' => $es ? 'Cómo funciona' : 'How it works']),
             $s('video', ['title' => $es ? 'Mira esto' : 'Watch', 'url' => ''], false),
             $s('faq', ['title' => $es ? 'Preguntas frecuentes' : 'Questions', 'items' => ['what_is_cng', 'books_price', 'cancel', 'income']]),

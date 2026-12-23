@@ -20,6 +20,7 @@ function rulesForm(array $overrides = []): array
         'autoship_retry_days' => [2, 5],
         'autoship_reminder_days' => 3,
         'restart_reminder_days' => [14, 7, 3, 1],
+        'clothing_requires_autoship' => true, 'retail_bonus_bps' => 0, 'retail_bonus_first_month_cutoff_day' => 10, 'retail_orders_pay_upline' => false,
         'shopify_manual_assign_days' => 14,
         'reason' => 'William confirmed Scenario D on the call',
     ], $overrides);

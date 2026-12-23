@@ -307,7 +307,7 @@ final class JoinController
         return Inertia::render('join/done', [
             'memberId' => $member->id,
             'link' => url('/'.$member->linkSlug()),
-            'shopLink' => rtrim((string) config('cng.shop_url'), '/').'/?ref='.$member->linkSlug(),
+            'shopLink' => $member->shopLink(),
             'autoshipOn' => $member->subscription?->next_charge_on->toDateString(),
         ]);
     }

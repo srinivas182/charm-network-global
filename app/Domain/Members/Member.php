@@ -40,6 +40,9 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property bool $shopify_tagged
  * @property CarbonImmutable|null $shopify_synced_at
  * @property string|null $shopify_sync_error
+ * @property string|null $shopify_discount_code
+ * @property string|null $shopify_discount_id
+ * @property bool $shopify_discount_active
  */
 final class Member extends Model
 {
@@ -72,6 +75,7 @@ final class Member extends Model
             'restart_deadline' => BusinessDateCast::class,
             'forfeited_at' => 'immutable_datetime',
             'shopify_tagged' => 'boolean',
+            'shopify_discount_active' => 'boolean',
             'shopify_synced_at' => 'immutable_datetime',
         ];
     }
@@ -153,5 +157,26 @@ final class Member extends Model
     public function linkSlug(): string
     {
         return $this->username ?? (string) $this->id;
+    }
+
+    /** Sprint 25d · The member's personal Shopify discount code (20%): the same code everywhere. */
+    public function discountCode(): string
+    {
+        return 'CNG-'.$this->id;
+    }
+
+    /**
+     * Sprint 25d · The store link a member shares (and uses themselves). With an active personal code it
+     * opens the store with the 20% discount already applied and the member's link remembered; without
+     * one it is the plain link.
+     */
+    public function shopLink(): string
+    {
+        $shop = rtrim((string) config('cng.shop_url'), '/');
+        $plain = '/?ref='.$this->linkSlug();
+
+        return $this->shopify_discount_active && $this->shopify_discount_code !== null
+            ? $shop.'/discount/'.rawurlencode($this->shopify_discount_code).'?redirect='.rawurlencode($plain)
+            : $shop.$plain;
     }
 }

@@ -45,7 +45,7 @@ final class MemberStatusPresenter
             'status' => $member->status,
             'sponsor' => $member->sponsor === null ? null : ['id' => $member->sponsor->id, 'name' => $member->sponsor->user->name],
             'link' => url('/'.$member->linkSlug()),
-            'shopLink' => rtrim((string) config('cng.shop_url'), '/').'/?ref='.$member->linkSlug(),
+            'shopLink' => $member->shopLink(),
             'cycle' => $cycle === null ? null : [
                 'number' => $cycle->number,
                 'day' => min($plan->cycleDays(), max(1, $cycle->dayOn($today))),

@@ -148,6 +148,44 @@ final class ShopifyClient implements ConnectionTester
         return $customerId;
     }
 
+    /**
+     * Sprint 25d · Creates (or finds) a member's personal percentage discount code for the whole
+     * store, and switches it on or off. Needs the write_discounts access scope. Returns its id.
+     */
+    public function syncDiscountCode(?string $discountId, string $code, string $title, int $percent, bool $active): string
+    {
+        $config = $this->config();
+
+        if ($discountId === null) {
+            $found = $this->graphql($config, 'query ($code: String!) { codeDiscountNodeByCode(code: $code) { id } }', ['code' => $code]);
+            $discountId = $found['codeDiscountNodeByCode']['id'] ?? null;
+        }
+
+        if ($discountId === null) {
+            if (! $active) {
+                return '';
+            }
+            $data = $this->graphql($config, 'mutation ($d: DiscountCodeBasicInput!) { discountCodeBasicCreate(basicCodeDiscount: $d) { codeDiscountNode { id } userErrors { field message } } }', [
+                'd' => [
+                    'title' => $title, 'code' => $code, 'startsAt' => now()->toIso8601String(),
+                    'context' => ['all' => 'ALL'],
+                    'customerGets' => ['value' => ['percentage' => $percent / 100], 'items' => ['all' => true]],
+                    'appliesOncePerCustomer' => false,
+                    'combinesWith' => ['shippingDiscounts' => true, 'orderDiscounts' => false, 'productDiscounts' => false],
+                ],
+            ]);
+            $this->refuseOn($data['discountCodeBasicCreate']['userErrors'] ?? []);
+
+            return (string) ($data['discountCodeBasicCreate']['codeDiscountNode']['id'] ?? throw new RuntimeException('Shopify did not return the discount.'));
+        }
+
+        $mutation = $active ? 'discountCodeActivate' : 'discountCodeDeactivate';
+        $data = $this->graphql($config, "mutation (\$id: ID!) { {$mutation}(id: \$id) { userErrors { field message } } }", ['id' => $discountId]);
+        $this->refuseOn($data[$mutation]['userErrors'] ?? []);
+
+        return $discountId;
+    }
+
     /** @param  array<mixed>  $errors */
     private function refuseOn(array $errors): void
     {

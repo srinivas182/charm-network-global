@@ -5,9 +5,9 @@ import AppLayout from '@/layouts/app-layout';
 import { __ } from '@/lib/i18n';
 import { formatCents } from '@/lib/money';
 import { cn } from '@/lib/utils';
-import { formatDateTime, type MemberStatusInfo } from '@/types/commerce';
+import { formatDate, formatDateTime, type MemberStatusInfo } from '@/types/commerce';
 import { Head, Link } from '@inertiajs/react';
-import { Check, Copy, ExternalLink, LogIn, X } from 'lucide-react';
+import { Check, Copy, ExternalLink, Gift, LogIn, Tag, X } from 'lucide-react';
 import { useState } from 'react';
 
 interface OrderRow {
@@ -23,10 +23,12 @@ interface Props {
     ownOrders: OrderRow[];
     retailOrders: OrderRow[];
     store: { account: string; email: string | null; ready: boolean };
+    retailBonus: { percent: number; pendingCents: number; nextReleaseOn: string | null; paidCents: number };
+    discount: { code: string | null; percent: number };
 }
 
 /** D7 · Shop clothing and share the collection. */
-export default function Shop({ me, brackets, ownOrders, retailOrders, store }: Props) {
+export default function Shop({ me, brackets, ownOrders, retailOrders, store, retailBonus, discount }: Props) {
     const [copied, setCopied] = useState(false);
     const cycle = me.cycle;
     const spend = cycle?.clothingCents ?? 0;
@@ -127,6 +129,61 @@ export default function Shop({ me, brackets, ownOrders, retailOrders, store }: P
                                 {__('Use the same email as your CNG account when you shop, so your own orders count for your rank.')}
                             </p>
                         </CardContent>
+                    </Card>
+                </div>
+
+                <div className="grid gap-4 lg:grid-cols-2">
+                    <Card className="border-emerald-200 bg-gradient-to-br from-emerald-50/70 to-white">
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2 text-base">
+                                <Gift className="size-4 text-emerald-700" aria-hidden /> {__('Month-end retail bonus')}
+                            </CardTitle>
+                            <CardDescription>
+                                {retailBonus.percent > 0
+                                    ? __(
+                                          ':percent% of every clothing order your customers place through your link or website, added to your wallet on the last day of the month. No team needed.',
+                                          { percent: retailBonus.percent },
+                                      )
+                                    : __('The retail bonus is switched off at the moment.')}
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="grid grid-cols-2 gap-3 text-sm">
+                            <div>
+                                <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">{__('Waiting for month end')}</p>
+                                <p className="text-2xl font-bold text-emerald-700 tabular-nums">{formatCents(retailBonus.pendingCents)}</p>
+                                {retailBonus.nextReleaseOn && (
+                                    <p className="text-muted-foreground text-xs">
+                                        {__('Next: :date', { date: formatDate(retailBonus.nextReleaseOn) })}
+                                    </p>
+                                )}
+                            </div>
+                            <div>
+                                <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">{__('Added to your wallet')}</p>
+                                <p className="text-2xl font-bold tabular-nums">{formatCents(retailBonus.paidCents)}</p>
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2 text-base">
+                                <Tag className="size-4 text-[#990000]" aria-hidden />{' '}
+                                {__('Your :percent% member price', { percent: discount.percent })}
+                            </CardTitle>
+                            <CardDescription>
+                                {discount.code
+                                    ? __(
+                                          'Your link applies code :code automatically: your customers save :percent%, and so do you when you shop through it. There is no public discount on the store.',
+                                          { code: discount.code, percent: discount.percent },
+                                      )
+                                    : __('Your personal discount code is being set up in the store.')}
+                            </CardDescription>
+                        </CardHeader>
+                        {discount.code && (
+                            <CardContent>
+                                <p className="bg-muted inline-block rounded-md px-3 py-1.5 font-mono text-sm font-semibold">{discount.code}</p>
+                            </CardContent>
+                        )}
                     </Card>
                 </div>
 

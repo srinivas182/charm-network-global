@@ -57,6 +57,11 @@ final class CompPlanController
             'restart_reminder_days' => ['required', 'array', 'min:1', 'max:6'],
             'restart_reminder_days.*' => ['integer', 'min:1', 'max:30'],
             'shopify_manual_assign_days' => ['required', 'integer', 'min:1', 'max:60'],
+            // Sprint 25b/25d
+            'clothing_requires_autoship' => ['required', 'boolean'],
+            'retail_bonus_bps' => ['required', 'integer', 'min:0', 'max:3000'],
+            'retail_bonus_first_month_cutoff_day' => ['required', 'integer', 'min:1', 'max:28'],
+            'retail_orders_pay_upline' => ['required', 'boolean'],
             'effective_at' => ['nullable', 'date'],
             'reason' => ['required', 'string', 'min:5', 'max:500'],
             'code' => ['required', 'string', 'max:12'],
@@ -75,6 +80,10 @@ final class CompPlanController
         $rules['restart_purchase_pays'] = (bool) $rules['restart_purchase_pays'];
         $rules['kyc_required_for_payout'] = (bool) $rules['kyc_required_for_payout'];
         $rules['payout_minimum_cents'] = (int) $rules['payout_minimum_cents'];
+        $rules['clothing_requires_autoship'] = (bool) $rules['clothing_requires_autoship'];
+        $rules['retail_bonus_bps'] = (int) $rules['retail_bonus_bps'];
+        $rules['retail_bonus_first_month_cutoff_day'] = (int) $rules['retail_bonus_first_month_cutoff_day'];
+        $rules['retail_orders_pay_upline'] = (bool) $rules['retail_orders_pay_upline'];
 
         try {
             $version = $amender->amend($rules, $effective, (string) $data['reason'], $user);

@@ -13,6 +13,7 @@ use App\Domain\Cycles\MemberCycle;
 use App\Domain\Genealogy\GenealogyRepository;
 use App\Domain\Members\Member;
 use App\Domain\Shopify\ShopifyOrder;
+use App\Support\Clock\PlatformClock;
 use App\Support\Money\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -81,57 +82,101 @@ final class CommissionEngine
             $at = $order->ordered_at;
             $plan = $this->plans->at($at);
 
-            // Retail orders (non-member buyer credited to a member's link): TO BE CONFIRMED how they pay.
+            // Sprint 25d · Customer (non-member) orders through a member's link or website: the month-end
+            // retail bonus to that member only; the usual tree commissions only if CNG switches them on.
             if ($order->buyer_member_id === null) {
-                return ['retail_tbc', []];
+                return $this->retail($plan, $order, $at);
             }
 
             $buyer = Member::query()->with('subscription')->findOrFail($order->buyer_member_id);
             $cycle = $order->cycle_id === null ? null : MemberCycle::query()->find($order->cycle_id);
 
-            // The buyer needs to be clothing-qualified too: active (Books this cycle), own spend over the minimum,
-            // and auto-ship on under plans before 23 Dec 2026 (Sprint 25b).
-            if ($cycle === null || $cycle->cp_rank === null || ! $this->cycles->isClothingQualified($buyer, $cycle)) {
-                return ['buyer_unqualified', []];
+            return $this->clothingWalk($plan, $order, $buyer, $cycle, $at);
+        });
+    }
+
+    /**
+     * @return array{0: string, 1: list<CommissionEntry>}
+     */
+    private function retail(CompPlan $plan, ShopifyOrder $order, CarbonImmutable $at): array
+    {
+        if ($order->credited_member_id === null) {
+            return ['retail_no_member', []];
+        }
+        $seller = Member::query()->with('subscription')->findOrFail($order->credited_member_id);
+        $entries = [];
+        $bps = (int) $plan->rule('retail_bonus_bps');
+
+        if ($bps > 0 && ! in_array($seller->status, [Member::STATUS_FORFEITED, Member::STATUS_CANCELLED], true)) {
+            $bonus = Money::cents(intdiv($order->volume_cents * $bps, 10000)); // rounds down to the cent (rule 1)
+            if ($bonus->isPositive()) {
+                $percent = intdiv($bps, 100).($bps % 100 === 0 ? '' : '.'.rtrim(str_pad((string) ($bps % 100), 2, '0', STR_PAD_LEFT), '0'));
+                $entries[] = $this->entry($plan, $seller, $seller, 0, 0, $at, app(RetailBonusSchedule::class)->releaseAt($plan, $seller, $at),
+                    ['source_type' => 'shopify_order', 'source_id' => $order->id, 'source_ref' => $order->name, 'buyer_cycle_id' => null],
+                    'retail.bonus', "Retail bonus {$percent}% · customer order {$order->name} · ".Money::cents($order->volume_cents)->format().' after discount, before tax and shipping · paid at month end',
+                    $bonus, $bonus, null, CommissionEntry::CLOTHING, ['retail' => true, 'order_volume' => $order->volume_cents, 'bonus_bps' => $bps]);
+            }
+        }
+
+        if ($plan->rule('retail_orders_pay_upline')) {
+            // The seller stands in the buyer's place for the tree; their own rank and cycle apply.
+            $cycle = $this->cycles->cycleOn($seller, app(PlatformClock::class)->local($at)->startOfDay());
+            [, $tree] = $this->clothingWalk($plan, $order, $seller, $cycle, $at, retail: true);
+            $entries = [...$entries, ...$tree];
+        }
+
+        return [$entries === [] ? 'retail_nothing' : 'retail', $entries];
+    }
+
+    /**
+     * @return array{0: string, 1: list<CommissionEntry>}
+     */
+    private function clothingWalk(CompPlan $plan, ShopifyOrder $order, Member $buyer, ?MemberCycle $cycle, CarbonImmutable $at, bool $retail = false): array
+    {
+        // The buyer needs to be clothing-qualified too: active (Books this cycle), own spend over the minimum,
+        // and auto-ship on under plans before 23 Dec 2026 (Sprint 25b).
+        if ($cycle === null || $cycle->cp_rank === null || ! $this->cycles->isClothingQualified($buyer, $cycle)) {
+            return ['buyer_unqualified', []];
+        }
+
+        $buyerRank = $cycle->cp_rank;
+        // A customer order is priced on its own (it does not raise the seller's rank), and is kept out
+        // of the seller's own-purchase "difference" accounting.
+        $method = $retail ? 'standalone' : (string) $plan->rule('clothing_mid_cycle_method');
+        $ownRank = $plan->clothingRankForSpend(Money::cents($order->volume_cents));
+
+        $entries = $this->walk($plan, $buyer, $at, 'clothing', function (Member $upline, int $level, MemberCycle $uplineCycle) use ($plan, $buyerRank, $cycle, $method, $ownRank, $retail): array {
+            $uplineRank = (int) $uplineCycle->cp_rank;
+            $pairRank = min($uplineRank, $method === 'standalone' ? (int) $ownRank : $buyerRank);
+            $text = ($retail ? 'Customer order · seller ' : 'Clothing · ')."CP{$buyerRank} buyer vs CP{$uplineRank} upline → CP{$pairRank} · Level {$level}";
+
+            if ($method === 'standalone' && $ownRank === null) {
+                return [Money::zero(), $text.' · this purchase alone is below CP1'];
             }
 
-            $buyerRank = $cycle->cp_rank;
-            $method = (string) $plan->rule('clothing_mid_cycle_method');
-            $ownRank = $plan->clothingRankForSpend(Money::cents($order->volume_cents));
+            $target = $plan->clothingAmountFor($pairRank, $level);
 
-            $entries = $this->walk($plan, $buyer, $at, 'clothing', function (Member $upline, int $level, MemberCycle $uplineCycle) use ($plan, $buyerRank, $cycle, $method, $ownRank): array {
-                $uplineRank = (int) $uplineCycle->cp_rank;
-                $pairRank = min($uplineRank, $method === 'standalone' ? (int) $ownRank : $buyerRank);
-                $text = "Clothing · CP{$buyerRank} buyer vs CP{$uplineRank} upline → CP{$pairRank} · Level {$level}";
+            if ($method !== 'difference') {
+                return [$target, $text.' · '.$target->format()];
+            }
 
-                if ($method === 'standalone' && $ownRank === null) {
-                    return [Money::zero(), $text.' · this purchase alone is below CP1'];
-                }
+            $already = Money::cents((int) CommissionEntry::query()
+                ->where('member_id', $upline->id)
+                ->where('buyer_cycle_id', $cycle->id)
+                ->whereIn('kind', [CommissionEntry::CLOTHING, CommissionEntry::REVERSAL])
+                ->where('rule_code', 'like', 'clothing%')
+                ->sum('gross_cents'));
 
-                $target = $plan->clothingAmountFor($pairRank, $level);
+            $gross = $target->minus($already);
 
-                if ($method !== 'difference') {
-                    return [$target, $text.' · '.$target->format()];
-                }
+            return [$gross->isPositive() ? $gross : Money::zero(), $already->isPositive()
+                ? $text.' · '.$target->format().' − '.$already->format().' already paid this cycle'
+                : $text.' · '.$target->format()];
+        }, ['source_type' => 'shopify_order', 'source_id' => $order->id, 'source_ref' => $order->name, 'buyer_cycle_id' => $retail ? null : $cycle->id], [
+            'buyer_spend' => $cycle->clothing_cents, 'buyer_rank' => $buyerRank, 'order_volume' => $order->volume_cents, 'method' => $method,
+        ]);
 
-                $already = Money::cents((int) CommissionEntry::query()
-                    ->where('member_id', $upline->id)
-                    ->where('buyer_cycle_id', $cycle->id)
-                    ->whereIn('kind', [CommissionEntry::CLOTHING, CommissionEntry::REVERSAL])
-                    ->where('rule_code', 'like', 'clothing%')
-                    ->sum('gross_cents'));
-
-                $gross = $target->minus($already);
-
-                return [$gross->isPositive() ? $gross : Money::zero(), $already->isPositive()
-                    ? $text.' · '.$target->format().' − '.$already->format().' already paid this cycle'
-                    : $text.' · '.$target->format()];
-            }, ['source_type' => 'shopify_order', 'source_id' => $order->id, 'source_ref' => $order->name, 'buyer_cycle_id' => $cycle->id], [
-                'buyer_spend' => $cycle->clothing_cents, 'buyer_rank' => $buyerRank, 'order_volume' => $order->volume_cents, 'method' => $method,
-            ]);
-
-            return ['posted', $entries];
-        });
+        return ['posted', $entries];
     }
 
     /**

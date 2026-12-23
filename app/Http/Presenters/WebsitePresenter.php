@@ -74,7 +74,7 @@ final class WebsitePresenter
                 'isRoot' => $sponsor->isRoot(),
                 'viaLink' => $viaLink,
             ],
-            'shopUrl' => rtrim((string) config('cng.shop_url'), '/').'/?ref='.$sponsor->linkSlug(),
+            'shopUrl' => $sponsor->shopLink(),
             'prices' => $this->plans->current()->publicPrices(),
         ];
     }
