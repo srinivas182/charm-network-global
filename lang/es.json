@@ -1704,5 +1704,8 @@
     "min": "min",
     ":amount becomes withdrawable": ":amount pasa a ser retirable",
     "Nothing on hold right now.": "No hay nada retenido ahora.",
-    "Customers who shop through your link are credited to you for 30 days, unless they later open another member's link (the latest link wins).": "Los clientes que compran con tu enlace se te acreditan por 30 días, salvo que después abran el enlace de otro miembro (gana el último enlace)."
+    "Customers who shop through your link are credited to you for 30 days, unless they later open another member's link (the latest link wins).": "Los clientes que compran con tu enlace se te acreditan por 30 días, salvo que después abran el enlace de otro miembro (gana el último enlace).",
+    "Returns": "Devoluciones",
+    "Send Books and Billy Isaac clothing returns to this address. Include your order number inside the parcel.": "Envía las devoluciones de Books y de la ropa Billy Isaac a esta dirección. Incluye tu número de pedido dentro del paquete.",
+    "Returns: send items to :address, with your order number inside the parcel.": "Devoluciones: envía los artículos a :address, con tu número de pedido dentro del paquete."
 }

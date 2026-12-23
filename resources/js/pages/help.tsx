@@ -1,4 +1,5 @@
 import HelpChat from '@/components/cng/help-chat';
+import ReturnsCard from '@/components/cng/returns-address';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
@@ -123,6 +124,7 @@ export default function Help({ topics, open }: { topics: Topic[]; open: string |
                                         </Card>
                                     ))}
                                 </div>
+                                <ReturnsCard />
                             </>
                         )}
                     </div>

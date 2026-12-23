@@ -2,6 +2,7 @@ import AddressFields from '@/components/cng/address-fields';
 import CardFields, { type CardFieldsHandle } from '@/components/cng/card-fields';
 import { AutoshipConsent, type AutoshipTerms, HowBooksWork, PurchaseAttestation } from '@/components/cng/how-books-work';
 import OrderSummary from '@/components/cng/order-summary';
+import ReturnsCard from '@/components/cng/returns-address';
 import SmsConfirm from '@/components/cng/sms-confirm';
 import { useQuote } from '@/components/cng/use-quote';
 import { Badge } from '@/components/ui/badge';
@@ -245,6 +246,8 @@ export default function Books({ me, prices, card, address, payment, checkoutKey,
                         )}
                     </CardContent>
                 </Card>
+
+                <ReturnsCard />
             </div>
         </AppLayout>
     );
