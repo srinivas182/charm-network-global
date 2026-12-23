@@ -14,6 +14,7 @@ use App\Domain\Payouts\PayoutService;
 use App\Domain\Recognition\Recognition;
 use App\Domain\Risk\RiskScanner;
 use App\Domain\Settings\PlatformSetting;
+use App\Domain\Shopify\ShopifyCustomers;
 use App\Support\Clock\PlatformClock;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
@@ -88,6 +89,12 @@ final class RunDaily extends Command
             $autoPayouts = ['ran' => false, 'paid' => 0, 'paidCents' => 0, 'leftForFinance' => 0, 'note' => ''];
             try {
                 $autoPayouts = app(AutoPayoutRun::class)->runIfDue($today); // 24b: on the scheduled day only
+            } catch (Throwable $e) {
+                report($e);
+            }
+
+            try {
+                app(ShopifyCustomers::class)->queueDue(); // 25h: members as store customers (backfill and tags)
             } catch (Throwable $e) {
                 report($e);
             }

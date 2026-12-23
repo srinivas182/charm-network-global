@@ -26,6 +26,8 @@ final class ShopController
 
         return Inertia::render('shop', [
             'me' => $me,
+            // Sprint 25h · the member's customer account in the store (signs in with Shopify's email code).
+            'store' => ['account' => rtrim((string) config('cng.shop_url'), '/').'/account', 'email' => $request->user()?->email, 'ready' => $member->shopify_customer_id !== null && $member->shopify_tagged],
             'brackets' => array_map(fn (array $b): array => ['rank' => $b['rank'], 'minCents' => $b['min_cents'], 'maxCents' => $b['max_cents']], $plans->current()->toArray()['clothing']['brackets']),
             'ownOrders' => $cycle === null ? [] : ShopifyOrder::query()->where('cycle_id', $cycle->id)->latest('ordered_at')->get()
                 ->map(fn (ShopifyOrder $o): array => ['name' => $o->name, 'orderedAt' => $o->ordered_at->toIso8601String(), 'volumeCents' => $o->volume_cents, 'status' => $o->status])->all(),
