@@ -5,6 +5,7 @@ import DeflationMeterBar from '@/components/cng/deflation-meter';
 import InstallApp from '@/components/cng/install-app';
 import OnboardingChecklist, { type ChecklistStep } from '@/components/cng/onboarding-checklist';
 import StatusBadge from '@/components/cng/status-badge';
+import WalletClock, { type WalletClockProps } from '@/components/cng/wallet-clock';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
@@ -12,7 +13,7 @@ import { __ } from '@/lib/i18n';
 import { formatCents } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem, type MemberStatus, type SharedData } from '@/types';
-import { type CommissionLine, type DeflationMeter, formatDate, formatDateTime, type MemberStatusInfo } from '@/types/commerce';
+import { type CommissionLine, type DeflationMeter, formatDate, type MemberStatusInfo } from '@/types/commerce';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { AlertTriangle, Copy, Network, Share2 } from 'lucide-react';
 import { useState } from 'react';
@@ -31,6 +32,7 @@ interface Props {
         nextRelease: { at: string; cents: number } | null;
         deflation: DeflationMeter;
         recent: CommissionLine[];
+        nextPayout: WalletClockProps['nextPayout'];
     };
 }
 
@@ -72,6 +74,13 @@ export default function Dashboard({ me, checklist, followUps, celebrations, team
                         {me.sponsor && ` · Sponsor ${me.sponsor.name} (${me.sponsor.id})`}
                     </span>
                 </div>
+
+                <WalletClock
+                    availableCents={money.availableCents}
+                    heldCents={money.heldCents}
+                    nextRelease={money.nextRelease}
+                    nextPayout={money.nextPayout}
+                />
 
                 {dormant && (
                     <Card className="border-amber-300 bg-amber-50">
@@ -209,26 +218,7 @@ export default function Dashboard({ me, checklist, followUps, celebrations, team
                     />
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-3">
-                    <Stat
-                        label={__('Withdrawable now')}
-                        value={formatCents(money.availableCents)}
-                        tone={money.availableCents < 0 ? 'warn' : 'good'}
-                        hint={
-                            <Link href="/wallet" className="underline">
-                                {__('Open wallet')}
-                            </Link>
-                        }
-                    />
-                    <Stat
-                        label={__('In the 13-day hold')}
-                        value={formatCents(money.heldCents)}
-                        hint={
-                            money.nextRelease
-                                ? `Next: ${formatCents(money.nextRelease.cents)} on ${formatDateTime(money.nextRelease.at)}`
-                                : __('Nothing on hold')
-                        }
-                    />
+                <div className="grid gap-4">
                     <Card>
                         <CardHeader className="pb-2">
                             <CardDescription className="text-xs font-semibold tracking-wide uppercase">
