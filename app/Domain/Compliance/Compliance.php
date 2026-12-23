@@ -126,7 +126,9 @@ final class Compliance
         $start = CarbonImmutable::parse($month.'-01', $this->clock->timezone())->startOfMonth();
         $end = $start->endOfMonth();
 
-        $retail = (int) RetailSale::query()->where('member_id', $member->id)->whereBetween('sold_on', [$start->toDateString(), $end->toDateString()])->sum('amount_cents');
+        // Sales a customer said they did not make (Sprint 25c) do not count.
+        $retail = (int) RetailSale::query()->where('member_id', $member->id)->whereBetween('sold_on', [$start->toDateString(), $end->toDateString()])
+            ->where(fn ($q) => $q->whereNull('receipt_status')->orWhere('receipt_status', '!=', RetailSale::DISPUTED))->sum('amount_cents');
         $books = (int) Order::query()->where(['member_id' => $member->id, 'status' => Order::STATUS_PAID])->whereBetween('paid_at', [$start->utc(), $end->utc()])->sum('subtotal_cents');
         $clothing = (int) ShopifyOrder::query()->where(['buyer_member_id' => $member->id, 'status' => ShopifyOrder::PAID])->whereBetween('ordered_at', [$start->utc(), $end->utc()])->sum('volume_cents');
         $personal = $books + $clothing;

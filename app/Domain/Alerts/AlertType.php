@@ -45,6 +45,8 @@ final class AlertType
 
     public const ACCOUNT_REVIEW = 'account_review';
 
+    public const RETAIL_RECEIPT = 'retail_receipt';
+
     /** @var array<string, array{label: string, hint: string, email: bool, sms: bool, push: bool, required: bool}> */
     public const ALL = [
         self::COMMISSION_EARNED => ['label' => 'Commission earned', 'hint' => 'Each time a purchase in your team pays you.', 'email' => false, 'sms' => false, 'push' => true, 'required' => false],
@@ -63,6 +65,7 @@ final class AlertType
         self::ACCOUNT_REVIEW => ['label' => 'ID and tax form review', 'hint' => 'When staff approve your ID or tax form, or say what to fix.', 'email' => true, 'sms' => false, 'push' => true, 'required' => true],
         self::PAYMENT_DECLINED => ['label' => 'Payment declined', 'hint' => 'When a card payment fails.', 'email' => true, 'sms' => true, 'push' => true, 'required' => true],
         self::BOOK_SHIPPED => ['label' => 'Book shipped', 'hint' => 'With the tracking link.', 'email' => true, 'sms' => false, 'push' => true, 'required' => false],
+        self::RETAIL_RECEIPT => ['label' => 'Honesty Receipt reminders', 'hint' => 'When a month has no retail sale recorded, and urgently before month end.', 'email' => true, 'sms' => false, 'push' => true, 'required' => false],
         self::RESTART_REMINDER => ['label' => 'Keep your place (dormant)', 'hint' => 'Reminders before your restart deadline.', 'email' => true, 'sms' => true, 'push' => true, 'required' => true],
     ];
 }

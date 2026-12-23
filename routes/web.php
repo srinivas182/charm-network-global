@@ -63,6 +63,7 @@ use App\Http\Controllers\Member\TeamFollowUpController;
 use App\Http\Controllers\Member\WalletController;
 use App\Http\Controllers\Member\WebsiteController;
 use App\Http\Controllers\PrintFileController;
+use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\SiteController;
 use App\Http\Controllers\StepUpController;
 use App\Http\Controllers\Webhooks\LuluWebhookController;
@@ -106,6 +107,12 @@ Route::post('webhooks/nmi', NmiWebhookController::class)->middleware('throttle:6
 Route::post('webhooks/twilio/sms', TwilioSmsWebhookController::class)->middleware('throttle:600,1')->name('webhooks.twilio-sms');
 Route::match(['get', 'post'], 'webhooks/mailchimp/{token}', MailchimpWebhookController::class)->where('token', '[a-f0-9]{40}')->middleware('throttle:600,1')->name('webhooks.mailchimp');
 Route::post('webhooks/payouts/{provider}', PayoutWebhookController::class)->whereIn('provider', ['paymenture', 'payquicker'])->middleware('throttle:600,1')->name('webhooks.payouts');
+
+// Sprint 25c · Honesty Receipt: the retail customer confirms (or denies) a recorded sale.
+Route::middleware('throttle:20,1')->where(['token' => '[A-Za-z0-9]{48}'])->group(function () {
+    Route::get('receipt/{token}', [ReceiptController::class, 'show'])->name('receipt.show');
+    Route::post('receipt/{token}', [ReceiptController::class, 'answer'])->name('receipt.answer');
+});
 
 // The book's PDFs for Lulu, through expiring signed links only.
 Route::get('print-files/{product}/{kind}', PrintFileController::class)->middleware('signed')->whereIn('kind', ['interior', 'cover'])->name('print-files');
@@ -167,7 +174,7 @@ Route::middleware(['auth', 'member'])->group(function () {
     Route::post('kyc-tax/tax-form', [MemberComplianceController::class, 'storeTaxForm'])->name('kyc-tax.tax-form');
     Route::post('kyc-tax/kyc', [MemberComplianceController::class, 'storeKyc'])->middleware('throttle:10,1')->name('kyc-tax.kyc');
     Route::get('retail-log', [RetailLogController::class, 'show'])->name('retail-log');
-    Route::post('retail-log', [RetailLogController::class, 'store'])->name('retail-log.store');
+    Route::post('retail-log', [RetailLogController::class, 'store'])->middleware('throttle:30,60')->name('retail-log.store');
     Route::delete('retail-log/{sale}', [RetailLogController::class, 'destroy'])->name('retail-log.destroy');
     Route::post('retail-log/attest', [RetailLogController::class, 'attest'])->name('retail-log.attest');
     Route::get('annual-fee', AnnualFeeController::class)->name('member.annual-fee');

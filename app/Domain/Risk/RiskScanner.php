@@ -50,7 +50,7 @@ final class RiskScanner
         ];
 
         if ($only === null) {
-            $clusters = [...$clusters, ...$this->sharedAddresses($s['max_accounts_per_address']), ...$this->joinBursts($s['join_burst_accounts'], $s['join_burst_hours'])];
+            $clusters = [...$clusters, ...$this->sharedAddresses($s['max_accounts_per_address']), ...$this->joinBursts($s['join_burst_accounts'], $s['join_burst_hours']), ...$this->sharedRetailCustomers()];
         }
 
         $touched = 0;
@@ -156,6 +156,49 @@ final class RiskScanner
         }
 
         return $out;
+    }
+
+    /**
+     * Sprint 25c · The same "retail customer" email on Honesty Receipts of several members: one
+     * person passed around to make receipts, or a member's own address.
+     *
+     * @return list<array{rule: string, key: string, members: list<int>, summary: string, evidence: array<string, mixed>}>
+     */
+    private function sharedRetailCustomers(): array
+    {
+        $rows = DB::table('retail_sales')->whereNotNull('customer_email')->where('sold_on', '>=', now()->subYear()->toDateString())
+            ->get(['customer_email', 'member_id'])->groupBy(fn ($r): string => mb_strtolower((string) $r->customer_email));
+
+        $out = [];
+        foreach ($rows as $email => $group) {
+            $members = array_values($group->pluck('member_id')->map(fn ($id): int => (int) $id)->unique()->sort()->all());
+            if (count($members) > 1) {
+                $out[] = ['rule' => 'shared_retail_customer', 'key' => hash('sha256', (string) $email), 'members' => $members,
+                    'summary' => count($members).' members recorded receipts for the same customer email',
+                    'evidence' => ['customer_email' => self::maskEmail((string) $email), 'receipts' => $group->count()]];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Sprint 25c · Opens (or updates) one case outside the scheduled scan, e.g. when a customer
+     * answers "No" on an Honesty Receipt.
+     *
+     * @param  list<int>  $members
+     * @param  array<string, mixed>  $evidence
+     */
+    public function flag(string $rule, string $key, array $members, string $summary, array $evidence): bool
+    {
+        return $this->record($rule, $key, $members, $summary, $evidence, $this->settings->get());
+    }
+
+    public static function maskEmail(string $email): string
+    {
+        [$local, $domain] = array_pad(explode('@', $email, 2), 2, '');
+
+        return mb_substr($local, 0, 1).'•••@'.$domain;
     }
 
     /** @return list<array{rule: string, key: string, members: list<int>, summary: string, evidence: array<string, mixed>}> */

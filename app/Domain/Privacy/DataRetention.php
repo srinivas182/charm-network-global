@@ -116,7 +116,7 @@ final class DataRetention
             $done['retail_customer_names'] = $this->apply(
                 DB::table('retail_sales')->where('sold_on', '<', now()->subDays($d)->toDateString())->where('customer_name', '!=', 'Removed'),
                 $dryRun,
-                fn ($rows) => DB::table('retail_sales')->whereIn('id', $rows->pluck('id'))->update(['customer_name' => 'Removed']),
+                fn ($rows) => DB::table('retail_sales')->whereIn('id', $rows->pluck('id'))->update(['customer_name' => 'Removed', 'customer_email' => null]),
             );
         }
 

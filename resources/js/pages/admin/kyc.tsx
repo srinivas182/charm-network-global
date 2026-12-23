@@ -26,13 +26,23 @@ interface Props {
         signedAt: string;
     }[];
     kyc: { id: number; member: { id: number; name: string }; document: string; hasBack: boolean; at: string | null }[];
-    retail: { memberId: number; name: string; month: string; retailCents: number; personalCents: number; percent: number; target: number }[];
+    retail: {
+        memberId: number;
+        name: string;
+        month: string;
+        retailCents: number;
+        personalCents: number;
+        percent: number;
+        target: number;
+        receipts: { verified: number; awaiting: number; disputed: number; unconfirmed: number };
+    }[];
+    withoutReceipt: number;
     attestedThisMonth: number;
     activeMembers: number;
 }
 
 /** A11 · KYC, tax forms and retail logs. */
-export default function Kyc({ taxForms, kyc, retail, attestedThisMonth, activeMembers }: Props) {
+export default function Kyc({ taxForms, kyc, retail, attestedThisMonth, activeMembers, withoutReceipt }: Props) {
     const { flash, errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const [viewing, setViewing] = useState<{ id: number; side: 'front' | 'back' } | null>(null);
 
@@ -136,7 +146,9 @@ export default function Kyc({ taxForms, kyc, retail, attestedThisMonth, activeMe
                     <CardHeader>
                         <CardTitle className="text-base">Retail share this month</CardTitle>
                         <CardDescription>
-                            {attestedThisMonth} of {activeMembers} active members have signed this month's attestation. Lowest retail share first.
+                            {attestedThisMonth} of {activeMembers} active members have signed this month&apos;s attestation. {withoutReceipt} have no
+                            Honesty Receipt this month (they get reminders). Receipts: verified by the customer / awaiting the customer / customer
+                            said &ldquo;No&rdquo; (opened on Risk review). Lowest retail share first.
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
@@ -214,6 +226,7 @@ function RetailTable({ rows }: { rows: Props['retail'] }) {
                         <th className="py-1">Member</th>
                         <th className="text-right">Retail</th>
                         <th className="text-right">Own purchases</th>
+                        <th className="text-right">Receipts</th>
                         <th className="text-right">Retail share</th>
                     </tr>
                 </thead>
@@ -226,6 +239,15 @@ function RetailTable({ rows }: { rows: Props['retail'] }) {
                             </td>
                             <td className="text-right">{formatCents(r.retailCents)}</td>
                             <td className="text-right">{formatCents(r.personalCents)}</td>
+                            <td className="text-right whitespace-nowrap tabular-nums">
+                                <span className="text-emerald-700" title="Verified by the customer">
+                                    {r.receipts.verified}
+                                </span>{' '}
+                                / <span title="Awaiting the customer">{r.receipts.awaiting}</span> /{' '}
+                                <span className={cn(r.receipts.disputed > 0 && 'font-semibold text-red-700')} title="Customer said No">
+                                    {r.receipts.disputed}
+                                </span>
+                            </td>
                             <td className={cn('text-right font-medium', r.percent < r.target ? 'text-amber-700' : 'text-emerald-700')}>
                                 {r.percent}%
                             </td>

@@ -6,6 +6,7 @@ namespace App\Domain\Members;
 
 use App\Domain\Commerce\PaymentMethod;
 use App\Domain\Commerce\Subscription;
+use App\Domain\Compliance\RetailSale;
 use App\Domain\Cycles\MemberCycle;
 use App\Models\User;
 use App\Support\Clock\BusinessDateCast;
@@ -84,6 +85,12 @@ final class Member extends Model
     public function directs(): HasMany
     {
         return $this->hasMany(self::class, 'sponsor_id');
+    }
+
+    /** @return HasMany<RetailSale, $this> */
+    public function retailSales(): HasMany
+    {
+        return $this->hasMany(RetailSale::class);
     }
 
     /** @return HasOne<Subscription, $this> */

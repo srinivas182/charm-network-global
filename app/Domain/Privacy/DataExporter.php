@@ -44,7 +44,7 @@ final class DataExporter
             'payouts' => $byMember('payouts', ['amount_cents', 'status', 'failure', 'created_at']),
             'tax_forms' => $byMember('tax_forms', ['form', 'status', 'legal_name', 'business_name', 'tax_classification', 'tin_type', 'tin_last4', 'country', 'address', 'signed_name', 'signed_at']),
             'id_checks' => $byMember('kyc_checks', ['document_type', 'status', 'review_note', 'created_at']),
-            'retail_sales' => $byMember('retail_sales', ['sold_on', 'customer_name', 'items', 'amount_cents', 'payment_method', 'confirmation']),
+            'retail_sales' => $byMember('retail_sales', ['sold_on', 'customer_name', 'customer_email', 'items', 'product', 'quantity', 'amount_cents', 'payment_method', 'confirmation', 'certified_at', 'receipt_status']),
             'retail_attestations' => $byMember('compliance_attestations', ['month', 'statement', 'attested_at']),
             'help_assistant' => $memberId === null ? [] : DB::table('help_messages')->join('help_conversations', 'help_conversations.id', '=', 'help_messages.help_conversation_id')
                 ->where('help_conversations.member_id', $memberId)->orderBy('help_messages.id')->get(['help_messages.role', 'help_messages.body', 'help_messages.created_at'])->all(),

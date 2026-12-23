@@ -55,6 +55,8 @@ final class RiskCase extends Model
         'self_referral' => 'Linked accounts in the same upline: possible self-referral',
         'chargebacks' => 'Repeated chargebacks',
         'join_burst' => 'Several accounts joined from one device in a short time',
+        'retail_disputed' => 'A customer said they did not make a recorded retail sale',
+        'shared_retail_customer' => 'Same retail customer email on several members\' receipts',
     ];
 
     protected $guarded = ['id'];
