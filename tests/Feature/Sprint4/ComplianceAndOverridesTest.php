@@ -80,7 +80,9 @@ it('logs retail sales, meters them against the 70% target, and takes one attesta
     $member = activeMember();
     $this->actingAs($member->user);
 
-    $this->post('/retail-log', ['sold_on' => now()->toDateString(), 'customer_name' => 'A Customer', 'items' => 'Two shirts', 'amount' => '120.00', 'payment_method' => 'cash'])
+    // Sprint 25c: the retail log takes Honesty Receipts.
+    $this->post('/retail-log', ['sold_on' => now()->toDateString(), 'customer_name' => 'Ann Customer', 'customer_email' => 'ann@example.com', 'product' => 'clothing', 'quantity' => 2,
+        'amount' => '120.00', 'payment_method' => 'cash', 'certify' => true])
         ->assertSessionHasNoErrors();
     expect(RetailSale::query()->where('member_id', $member->id)->value('amount_cents'))->toBe(12000);
 

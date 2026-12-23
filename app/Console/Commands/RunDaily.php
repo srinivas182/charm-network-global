@@ -7,6 +7,7 @@ namespace App\Console\Commands;
 use App\Domain\Alerts\CycleAlerts;
 use App\Domain\Commerce\AnnualFees;
 use App\Domain\Commerce\Autoship;
+use App\Domain\Compliance\HonestyReceipts;
 use App\Domain\Cycles\CycleEngine;
 use App\Domain\Payouts\AutoPayoutRun;
 use App\Domain\Payouts\PayoutService;
@@ -57,6 +58,13 @@ final class RunDaily extends Command
             $renewals = $autoship->runDue($today);
             $feeRun = $fees->collectDue($today);
             $reminders = $autoship->sendUpcomingReminders($today) + $cycles->sendRestartReminders($today) + app(CycleAlerts::class)->send($today);
+
+            try {
+                app(HonestyReceipts::class)->expireUnanswered(); // 25c: receipts unanswered after 30 days
+                $reminders += app(HonestyReceipts::class)->remind($today); // 25c: monthly and urgent reminders
+            } catch (Throwable $e) {
+                report($e);
+            }
 
             try {
                 app(Recognition::class)->evaluateAll(); // badges from closed cycles

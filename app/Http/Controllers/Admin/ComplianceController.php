@@ -32,6 +32,19 @@ final class ComplianceController
             ->filter(fn (array $r): bool => $r['personalCents'] + $r['retailCents'] > 0)->sortBy('percent')->values()->all();
         $month = now()->format('Y-m');
 
+        // Sprint 25c · Honesty Receipts this month, per member: verified / awaiting / disputed / unconfirmed.
+        $receipts = DB::table('retail_sales')->whereNotNull('certified_at')->where('sold_on', 'like', $month.'%')
+            ->selectRaw('member_id, receipt_status, count(*) as n')->groupBy('member_id', 'receipt_status')->get()->groupBy('member_id');
+        $retail = array_map(function (array $r) use ($receipts): array {
+            $rows = $receipts->get($r['memberId'], collect());
+
+            return $r + ['receipts' => [
+                'verified' => (int) $rows->where('receipt_status', 'verified')->sum('n'), 'awaiting' => (int) $rows->where('receipt_status', 'awaiting')->sum('n'),
+                'disputed' => (int) $rows->where('receipt_status', 'disputed')->sum('n'), 'unconfirmed' => (int) $rows->where('receipt_status', 'unconfirmed')->sum('n'),
+            ]];
+        }, $retail);
+        $withoutReceipt = $members->filter(fn (Member $m): bool => ! $receipts->has($m->id))->count();
+
         return Inertia::render('admin/kyc', [
             'taxForms' => TaxForm::query()->with('member.user:id,name')->where('status', TaxForm::SUBMITTED)->oldest()->limit(50)->get()->map(fn (TaxForm $f): array => [
                 'id' => $f->id,
@@ -56,6 +69,7 @@ final class ComplianceController
             'retail' => $retail,
             'attestedThisMonth' => DB::table('compliance_attestations')->where('month', $month)->count(),
             'activeMembers' => $members->count(),
+            'withoutReceipt' => max(0, $withoutReceipt),
         ]);
     }
 

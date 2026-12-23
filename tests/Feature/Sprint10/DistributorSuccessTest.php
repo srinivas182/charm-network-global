@@ -139,8 +139,9 @@ describe('alerts', function () {
         foreach (glob(app_path('Notifications/*.php')) as $file) {
             $class = 'App\\Notifications\\'.basename($file, '.php');
             // ResumeJoinLink and SiteLeadAutoReply go to visitors, not members. ConfirmNewEmail and ContactChanged
-            // (Sprint 24d) are security emails that must reach an address, like NewDeviceSignIn.
-            if (in_array(basename($file, '.php'), ['AlertNotification', 'NewDeviceSignIn', 'ResumeJoinLink', 'SiteLeadAutoReply', 'MarketOpened', 'ConfirmNewEmail', 'ContactChanged'], true)) {
+            // (Sprint 24d) are security emails that must reach an address, like NewDeviceSignIn. RetailReceipt
+            // (Sprint 25c) goes to a retail customer, not a member.
+            if (in_array(basename($file, '.php'), ['AlertNotification', 'NewDeviceSignIn', 'ResumeJoinLink', 'SiteLeadAutoReply', 'MarketOpened', 'ConfirmNewEmail', 'ContactChanged', 'RetailReceipt'], true)) {
                 continue;
             }
             expect(is_subclass_of($class, AlertNotification::class))->toBeTrue($class);

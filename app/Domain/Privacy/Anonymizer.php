@@ -103,7 +103,7 @@ final class Anonymizer
             DB::table('subscriptions')->where('member_id', $memberId)->update(['status' => 'cancelled', 'cancelled_at' => now(), 'ship_to' => json_encode(['removed' => true])]);
             DB::table('payment_methods')->where('member_id', $memberId)->delete();
             DB::table('payout_accounts')->where('member_id', $memberId)->update(['account_ref' => 'removed']);
-            DB::table('retail_sales')->where('member_id', $memberId)->update(['customer_name' => 'Removed', 'confirmation' => null]);
+            DB::table('retail_sales')->where('member_id', $memberId)->update(['customer_name' => 'Removed', 'customer_email' => null, 'confirmation' => null, 'certified_ip' => null]);
 
             DB::table('orders')->where('member_id', $memberId)->whereNotNull('ship_to')->orderBy('id')->each(function ($order): void {
                 $to = json_decode((string) $order->ship_to, true) ?: [];

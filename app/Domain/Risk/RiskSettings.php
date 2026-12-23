@@ -25,6 +25,7 @@ final class RiskSettings
         'hold' => [
             'shared_tax_id' => true, 'self_referral' => true, 'chargebacks' => true,
             'shared_card' => false, 'shared_device' => false, 'shared_address' => false, 'join_burst' => false,
+            'retail_disputed' => false, 'shared_retail_customer' => false,
         ],
     ];
 
