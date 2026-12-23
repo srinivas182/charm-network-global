@@ -139,7 +139,7 @@ final class CycleEngine
         return $member->cycles()->where('starts_on', '<=', $day)->where('ends_on', '>', $day)->latest('number')->first();
     }
 
-    /** Clothing commissions need an active auto-ship AND own clothing over the plan minimum in the cycle. */
+    /** Clothing commissions need the member active (Books in the cycle), own clothing over the plan minimum, and (plans before 23 Dec 2026) auto-ship on. */
     public function isClothingQualified(Member $member, ?MemberCycle $cycle = null): bool
     {
         $cycle ??= $member->openCycle();

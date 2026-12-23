@@ -1866,5 +1866,7 @@
     "Your personal discount code is being set up in the store.": "Estamos preparando tu código de descuento personal en la tienda.",
     "Optional: places your Books purchase every cycle so you stay active without thinking about it.": "Opcional: hace tu compra de Libros en cada ciclo para que sigas activo sin pensarlo.",
     "Counts as this cycle’s Books purchase: keeps you active and opens clothing earnings for this cycle.": "Cuenta como la compra de Libros de este ciclo: te mantiene activo y abre las ganancias de ropa en este ciclo.",
-    "Optional: turn on auto-ship": "Opcional: activa el envío automático"
+    "Optional: turn on auto-ship": "Opcional: activa el envío automático",
+    "+ shipping and tax, charged on day 1 of each cycle. Optional: it places your Books purchase for you.": "+ envío e impuestos, cobrado el día 1 de cada ciclo. Opcional: hace tu compra de Libros por ti.",
+    "Auto-ship is off. It is optional: buy one Books Package each cycle, or turn auto-ship on below so it happens by itself.": "El envío automático está desactivado. Es opcional: compra un Paquete de Libros en cada ciclo, o actívalo abajo para que se haga solo."
 }

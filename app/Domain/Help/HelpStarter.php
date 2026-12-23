@@ -113,8 +113,8 @@ final class HelpStarter
                 'slug' => 'clothing-and-cp-rank', 'topic' => 'books', 'screen' => 'dashboard',
                 'title' => ['en' => 'Billy Isaac clothing and your clothing rank', 'es' => 'La ropa Billy Isaac y tu rango de ropa'],
                 'body' => [
-                    'en' => 'Billy Isaac clothing is sold on the clothing store through your personal link. Your own clothing purchases in a cycle set your clothing rank (CP) for that cycle; your dashboard shows how much more reaches the next rank. Members with Books auto-ship can take part in the clothing side of the plan.',
-                    'es' => 'La ropa Billy Isaac se vende en la tienda de ropa a través de tu enlace personal. Tus propias compras de ropa en un ciclo fijan tu rango de ropa (CP) en ese ciclo; tu panel muestra cuánto falta para el siguiente rango. Los miembros con envío automático de Libros pueden participar en la parte de ropa del plan.',
+                    'en' => 'Billy Isaac clothing is sold on the clothing store through your personal link. Your own clothing purchases in a cycle set your clothing rank (CP) for that cycle; your dashboard shows how much more reaches the next rank. Members with a Books purchase in the cycle (one-time or auto-ship) can take part in the clothing side of the plan, and every member earns a month-end retail bonus on customer orders through their link.',
+                    'es' => 'La ropa Billy Isaac se vende en la tienda de ropa a través de tu enlace personal. Tus propias compras de ropa en un ciclo fijan tu rango de ropa (CP) en ese ciclo; tu panel muestra cuánto falta para el siguiente rango. Los miembros con una compra de Libros en el ciclo (única o por envío automático) pueden participar en la parte de ropa del plan, y todos los miembros ganan un bono minorista de fin de mes por los pedidos de clientes hechos con su enlace.',
                 ],
                 'keywords' => ['en' => ['clothing', 'cp', 'rank', 'shop', 'billy isaac', 'shirt'], 'es' => ['ropa', 'cp', 'rango', 'tienda', 'billy isaac']],
             ],

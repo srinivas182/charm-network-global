@@ -97,7 +97,9 @@ export default function Books({ me, prices, card, address, payment, checkoutKey,
                             </CardTitle>
                             <CardDescription>
                                 {formatCents(prices.books_cents)}{' '}
-                                {__('+ shipping and tax, charged on day 1 of each cycle. Keeps you active and unlocks clothing earnings.')}
+                                {me.clothingNeedsAutoship
+                                    ? __('+ shipping and tax, charged on day 1 of each cycle. Keeps you active and unlocks clothing earnings.')
+                                    : __('+ shipping and tax, charged on day 1 of each cycle. Optional: it places your Books purchase for you.')}
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="grid gap-4">
@@ -171,7 +173,11 @@ export default function Books({ me, prices, card, address, payment, checkoutKey,
                                 </>
                             ) : (
                                 <p className="text-muted-foreground text-sm">
-                                    {__("Auto-ship is off. Turn it on below to stay active automatically and earn on your team's clothing.")}
+                                    {me.clothingNeedsAutoship
+                                        ? __("Auto-ship is off. Turn it on below to stay active automatically and earn on your team's clothing.")
+                                        : __(
+                                              'Auto-ship is off. It is optional: buy one Books Package each cycle, or turn auto-ship on below so it happens by itself.',
+                                          )}
                                 </p>
                             )}
                         </CardContent>
