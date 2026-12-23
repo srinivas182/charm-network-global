@@ -8,6 +8,7 @@ use App\Domain\Commissions\CommissionEntry;
 use App\Domain\Commissions\Wallet;
 use App\Domain\Genealogy\GenealogyRepository;
 use App\Domain\Growth\OnboardingChecklist;
+use App\Domain\Payouts\NextPayout;
 use App\Domain\Recognition\Recognition;
 use App\Domain\Team\TeamActions;
 use App\Http\Presenters\CommissionEntryPresenter;
@@ -17,7 +18,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * D3 · Dashboard (active) and D4 · Dashboard (dormant), with live wallet figures.
+ * D3 · Dashboard (active) and D4 · Dashboard (dormant). The wallet and payment clock come first
+ * (Sprint 25e): withdrawable money, the next payout day and the next release from the hold.
  */
 final class DashboardController
 {
@@ -38,6 +40,7 @@ final class DashboardController
                 'availableCents' => $balances['available']->cents,
                 'heldCents' => $balances['held']->cents,
                 'nextRelease' => $balances['nextRelease'] === null ? null : ['at' => $balances['nextRelease']['at']->toIso8601String(), 'cents' => $balances['nextRelease']['amount']->cents],
+                'nextPayout' => app(NextPayout::class)->for($member),
                 'deflation' => $wallet->deflationMeter($member),
                 'recent' => CommissionEntry::query()->with('buyer.user:id,name')->where('member_id', $member->id)->whereIn('kind', ['books', 'clothing', 'reversal'])
                     ->latest('id')->limit(5)->get()->map(fn (CommissionEntry $e): array => CommissionEntryPresenter::present($e))->all(),
