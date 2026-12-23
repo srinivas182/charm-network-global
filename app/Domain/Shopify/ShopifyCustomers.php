@@ -16,10 +16,16 @@ use RuntimeException;
  * member is a customer in the store tagged "CNG Member" and with their member ID, so the support
  * team sees who is a member and the member signs in to the store with Shopify's email code.
  * When a membership ends, the tags come off; the customer and their orders stay.
+ *
+ * Sprint 25d · Each member also gets a personal 20% code ("CNG-<id>"): their wholesale price
+ * when they buy, and their customers' discount through their link. It is switched off when the
+ * membership ends. There is never a public discount on the store.
  */
 final class ShopifyCustomers
 {
     public const TAG = 'CNG Member';
+
+    public const DISCOUNT_PERCENT = 20;
 
     private const MEMBER_STATUSES = [Member::STATUS_PENDING, Member::STATUS_ACTIVE, Member::STATUS_DORMANT];
 
@@ -50,8 +56,10 @@ final class ShopifyCustomers
             ->whereNotNull('members.sponsor_id')
             ->where(fn (Builder $q) => $q
                 ->where(fn (Builder $w) => $w->whereIn('members.status', self::MEMBER_STATUSES)->where(fn (Builder $x) => $x
-                    ->whereNull('members.shopify_customer_id')->orWhere('members.shopify_tagged', false)->orWhereColumn('members.shopify_email', '!=', 'users.email')))
-                ->orWhere(fn (Builder $w) => $w->whereNotIn('members.status', self::MEMBER_STATUSES)->where('members.shopify_tagged', true)))
+                    ->whereNull('members.shopify_customer_id')->orWhere('members.shopify_tagged', false)->orWhereColumn('members.shopify_email', '!=', 'users.email')
+                    ->orWhere('members.shopify_discount_active', false)))
+                ->orWhere(fn (Builder $w) => $w->whereNotIn('members.status', self::MEMBER_STATUSES)->where(fn (Builder $x) => $x
+                    ->where('members.shopify_tagged', true)->orWhere('members.shopify_discount_active', true))))
             ->orderBy('members.id');
     }
 
@@ -74,6 +82,22 @@ final class ShopifyCustomers
         $member->forceFill([
             'shopify_customer_id' => $id, 'shopify_email' => $member->user->email, 'shopify_tagged' => $isMember,
             'shopify_synced_at' => now(), 'shopify_sync_error' => null,
+        ])->save();
+
+        // The personal code: a separate step, so a missing write_discounts scope never blocks the customer.
+        try {
+            $discountId = $this->shopify->syncDiscountCode($member->shopify_discount_id, $member->discountCode(),
+                'CNG member '.$member->id.' ('.self::DISCOUNT_PERCENT.'%)', self::DISCOUNT_PERCENT, $isMember);
+        } catch (RuntimeException $e) {
+            $member->forceFill(['shopify_sync_error' => mb_substr('Discount code: '.$e->getMessage(), 0, 250)])->save();
+
+            throw $e;
+        }
+
+        $member->forceFill([
+            'shopify_discount_code' => $member->discountCode(),
+            'shopify_discount_id' => $discountId === '' ? null : $discountId,
+            'shopify_discount_active' => $isMember && $discountId !== '',
         ])->save();
     }
 }

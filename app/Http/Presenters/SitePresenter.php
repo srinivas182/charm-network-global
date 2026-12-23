@@ -43,7 +43,7 @@ final class SitePresenter
             'links' => [
                 'join' => '/join',
                 'books' => '/join',
-                'shop' => rtrim((string) config('cng.shop_url'), '/').'/?ref='.$member->linkSlug(),
+                'shop' => $member->shopLink(),
                 'disclosure' => '/income-disclosure',
                 'ask' => route('site.ask', $member),
             ],

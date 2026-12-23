@@ -22,6 +22,10 @@ export interface PlanRules {
     autoship_reminder_days: number;
     restart_reminder_days: number[];
     shopify_manual_assign_days: number;
+    clothing_requires_autoship: boolean;
+    retail_bonus_bps: number;
+    retail_bonus_first_month_cutoff_day: number;
+    retail_orders_pay_upline: boolean;
 }
 
 export interface TimezoneInfo {
@@ -104,6 +108,10 @@ export function PlanRulesCard({ rules, canChange }: { rules: PlanRules; canChang
                 autoship_reminder_days: form.autoship_reminder_days,
                 restart_reminder_days: days(form.reminders),
                 shopify_manual_assign_days: form.shopify_manual_assign_days,
+                clothing_requires_autoship: form.clothing_requires_autoship,
+                retail_bonus_bps: form.retail_bonus_bps,
+                retail_bonus_first_month_cutoff_day: form.retail_bonus_first_month_cutoff_day,
+                retail_orders_pay_upline: form.retail_orders_pay_upline,
                 effective_at: effective || null,
                 reason,
                 code,
@@ -249,6 +257,72 @@ export function PlanRulesCard({ rules, canChange }: { rules: PlanRules; canChang
                         />
                         <p className="text-muted-foreground text-xs">{__('100 = $1.00. Smaller released balances wait for the next batch.')}</p>
                     </div>
+                    <fieldset className="grid gap-3 rounded-lg border p-3">
+                        <legend className="px-1 text-sm font-medium">{__('Retail and auto-ship (Sprint 25)')}</legend>
+                        <label className="flex items-start gap-2 text-sm">
+                            <input
+                                type="checkbox"
+                                className="mt-1"
+                                checked={form.clothing_requires_autoship}
+                                disabled={!canChange}
+                                onChange={(e) => set('clothing_requires_autoship', e.target.checked)}
+                            />
+                            <span>
+                                {__('Clothing earnings need Books auto-ship on')}
+                                <span className="text-muted-foreground block text-xs">
+                                    {__('Off: one Books purchase in the cycle (one-time or auto-ship) opens clothing earnings.')}
+                                </span>
+                            </span>
+                        </label>
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="retail-bonus">{__('Month-end retail bonus (%)')}</Label>
+                            <Input
+                                id="retail-bonus"
+                                type="number"
+                                min={0}
+                                max={30}
+                                step={0.5}
+                                value={form.retail_bonus_bps / 100}
+                                disabled={!canChange}
+                                onChange={(e) => set('retail_bonus_bps', Math.round(Number(e.target.value) * 100))}
+                            />
+                            <p className="text-muted-foreground text-xs">
+                                {__(
+                                    'Paid to the member on customer clothing orders through their link or website, on the subtotal after discount and before tax and shipping. 0 switches it off.',
+                                )}
+                            </p>
+                        </div>
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="retail-cutoff">{__('First-month cutoff day')}</Label>
+                            <Input
+                                id="retail-cutoff"
+                                type="number"
+                                min={1}
+                                max={28}
+                                value={form.retail_bonus_first_month_cutoff_day}
+                                disabled={!canChange}
+                                onChange={(e) => set('retail_bonus_first_month_cutoff_day', Number(e.target.value))}
+                            />
+                            <p className="text-muted-foreground text-xs">
+                                {__('Joined on or before this day: first bonus at the end of that month; later: at the end of the next month.')}
+                            </p>
+                        </div>
+                        <label className="flex items-start gap-2 text-sm">
+                            <input
+                                type="checkbox"
+                                className="mt-1"
+                                checked={form.retail_orders_pay_upline}
+                                disabled={!canChange}
+                                onChange={(e) => set('retail_orders_pay_upline', e.target.checked)}
+                            />
+                            <span>
+                                {__('Customer orders also pay the usual clothing commissions up the tree')}
+                                <span className="text-muted-foreground block text-xs">
+                                    {__("The member whose link was used stands in the buyer's place. Check the margin before switching on.")}
+                                </span>
+                            </span>
+                        </label>
+                    </fieldset>
                     <label className="flex items-start gap-2 text-sm">
                         <input
                             type="checkbox"

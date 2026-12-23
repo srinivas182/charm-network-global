@@ -183,6 +183,14 @@ final class ShopifyOrderSync
             }
         }
 
+        // Sprint 25d · No link remembered (another device, cookies cleared): a member's personal code
+        // ("CNG-<id>") on the order still tells us whose customer it is.
+        foreach ((array) ($payload['discount_codes'] ?? []) as $discount) {
+            if (is_array($discount) && is_string($discount['code'] ?? null) && preg_match('/^CNG-(\d{1,10})$/i', trim($discount['code']), $m) === 1) {
+                return $m[1];
+            }
+        }
+
         return null;
     }
 

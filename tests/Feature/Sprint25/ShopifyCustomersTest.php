@@ -49,6 +49,10 @@ function fakeShopifyCustomers(?string $existing = null): void
                 str_contains($q, 'customerUpdate') => ['customerUpdate' => ['customer' => ['id' => $body['variables']['input']['id']], 'userErrors' => []]],
                 str_contains($q, 'tagsAdd') => ['tagsAdd' => ['userErrors' => []]],
                 str_contains($q, 'tagsRemove') => ['tagsRemove' => ['userErrors' => []]],
+                str_contains($q, 'codeDiscountNodeByCode') => ['codeDiscountNodeByCode' => null],
+                str_contains($q, 'discountCodeBasicCreate') => ['discountCodeBasicCreate' => ['codeDiscountNode' => ['id' => 'gid://shopify/DiscountCodeNode/55'], 'userErrors' => []]],
+                str_contains($q, 'discountCodeDeactivate') => ['discountCodeDeactivate' => ['userErrors' => []]],
+                str_contains($q, 'discountCodeActivate') => ['discountCodeActivate' => ['userErrors' => []]],
                 default => [],
             }]);
         },
@@ -87,7 +91,8 @@ it('takes the member tags off when a membership ends, and backfills members on t
     expect($customers->queueDue())->toBe(1);
     Queue::assertPushed(SyncShopifyCustomer::class, fn (SyncShopifyCustomer $j) => $j->memberId === $member->id);
 
-    $member->forceFill(['shopify_customer_id' => 'gid://shopify/Customer/9', 'shopify_email' => $member->user->email, 'shopify_tagged' => true])->save();
+    $member->forceFill(['shopify_customer_id' => 'gid://shopify/Customer/9', 'shopify_email' => $member->user->email, 'shopify_tagged' => true,
+        'shopify_discount_code' => 'CNG-'.$member->id, 'shopify_discount_id' => 'gid://shopify/DiscountCodeNode/55', 'shopify_discount_active' => true])->save();
     expect($customers->due()->count())->toBe(0);
 
     $member->forceFill(['status' => Member::STATUS_CANCELLED])->save();
@@ -96,7 +101,9 @@ it('takes the member tags off when a membership ends, and backfills members on t
     fakeShopifyCustomers();
     $customers->sync($member->fresh() ?? $member);
     Http::assertSent(fn (Request $r) => str_contains(gql($r)['query'], 'tagsRemove'));
-    expect($member->fresh()?->shopify_tagged)->toBeFalse();
+    Http::assertSent(fn (Request $r) => str_contains(gql($r)['query'], 'discountCodeDeactivate')); // 25d: the 20% code stops too
+    expect($member->fresh())->shopify_tagged->toBeFalse()->shopify_discount_active->toBeFalse()
+        ->and($member->fresh()?->shopLink())->toBe('https://billyisaac.shop/?ref='.$member->linkSlug());
 });
 
 it('does nothing until the Shopify store is connected, and keeps the reason when Shopify refuses', function () {
@@ -120,4 +127,42 @@ it('shows the member their store account on Shop clothing', function () {
 
     $this->actingAs($member->user)->get('/shop')->assertInertia(fn (Assert $p) => $p->where('store.ready', true)
         ->where('store.account', 'https://billyisaac.shop/account')->where('store.email', $member->user->email));
+});
+
+it('gives each member a personal 20% code for the whole store and turns their link into a discount link (Sprint 25d)', function () {
+    connectShopifyStore();
+    fakeShopifyCustomers();
+
+    $member = makeMember();
+
+    Http::assertSent(fn (Request $r) => str_contains(gql($r)['query'], 'discountCodeBasicCreate')
+        && gql($r)['variables']['d']['code'] === 'CNG-'.$member->id
+        && gql($r)['variables']['d']['customerGets'] === ['value' => ['percentage' => 0.2], 'items' => ['all' => true]]
+        && gql($r)['variables']['d']['context'] === ['all' => 'ALL']);
+    expect($member->fresh())->shopify_discount_active->toBeTrue()->shopify_discount_code->toBe('CNG-'.$member->id)
+        ->and($member->fresh()?->shopLink())->toBe('https://billyisaac.shop/discount/CNG-'.$member->id.'?redirect=%2F%3Fref%3D'.$member->linkSlug());
+});
+
+it('keeps the store customer when the discount access is missing, and records why', function () {
+    connectShopifyStore();
+    Http::fake([
+        'billy-isaac.myshopify.com/admin/oauth/access_token' => Http::response(['access_token' => 'tok', 'expires_in' => 86399]),
+        'billy-isaac.myshopify.com/admin/api/*' => function (Request $r) {
+            $q = gql($r)['query'];
+
+            return str_contains($q, 'Discount') || str_contains($q, 'discount')
+                ? Http::response(['errors' => [['message' => 'Access denied for codeDiscountNodeByCode field. Required access: `read_discounts` access scope.']]])
+                : Http::response(['data' => match (true) {
+                    str_contains($q, 'customers(first') => ['customers' => ['nodes' => []]],
+                    str_contains($q, 'customerCreate') => ['customerCreate' => ['customer' => ['id' => 'gid://shopify/Customer/777'], 'userErrors' => []]],
+                    default => [],
+                }]);
+        },
+    ]);
+
+    $member = makeMember();
+
+    expect($member->fresh())->shopify_customer_id->toBe('gid://shopify/Customer/777')->shopify_discount_active->toBeFalse()
+        ->and($member->fresh()?->shopify_sync_error)->toContain('Discount code')
+        ->and($member->fresh()?->shopLink())->toBe('https://billyisaac.shop/?ref='.$member->linkSlug());
 });
