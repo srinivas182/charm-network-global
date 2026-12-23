@@ -42,6 +42,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property string|null $provider_transaction_id
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $attested_at
+ * @property string|null $attestation_version
  * @property-read Member|null $member
  * @property-read Collection<int, OrderItem> $items
  * @property-read Fulfilment|null $fulfilment

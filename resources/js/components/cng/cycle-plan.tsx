@@ -83,7 +83,9 @@ export default function CyclePlan({ me }: { me: MemberStatusInfo }) {
                                   minimum: formatCents(minimum),
                               })}
                     </p>
-                    {!me.autoship && <p className="text-muted-foreground text-xs">{__('Clothing earnings also need Books auto-ship on.')}</p>}
+                    {me.clothingNeedsAutoship && !me.autoship && (
+                        <p className="text-muted-foreground text-xs">{__('Clothing earnings also need Books auto-ship on.')}</p>
+                    )}
                 </div>
                 <div className="grid content-start gap-1">
                     <p className="flex items-center gap-2 text-sm font-medium">

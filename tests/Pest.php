@@ -175,7 +175,7 @@ function joinPayment(array $overrides = []): array
         'card' => ['token' => 'fake-ok', 'brand' => 'visa', 'last4' => '4242', 'expiry' => '09/31'],
         'autoship' => true,
         'autoship_terms' => true,
-        'attest_personal_use' => true,
+        'certify_retail_customer' => true,
         'checkout_key' => (string) Str::uuid(),
     ], $overrides);
 }

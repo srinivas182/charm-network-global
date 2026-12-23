@@ -89,7 +89,8 @@ final class CommissionEngine
             $buyer = Member::query()->with('subscription')->findOrFail($order->buyer_member_id);
             $cycle = $order->cycle_id === null ? null : MemberCycle::query()->find($order->cycle_id);
 
-            // The buyer needs to be clothing-qualified too: active, auto-ship on, own spend over the minimum.
+            // The buyer needs to be clothing-qualified too: active (Books this cycle), own spend over the minimum,
+            // and auto-ship on under plans before 23 Dec 2026 (Sprint 25b).
             if ($cycle === null || $cycle->cp_rank === null || ! $this->cycles->isClothingQualified($buyer, $cycle)) {
                 return ['buyer_unqualified', []];
             }
@@ -255,7 +256,7 @@ final class CommissionEngine
             $reason = match (true) {
                 in_array($upline->status, [Member::STATUS_FORFEITED, Member::STATUS_CANCELLED], true) => $upline->status,
                 ! $upline->isActive() || $cycle === null => $upline->status === Member::STATUS_DORMANT ? 'dormant' : 'not_active',
-                $upline->subscription === null || ! $upline->subscription->isOn() => 'no_autoship',
+                (bool) $this->plans->at(now())->rule('clothing_requires_autoship') && ($upline->subscription === null || ! $upline->subscription->isOn()) => 'no_autoship',
                 default => 'clothing_under_min',
             };
         }
@@ -281,7 +282,7 @@ final class CommissionEngine
         }
 
         if ($type === 'clothing' && ($cycle->cp_rank === null || ! $this->cycles->isClothingQualified($upline, $cycle))) {
-            $why = $upline->subscription === null || ! $upline->subscription->isOn() ? 'no Books auto-ship' : 'own clothing under the minimum this cycle';
+            $why = $plan->rule('clothing_requires_autoship') && ($upline->subscription === null || ! $upline->subscription->isOn()) ? 'no Books auto-ship' : 'own clothing under the minimum this cycle';
 
             return [$why, (string) $plan->rule('clothing_unqualified_upline')];
         }

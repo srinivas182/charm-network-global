@@ -10,8 +10,8 @@ use App\Domain\Payments\ChargeResult;
 
 /**
  * A member buys a one-time Books Package (D6), or restarts from dormancy (D4), with the
- * saved card or a new one. Counts as this cycle's Books purchase; it does not unlock
- * clothing (that needs auto-ship).
+ * saved card or a new one. Counts as this cycle's Books purchase. Under plans before 23 Dec 2026
+ * clothing also needed auto-ship; from then on any Books purchase opens it (Sprint 25b).
  */
 final class BooksCheckout
 {

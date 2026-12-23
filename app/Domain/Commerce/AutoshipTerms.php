@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Commerce;
 
 use App\Domain\CompPlan\CompPlanRepository;
+use App\Domain\Settings\CompanyDetails;
 
 /**
  * Sprint 24c · The auto-ship terms a member agrees to, built from the live comp plan so the
@@ -16,12 +17,16 @@ use App\Domain\CompPlan\CompPlanRepository;
  */
 final class AutoshipTerms
 {
-    public const VERSION = '2026-12-21';
+    /** Sprint 25b · CNG's box 2 wording (23 Dec 2026): optional, one-click cancel, support contact. */
+    public const VERSION = '2026-12-23';
 
-    public function __construct(private readonly CompPlanRepository $plans) {}
+    /** Business days before a charge by which a cancellation through support must arrive. */
+    public const SUPPORT_NOTICE_BUSINESS_DAYS = 2;
+
+    public function __construct(private readonly CompPlanRepository $plans, private readonly CompanyDetails $company) {}
 
     /**
-     * @return array{version: string, priceCents: int, shippingUsCents: int, shippingInternationalCents: int, cycleDays: int, reminderDays: int, retryDays: list<int>}
+     * @return array{version: string, priceCents: int, shippingUsCents: int, shippingInternationalCents: int, cycleDays: int, reminderDays: int, retryDays: list<int>, support: string, descriptor: string|null, noticeBusinessDays: int, cancelUrl: string}
      */
     public function toArray(): array
     {
@@ -36,7 +41,20 @@ final class AutoshipTerms
             'cycleDays' => $plan->cycleDays(),
             'reminderDays' => (int) $plan->rule('autoship_reminder_days'),
             'retryDays' => $plan->autoshipRetryDays(),
+            'support' => $this->support(),
+            'descriptor' => $this->company->get()['billing_descriptor'],
+            'noticeBusinessDays' => self::SUPPORT_NOTICE_BUSINESS_DAYS,
+            'cancelUrl' => url('/books').'#autoship',
         ];
+    }
+
+    /** How to reach support: the email and phone CNG entered on A23, or the help centre. */
+    public function support(): string
+    {
+        $c = $this->company->get();
+        $parts = array_values(array_filter([$c['support_email'], $c['support_phone']]));
+
+        return $parts === [] ? url('/help') : implode(' / ', $parts);
     }
 
     /**

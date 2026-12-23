@@ -31,6 +31,18 @@ final class CompPlan
         'autoship_reminder_days' => 3,
         'restart_reminder_days' => [14, 7, 3, 1],
         'shopify_manual_assign_days' => 14,
+        // Sprint 25b · Whether clothing earnings need Books auto-ship on (true up to v30). From the 23 Dec
+        // 2026 version a Books purchase in the cycle is enough; auto-ship is optional.
+        'clothing_requires_autoship' => true,
+        // Sprint 25d · Month-end retail bonus on customer clothing orders through a member's link or
+        // website, in basis points (1000 = 10%), paid to that member only. 0 = off (up to v30).
+        'retail_bonus_bps' => 0,
+        // Joined on or before this day of the month: first retail bonus at the end of that month;
+        // later: at the end of the next month.
+        'retail_bonus_first_month_cutoff_day' => 10,
+        // Whether customer (non-member) orders also pay the usual clothing commissions up the tree.
+        // Off until William confirms his margin (MCS recommends on).
+        'retail_orders_pay_upline' => false,
     ];
 
     /**

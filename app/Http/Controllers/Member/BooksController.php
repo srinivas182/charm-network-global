@@ -17,7 +17,6 @@ use App\Domain\CompPlan\CompPlanRepository;
 use App\Domain\Integrations\IntegrationNotConfigured;
 use App\Domain\Payments\PaymentGateways;
 use App\Domain\Tax\TaxUnavailable;
-use App\Http\Auth\StepUpCode;
 use App\Http\Presenters\MemberStatusPresenter;
 use App\Http\Rules\ShipTo;
 use Carbon\CarbonImmutable;
@@ -179,13 +178,13 @@ final class BooksController
         return back()->with('status', 'Auto-ship date changed.');
     }
 
-    public function cancel(Request $request, StepUpCode $stepUp): RedirectResponse
+    /** Sprint 25b · One-click cancel (plus a confirmation on screen), as CNG's box 2 promises. No code needed. */
+    public function cancel(Request $request): RedirectResponse
     {
-        $data = $request->validate(['code' => ['required', 'string', 'max:12'], 'reason' => ['nullable', 'string', 'max:500']]);
-        $stepUp->verify($this->user($request), $data['code']);
+        $data = $request->validate(['reason' => ['nullable', 'string', 'max:500']]);
         $this->autoship->cancel($this->subscription($request), (string) ($data['reason'] ?? 'Cancelled by member'));
 
-        return back()->with('status', 'Auto-ship cancelled. Clothing commissions have stopped. Buy a one-time Books Package in each cycle to stay active.');
+        return back()->with('status', __('Auto-ship cancelled. Buy one Books Package in each 30-day cycle to stay active and keep clothing earnings.'));
     }
 
     private function subscription(Request $request): Subscription

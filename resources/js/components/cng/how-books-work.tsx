@@ -12,6 +12,10 @@ export interface AutoshipTerms {
     cycleDays: number;
     reminderDays: number;
     retryDays: number[];
+    support: string;
+    descriptor: string | null;
+    noticeBusinessDays: number;
+    cancelUrl: string;
 }
 
 /**
@@ -37,7 +41,9 @@ export function HowBooksWork({ terms, className, compact = false }: { terms: Aut
         {
             icon: Unlock,
             title: __('What it unlocks'),
-            text: __('Any Books purchase keeps you active for that cycle. Auto-ship also unlocks clothing earnings.'),
+            text: __(
+                'One Books purchase in each 30-day cycle, one-time or auto-ship, keeps you active and opens clothing earnings. Auto-ship is optional.',
+            ),
         },
         {
             icon: Settings2,
@@ -109,11 +115,18 @@ export function AutoshipConsent({
             <label className={cn('flex items-start gap-2 rounded-lg border p-3 text-sm', error && 'border-red-500')}>
                 <input type="checkbox" name="autoship_terms" className="mt-1" checked={checked} onChange={(e) => onChange(e.target.checked)} />
                 <span>
-                    <span className="font-medium">{__('I agree to the auto-ship terms')}</span>
+                    <span className="font-medium">{__('Yes, enrol me in an optional recurring auto-ship.')}</span>
                     <span className="text-muted-foreground block">
                         {__(
-                            'I authorise CNG to charge my card :price plus shipping and any sales tax every :days days, starting :first, until I cancel. I can skip or cancel online at any time in Books & auto-ship; cancelling before a charge date stops that charge. I will get an email :reminder days before each charge and a confirmation to keep.',
-                            { price: formatCents(terms.priceCents), days: terms.cycleDays, first: firstCharge, reminder: terms.reminderDays },
+                            'I authorise Charm Network Global to charge my card :price (plus applicable taxes and shipping) every :days days, starting :first, for one Books Package. I understand that auto-ship is completely voluntary and not required to participate, earn commissions or advance in rank. It continues automatically until I cancel, and I can skip, change or cancel at any time before my next charge with one click in Books & auto-ship, or by contacting :support at least :notice business days before my scheduled charge. I will get an email :reminder days before each charge and a confirmation to keep.',
+                            {
+                                price: formatCents(terms.priceCents),
+                                days: terms.cycleDays,
+                                first: firstCharge,
+                                support: terms.support,
+                                notice: terms.noticeBusinessDays,
+                                reminder: terms.reminderDays,
+                            },
                         )}
                     </span>
                 </span>
@@ -123,14 +136,41 @@ export function AutoshipConsent({
     );
 }
 
-/** Sprint 24d · Checkout attestation (inventory-loading safeguard). Wording TO BE CONFIRMED by counsel. */
+/**
+ * Sprint 25b · Box 1: CNG's Customer Verification & Auto-Ship Certification (23 Dec 2026). A promise
+ * that a genuine retail customer has been arranged before the purchase; it does not change pay.
+ */
 export function PurchaseAttestation({ checked, onChange, error }: { checked: boolean; onChange: (v: boolean) => void; error?: string }) {
     return (
         <div className="grid gap-1">
-            <label className={cn('flex items-start gap-2 text-sm', error && 'text-red-700')}>
-                <input type="checkbox" name="attest_personal_use" className="mt-1" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+            <label className={cn('flex items-start gap-2 rounded-lg border p-3 text-sm', error && 'border-red-500 text-red-700')}>
+                <input
+                    type="checkbox"
+                    name="certify_retail_customer"
+                    className="mt-1"
+                    checked={checked}
+                    onChange={(e) => onChange(e.target.checked)}
+                />
                 <span>
-                    {__("This book is for my own use. I'm not buying it only to qualify for commissions or a rank, and I won't stockpile books.")}
+                    <span className="font-medium">{__('Customer Verification & Auto-Ship Certification')}</span>
+                    <span className="text-muted-foreground block">
+                        {__(
+                            'I certify that I have at least one genuine, non-distributor retail customer arranged to purchase products from me before placing this order or activating an auto-ship. I understand that:',
+                        )}
+                    </span>
+                    <ol className="text-muted-foreground mt-1 list-decimal space-y-0.5 pl-5">
+                        <li>
+                            {__(
+                                'FTC guidelines prohibit buying inventory or enrolling in auto-ship solely to qualify for bonuses, rank advancement or commissions.',
+                            )}
+                        </li>
+                        <li>{__('My eligibility for compensation on this transaction rests on this certification being true.')}</li>
+                        <li>
+                            {__(
+                                'If I choose auto-ship, I authorise the recurring charges described above until I cancel, and I may cancel or change it any time before the next billing date.',
+                            )}
+                        </li>
+                    </ol>
                 </span>
             </label>
             {error && <p className="text-sm text-red-600">{error}</p>}
