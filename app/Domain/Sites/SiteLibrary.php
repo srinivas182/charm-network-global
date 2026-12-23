@@ -5,15 +5,31 @@ declare(strict_types=1);
 namespace App\Domain\Sites;
 
 /**
- * What a member website can be built from: four designs (Minimal added in Sprint 24a), a curated colour palette, two type
- * styles, the section types, and the FAQ answers CNG approves. Keeping choices curated is what
- * keeps every site professional, whoever builds it.
+ * What a member website can be built from: eight designs (Minimal added in Sprint 24a; Elegant, Fresh,
+ * Boutique and Spotlight in 25g), a curated colour palette, two type styles, the section types and
+ * their layouts, CNG-approved banners, and the FAQ answers CNG approves. Keeping choices curated is
+ * what keeps every site professional, whoever builds it.
  */
 final class SiteLibrary
 {
-    public const TEMPLATES = ['modern', 'classic', 'bold', 'minimal'];
+    public const TEMPLATES = ['modern', 'classic', 'bold', 'minimal', 'elegant', 'fresh', 'boutique', 'spotlight'];
 
-    public const ACCENTS = ['crimson', 'noir', 'emerald', 'navy', 'plum', 'coral', 'gold', 'slate'];
+    public const ACCENTS = ['crimson', 'noir', 'emerald', 'navy', 'plum', 'coral', 'gold', 'slate', 'teal', 'rose', 'forest', 'indigo'];
+
+    /** Sprint 25g · Layouts a member can pick per section ("auto" follows the design). */
+    public const LAYOUTS = [
+        'hero' => ['auto', 'photo-right', 'photo-left', 'centered'],
+        'story' => ['auto', 'left', 'centered'],
+        'books' => ['auto', 'image-left', 'image-right', 'stacked'],
+        'clothing' => ['auto', 'image-left', 'image-right', 'stacked'],
+        'how' => ['auto', 'grid', 'list'],
+    ];
+
+    /** Accent and heading style each design starts with. */
+    public const TEMPLATE_THEME = [
+        'modern' => ['crimson', 'sans'], 'classic' => ['noir', 'serif'], 'bold' => ['crimson', 'sans'], 'minimal' => ['slate', 'sans'],
+        'elegant' => ['gold', 'serif'], 'fresh' => ['teal', 'sans'], 'boutique' => ['rose', 'serif'], 'spotlight' => ['indigo', 'sans'],
+    ];
 
     public const FONTS = ['sans', 'serif'];
 
@@ -31,6 +47,7 @@ final class SiteLibrary
         'social' => ['instagram' => 120, 'facebook' => 120, 'tiktok' => 120, 'youtube' => 120, 'whatsapp' => 20],
         'contact' => ['title' => 60, 'intro' => 240],
         'join' => ['title' => 60, 'text' => 300],
+        'banner' => [], // Sprint 25g · a CNG-approved banner, chosen from the library; members cannot reword it
     ];
 
     public const CTAS = ['books', 'shop', 'join', 'contact'];
@@ -74,6 +91,7 @@ final class SiteLibrary
             $s('join', ['title' => $es ? 'Únete a mi equipo' : 'Join my team',
                 'text' => $es ? 'La membresía es anual. Las comisiones vienen solo de compras de productos, nunca de inscripciones.'
                     : 'Membership is yearly. Commissions come only from product purchases, never from sign-ups.']),
+            $s('banner', ['banner' => ''], false),
         ];
 
         // Each design starts with a different order and look.
@@ -81,15 +99,19 @@ final class SiteLibrary
             $sections = self::reorder($sections, ['hero', 'clothing', 'books', 'story', 'how', 'video', 'faq', 'social', 'contact', 'join']);
         } elseif ($template === 'minimal') {
             $sections = self::reorder($sections, ['hero', 'books', 'clothing', 'story', 'faq', 'contact', 'how', 'video', 'social', 'join']);
-        } elseif ($template === 'classic') {
+        } elseif ($template === 'classic' || $template === 'elegant') {
             $sections = self::reorder($sections, ['hero', 'story', 'books', 'how', 'clothing', 'faq', 'video', 'social', 'join', 'contact']);
+        } elseif ($template === 'boutique') {
+            $sections = self::reorder($sections, ['hero', 'clothing', 'story', 'books', 'social', 'faq', 'contact', 'how', 'video', 'join']);
+        } elseif ($template === 'spotlight') {
+            $sections = self::reorder($sections, ['hero', 'video', 'story', 'books', 'clothing', 'how', 'faq', 'contact', 'social', 'join']);
         }
+
+        [$accent, $font] = self::TEMPLATE_THEME[$template] ?? self::TEMPLATE_THEME['modern'];
 
         return [
             'template' => $template,
-            'theme' => ['accent' => match ($template) {
-                'classic' => 'noir', 'minimal' => 'slate', default => 'crimson'
-            }, 'font' => $template === 'classic' ? 'serif' : 'sans'],
+            'theme' => ['accent' => $accent, 'font' => $font],
             'language' => $language,
             'description' => $es ? "Libros y ropa de Charm Network Global con {$firstName}." : "Books and clothing from Charm Network Global with {$firstName}.",
             'sections' => $sections,

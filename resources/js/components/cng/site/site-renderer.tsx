@@ -23,7 +23,10 @@ export default function SiteRenderer(props: SiteProps) {
         <div
             style={style}
             lang={site.language}
-            className={cn('@container min-h-full font-sans text-[#231F20] antialiased', site.template === 'classic' ? 'bg-[#FBF8F3]' : 'bg-white')}
+            className={cn(
+                '@container min-h-full font-sans text-[#231F20] antialiased',
+                site.template === 'classic' ? 'bg-[#FBF8F3]' : site.template === 'elegant' ? 'bg-[#FBF7EF]' : 'bg-white',
+            )}
         >
             <header className={cn('sticky top-0 z-10 border-b backdrop-blur', dark ? 'border-white/10 bg-[#1A1617]/90 text-white' : 'bg-white/90')}>
                 <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3">
@@ -99,6 +102,7 @@ function Section({ section, index, ctx }: { section: SiteSection; index: number;
     // Bands alternate; in the Bold design the dark bands fall on even positions so they never touch the dark top section.
     const alt = dark ? index % 2 === 0 : index % 2 === 1;
     const minimal = site.template === 'minimal';
+    const centred = site.template === 'classic' || site.template === 'elegant';
     const band = cn(
         'px-4 py-14 @2xl:py-20',
         minimal
@@ -107,18 +111,30 @@ function Section({ section, index, ctx }: { section: SiteSection; index: number;
               ? alt
                   ? 'bg-[#1A1617] text-white'
                   : 'bg-white'
-              : site.template === 'classic'
+              : centred
                 ? alt
                     ? 'bg-white'
                     : ''
-                : alt
-                  ? 'bg-slate-50'
-                  : '',
+                : site.template === 'fresh'
+                  ? alt
+                      ? 'bg-[var(--accent-soft)]/60'
+                      : ''
+                  : site.template === 'boutique'
+                    ? alt
+                        ? 'bg-stone-50'
+                        : ''
+                    : alt
+                      ? 'bg-slate-50'
+                      : '',
     );
-    const title = (text: string) =>
+    const title = (text: string, center = centred) =>
         text && (
-            <h2 className={cn('text-3xl font-bold tracking-tight @2xl:text-4xl', heading, site.template === 'classic' && 'text-center')}>{text}</h2>
+            <h2 className={cn('text-3xl font-bold tracking-tight @2xl:text-4xl', heading, center && 'text-center')}>
+                {text}
+                {site.template === 'elegant' && <span className="mx-auto mt-4 block h-px w-16 bg-[var(--accent)]" aria-hidden />}
+            </h2>
         );
+    const layout = section.layout && section.layout !== 'auto' ? section.layout : null;
     const cta = {
         books: [w.books, ctx.links.books],
         shop: [w.shop, ctx.links.shop],
@@ -129,7 +145,66 @@ function Section({ section, index, ctx }: { section: SiteSection; index: number;
     switch (section.type) {
         case 'hero': {
             const [label, href] = cta[(d.cta as keyof typeof cta) ?? 'books'] ?? cta.books;
-            if (minimal) {
+            const button = (cls: string) => (
+                <A ctx={ctx} href={href} className={cn('inline-flex items-center gap-2 rounded-full px-6 py-3 font-semibold', cls)}>
+                    {label} <ArrowRight className="size-4" aria-hidden />
+                </A>
+            );
+            // Sprint 25g · a layout the member picked wins over the design's own top section.
+            if (layout === 'centered') {
+                return (
+                    <section className={cn('px-4 pt-14 pb-16 text-center @2xl:pt-20', dark ? 'bg-[#1A1617] text-white' : 'bg-[var(--accent-soft)]')}>
+                        <Photo ctx={ctx} className="mx-auto w-36 rounded-full border-4 border-white shadow-lg @2xl:w-44" />
+                        <h1 className={cn('mx-auto mt-8 max-w-3xl text-4xl font-bold tracking-tight @2xl:text-6xl', heading)}>{d.headline}</h1>
+                        <p className={cn('mx-auto mt-5 max-w-2xl text-lg', dark ? 'text-white/70' : 'text-slate-600')}>{d.subheadline}</p>
+                        <div className="mt-8">{button('bg-[var(--accent)] text-white')}</div>
+                    </section>
+                );
+            }
+            if (layout === null && site.template === 'elegant') {
+                return (
+                    <section className="px-4 pt-14 pb-16 text-center @2xl:pt-20">
+                        <Photo ctx={ctx} className="mx-auto w-44 rounded-t-full border border-[var(--accent)]/40 p-1.5 @2xl:w-56" />
+                        <p className="mt-8 text-xs font-semibold tracking-[0.3em] text-[var(--accent)] uppercase">{w.distributor}</p>
+                        <h1 className={cn('mx-auto mt-3 max-w-3xl text-4xl tracking-tight @2xl:text-6xl', heading)}>{d.headline}</h1>
+                        <span className="mx-auto mt-6 block h-px w-20 bg-[var(--accent)]" aria-hidden />
+                        <p className="mx-auto mt-6 max-w-2xl text-lg text-slate-600">{d.subheadline}</p>
+                        <div className="mt-8">{button('border border-[var(--accent)] text-[var(--accent)]')}</div>
+                    </section>
+                );
+            }
+            if (layout === null && site.template === 'spotlight') {
+                return (
+                    <section className="bg-[linear-gradient(135deg,var(--accent),#111827)] px-4 pt-16 pb-20 text-center text-white @2xl:pt-24">
+                        <Photo ctx={ctx} className="mx-auto w-40 rounded-full ring-8 ring-white/20 @2xl:w-52" />
+                        <h1 className={cn('mx-auto mt-8 max-w-4xl text-5xl font-extrabold tracking-tight @2xl:text-7xl', heading)}>{d.headline}</h1>
+                        <p className="mx-auto mt-5 max-w-2xl text-lg text-white/80">{d.subheadline}</p>
+                        <div className="mt-8 flex flex-wrap justify-center gap-3">
+                            {button('bg-white text-[var(--accent)]')}
+                            <a href="#contact" className="rounded-full border border-white/40 px-6 py-3 font-semibold">
+                                {w.contact}
+                            </a>
+                        </div>
+                    </section>
+                );
+            }
+            if (layout === null && site.template === 'boutique') {
+                return (
+                    <section className="bg-[var(--accent-soft)]">
+                        <div className="mx-auto grid max-w-6xl items-stretch @2xl:grid-cols-2">
+                            <Photo ctx={ctx} className="aspect-[4/5] w-full @2xl:aspect-auto @2xl:h-full" />
+                            <div className="flex flex-col justify-center px-6 py-12 @2xl:px-12">
+                                <p className="text-xs font-semibold tracking-[0.3em] text-[var(--accent)] uppercase">{w.distributor}</p>
+                                <h1 className={cn('mt-4 text-4xl tracking-tight @2xl:text-6xl', heading)}>{d.headline}</h1>
+                                <p className="mt-5 text-lg text-slate-600">{d.subheadline}</p>
+                                <div className="mt-8">{button('bg-[#231F20] text-white')}</div>
+                            </div>
+                        </div>
+                    </section>
+                );
+            }
+            const photoLeft = layout === 'photo-left' || (layout === null && site.template === 'fresh');
+            if (layout === null && minimal) {
                 return (
                     <section className="px-4 pt-14 pb-14 @2xl:pt-24 @2xl:pb-20">
                         <div className="mx-auto max-w-3xl">
@@ -147,7 +222,7 @@ function Section({ section, index, ctx }: { section: SiteSection; index: number;
                     </section>
                 );
             }
-            if (site.template === 'classic') {
+            if (layout === null && site.template === 'classic') {
                 return (
                     <section className="px-4 pt-14 pb-16 text-center @2xl:pt-20">
                         <Photo ctx={ctx} className="mx-auto w-40 rounded-full border-4 border-white shadow-lg @2xl:w-52" />
@@ -164,9 +239,23 @@ function Section({ section, index, ctx }: { section: SiteSection; index: number;
                 );
             }
             return (
-                <section className={cn('px-4 py-14 @2xl:py-24', dark ? 'bg-[#1A1617] text-white' : 'bg-[var(--accent-soft)]')}>
-                    <div className="mx-auto grid max-w-5xl items-center gap-10 @2xl:grid-cols-[1.2fr_1fr]">
-                        <div>
+                <section
+                    className={cn(
+                        'px-4 py-14 @2xl:py-24',
+                        dark
+                            ? 'bg-[#1A1617] text-white'
+                            : site.template === 'fresh'
+                              ? 'bg-[radial-gradient(circle_at_20%_20%,var(--accent-soft),white_60%)]'
+                              : 'bg-[var(--accent-soft)]',
+                    )}
+                >
+                    <div
+                        className={cn(
+                            'mx-auto grid max-w-5xl items-center gap-10',
+                            photoLeft ? '@2xl:grid-cols-[1fr_1.2fr]' : '@2xl:grid-cols-[1.2fr_1fr]',
+                        )}
+                    >
+                        <div className={cn(photoLeft && '@2xl:order-2')}>
                             <h1 className={cn('font-bold tracking-tight', heading, dark ? 'text-5xl @2xl:text-7xl' : 'text-4xl @2xl:text-6xl')}>
                                 {d.headline}
                             </h1>
@@ -194,7 +283,11 @@ function Section({ section, index, ctx }: { section: SiteSection; index: number;
                             ctx={ctx}
                             className={cn(
                                 'w-full max-w-[15rem] justify-self-center @2xl:max-w-sm',
-                                dark ? 'rounded-2xl ring-4 ring-[var(--accent)]' : 'rounded-[2rem] shadow-xl',
+                                dark
+                                    ? 'rounded-2xl ring-4 ring-[var(--accent)]'
+                                    : site.template === 'fresh'
+                                      ? 'rounded-full shadow-xl ring-8 ring-white'
+                                      : 'rounded-[2rem] shadow-xl',
                             )}
                         />
                     </div>
@@ -204,8 +297,8 @@ function Section({ section, index, ctx }: { section: SiteSection; index: number;
         case 'story':
             return (
                 <section className={band}>
-                    <div className={cn('mx-auto max-w-3xl', site.template === 'classic' && 'text-center')}>
-                        {title(d.title)}
+                    <div className={cn('mx-auto max-w-3xl', (layout === 'centered' || (layout === null && centred)) && 'text-center')}>
+                        {title(d.title, layout === 'centered' || (layout === null && centred))}
                         <p className={cn('mt-6 text-lg leading-relaxed whitespace-pre-line', dark && alt ? 'text-white/80' : 'text-slate-700')}>
                             {d.body}
                         </p>
@@ -216,19 +309,22 @@ function Section({ section, index, ctx }: { section: SiteSection; index: number;
         case 'clothing': {
             const books = section.type === 'books';
             const Icon = books ? BookOpen : Shirt;
+            const stacked = layout === 'stacked';
+            const imageRight = layout === 'image-right' || (layout === null && !books);
             return (
                 <section className={band}>
-                    <div className="mx-auto grid max-w-5xl items-center gap-8 @2xl:grid-cols-2">
+                    <div className={cn('mx-auto grid max-w-5xl items-center gap-8', stacked ? 'max-w-3xl text-center' : '@2xl:grid-cols-2')}>
                         <div
                             className={cn(
                                 'flex aspect-[4/3] items-center justify-center rounded-3xl bg-[var(--accent-soft)]',
-                                !books && '@2xl:order-2',
+                                stacked && 'aspect-[16/7]',
+                                !stacked && imageRight && '@2xl:order-2',
                             )}
                         >
                             <Icon className="size-24 text-[var(--accent)]" aria-hidden />
                         </div>
                         <div>
-                            {title(d.title)}
+                            {title(d.title, stacked)}
                             <p className={cn('mt-4 text-lg', dark && alt ? 'text-white/70' : 'text-slate-600')}>{d.note}</p>
                             {books && (
                                 <p className="mt-6">
@@ -256,7 +352,7 @@ function Section({ section, index, ctx }: { section: SiteSection; index: number;
                 <section className={band}>
                     <div className="mx-auto max-w-5xl">
                         {title(d.title)}
-                        <ol className="mt-8 grid gap-4 @xl:grid-cols-2 @4xl:grid-cols-4">
+                        <ol className={cn('mt-8 grid gap-4', layout === 'list' ? 'mx-auto max-w-2xl' : '@xl:grid-cols-2 @4xl:grid-cols-4')}>
                             {w.steps.map(([t, text], i) => (
                                 <li key={t} className={cn('rounded-2xl border p-5', dark && alt ? 'border-white/10 bg-white/5' : 'bg-white')}>
                                     <span className="flex size-9 items-center justify-center rounded-full bg-[var(--accent)] font-bold text-white">
@@ -358,6 +454,46 @@ function Section({ section, index, ctx }: { section: SiteSection; index: number;
         }
         case 'contact':
             return <Contact ctx={ctx} title={d.title} intro={d.intro} className={band} />;
+        case 'banner': {
+            const banner = ctx.banners?.[d.banner ?? ''];
+            if (!banner) {
+                return null;
+            }
+            const [label, href] = banner.cta ? cta[banner.cta] : [null, null];
+            const tone = {
+                accent: 'bg-[var(--accent)] text-white',
+                dark: 'bg-[#1A1617] text-white',
+                light: 'bg-[var(--accent-soft)] text-[#231F20]',
+                celebrate: 'bg-[linear-gradient(120deg,var(--accent),#F59E0B)] text-white',
+            }[banner.tone];
+            return (
+                <section className="px-4 py-8">
+                    <div
+                        className={cn(
+                            'mx-auto flex max-w-5xl flex-col items-start gap-4 rounded-3xl px-6 py-8 @2xl:flex-row @2xl:items-center @2xl:px-10',
+                            tone,
+                        )}
+                    >
+                        <div className="flex-1">
+                            <p className={cn('text-2xl font-bold tracking-tight @2xl:text-3xl', heading)}>{banner.title}</p>
+                            <p className="mt-2 opacity-85">{banner.text}</p>
+                        </div>
+                        {label && href && (
+                            <A
+                                ctx={ctx}
+                                href={href}
+                                className={cn(
+                                    'inline-flex shrink-0 items-center gap-2 rounded-full px-5 py-2.5 font-semibold',
+                                    banner.tone === 'light' ? 'bg-[var(--accent)] text-white' : 'bg-white text-[#231F20]',
+                                )}
+                            >
+                                {label} <ArrowRight className="size-4" aria-hidden />
+                            </A>
+                        )}
+                    </div>
+                </section>
+            );
+        }
         case 'join':
             return (
                 <section className="bg-[var(--accent)] px-4 py-14 text-center text-white @2xl:py-20">

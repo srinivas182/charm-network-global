@@ -1,5 +1,5 @@
 import SiteRenderer from '@/components/cng/site/site-renderer';
-import { ACCENTS, type SectionType, type SiteContent, type SiteProps, type SiteSection } from '@/components/cng/site/types';
+import { ACCENTS, type SectionType, type SiteBanner, type SiteContent, type SiteProps, type SiteSection } from '@/components/cng/site/types';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -80,7 +80,15 @@ interface Props {
     academyGate: { slug: string; title: string } | null;
     site: SiteState | null;
     preview: SiteProps | null;
-    library: { templates: string[]; accents: string[]; fonts: string[]; faq: Record<string, string>; ctas: string[] };
+    library: {
+        templates: string[];
+        accents: string[];
+        fonts: string[];
+        faq: Record<string, string>;
+        ctas: string[];
+        layouts: Partial<Record<SectionType, string[]>>;
+        banners: SiteBanner[];
+    };
     questions: Question[];
     newQuestions: number;
     results: { visits: number; joins: number; active: number; questions: number; weekly: { week: string; visits: number; joins: number }[] } | null;
@@ -97,6 +105,21 @@ const SECTION_NAMES: Record<SectionType, string> = {
     social: 'Social links',
     contact: 'Ask me a question',
     join: 'Join my team',
+    banner: 'Banner or message',
+};
+
+/** Sprint 25g · names of the section layouts a member can pick. */
+const LAYOUT_NAMES: Record<string, string> = {
+    auto: 'As the design',
+    'photo-right': 'Photo on the right',
+    'photo-left': 'Photo on the left',
+    centered: 'Centred',
+    left: 'Left aligned',
+    'image-left': 'Picture on the left',
+    'image-right': 'Picture on the right',
+    stacked: 'Picture above',
+    grid: 'Cards side by side',
+    list: 'One under another',
 };
 
 const TEMPLATES: Record<string, { name: string; text: string }> = {
@@ -104,6 +127,10 @@ const TEMPLATES: Record<string, { name: string; text: string }> = {
     classic: { name: 'Classic', text: 'Warm and elegant, centred, with a round photo.' },
     bold: { name: 'Bold', text: 'Dark and striking, big type for a confident look.' },
     minimal: { name: 'Minimal', text: 'Quiet and simple: lots of white space, products first.' },
+    elegant: { name: 'Elegant', text: 'Cream and gold, an arched photo and fine lines.' },
+    fresh: { name: 'Fresh', text: 'Light and friendly, a round photo on the left.' },
+    boutique: { name: 'Boutique', text: 'Fashion style: a large photo and the clothing first.' },
+    spotlight: { name: 'Spotlight', text: 'A bold colour band with you in the centre.' },
 };
 
 /** Choosing a design also applies its colour and heading style; both can be changed afterwards. */
@@ -112,6 +139,10 @@ const TEMPLATE_THEME: Record<string, SiteContent['theme']> = {
     classic: { accent: 'noir', font: 'serif' },
     bold: { accent: 'crimson', font: 'sans' },
     minimal: { accent: 'slate', font: 'sans' },
+    elegant: { accent: 'gold', font: 'serif' },
+    fresh: { accent: 'teal', font: 'sans' },
+    boutique: { accent: 'rose', font: 'serif' },
+    spotlight: { accent: 'indigo', font: 'sans' },
 };
 
 const STATUS: Record<SiteState['status'], { label: string; className: string }> = {
@@ -214,6 +245,53 @@ function Start() {
 
 /** A small drawing of each design, so people can choose without reading. */
 function TemplateThumb({ template }: { template: string }) {
+    if (template === 'elegant') {
+        return (
+            <span className="block bg-[#FBF7EF] p-4 text-center">
+                <span className="mx-auto block h-10 w-8 rounded-t-full border border-[#8A6A12]/50 bg-[#F8F1DE]" />
+                <span className="mx-auto mt-2 block h-2.5 w-3/4 rounded bg-[#231F20]/80" />
+                <span className="mx-auto mt-1.5 block h-px w-8 bg-[#8A6A12]" />
+                <span className="mx-auto mt-2 block h-3.5 w-14 rounded-full border border-[#8A6A12]" />
+            </span>
+        );
+    }
+    if (template === 'fresh') {
+        return (
+            <span className="block bg-[radial-gradient(circle_at_20%_20%,#E6F4F2,white_70%)] p-4">
+                <span className="flex items-center gap-3">
+                    <span className="size-14 shrink-0 rounded-full bg-white shadow ring-4 ring-white" />
+                    <span className="grid flex-1 gap-1.5">
+                        <span className="h-2.5 w-4/5 rounded bg-slate-800" />
+                        <span className="h-1.5 w-full rounded bg-slate-300" />
+                        <span className="mt-1 h-4 w-14 rounded-full bg-[#0F766E]" />
+                    </span>
+                </span>
+            </span>
+        );
+    }
+    if (template === 'boutique') {
+        return (
+            <span className="flex bg-[#FCEAF2]">
+                <span className="h-20 w-2/5 bg-[#e9c7d6]" />
+                <span className="grid flex-1 content-center gap-1.5 p-3">
+                    <span className="h-1 w-10 rounded bg-[#BE185D]" />
+                    <span className="h-2.5 w-4/5 rounded bg-slate-800" />
+                    <span className="h-1.5 w-full rounded bg-slate-400" />
+                    <span className="mt-1 h-3.5 w-12 rounded-full bg-[#231F20]" />
+                </span>
+            </span>
+        );
+    }
+    if (template === 'spotlight') {
+        return (
+            <span className="block bg-[linear-gradient(135deg,#4338CA,#111827)] p-4 text-center">
+                <span className="mx-auto block size-10 rounded-full bg-white/80 ring-4 ring-white/20" />
+                <span className="mx-auto mt-2 block h-3 w-4/5 rounded bg-white" />
+                <span className="mx-auto mt-1.5 block h-1.5 w-1/2 rounded bg-white/50" />
+                <span className="mx-auto mt-2 block h-3.5 w-14 rounded-full bg-white" />
+            </span>
+        );
+    }
     if (template === 'minimal') {
         return (
             <span className="block bg-white p-4">
@@ -619,6 +697,22 @@ function Builder({ site, preview, library, link, canPublish, academyGate }: Prop
                                         onShow={() => updateSection(s.type, { enabled: !s.enabled })}
                                     >
                                         <SectionFields section={s} library={library} onChange={(data) => updateSection(s.type, { data })} />
+                                        {library.layouts[s.type] && (
+                                            <label className="grid gap-1 text-sm font-medium">
+                                                {__('Layout')}
+                                                <select
+                                                    className="rounded-md border px-3 py-2"
+                                                    value={s.layout ?? 'auto'}
+                                                    onChange={(e) => updateSection(s.type, { layout: e.target.value })}
+                                                >
+                                                    {(library.layouts[s.type] ?? []).map((l) => (
+                                                        <option key={l} value={l}>
+                                                            {__(LAYOUT_NAMES[l] ?? l)}
+                                                        </option>
+                                                    ))}
+                                                </select>
+                                            </label>
+                                        )}
                                     </SortableSection>
                                 ))}
                             </ol>
@@ -888,6 +982,42 @@ function SectionFields({
                     {title}
                     <TextField label={__('Text')} value={d.text ?? ''} max={300} onChange={set('text')} multiline />
                 </>
+            );
+        case 'banner':
+            return (
+                <fieldset className="grid gap-2">
+                    <legend className="mb-1 text-sm font-medium">{__('Choose a banner (written and approved by CNG)')}</legend>
+                    {library.banners.length === 0 ? (
+                        <p className="text-muted-foreground text-xs">{__('No banners are available right now.')}</p>
+                    ) : (
+                        library.banners.map((b) => (
+                            <label
+                                key={b.id}
+                                className={cn(
+                                    'flex cursor-pointer items-start gap-2 rounded-md border p-2 text-sm',
+                                    d.banner === String(b.id) && 'border-[#990000] bg-[#990000]/5',
+                                )}
+                            >
+                                <input
+                                    type="radio"
+                                    name="banner"
+                                    className="mt-1"
+                                    checked={d.banner === String(b.id)}
+                                    onChange={() => set('banner')(String(b.id))}
+                                />
+                                <span>
+                                    <span className="font-semibold">{b.title}</span>
+                                    <span className="text-muted-foreground block text-xs">{b.text}</span>
+                                </span>
+                            </label>
+                        ))
+                    )}
+                    <p className="text-muted-foreground text-xs">
+                        {__(
+                            'Drag the section to place the banner anywhere on your page. CNG may change or retire banners; a retired banner disappears from your page.',
+                        )}
+                    </p>
+                </fieldset>
             );
     }
 }

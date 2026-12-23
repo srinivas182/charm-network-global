@@ -7,9 +7,13 @@ namespace App\Http\Controllers\Admin;
 use App\Domain\Sites\ClaimChecker;
 use App\Domain\Sites\MemberSite;
 use App\Domain\Sites\MemberSiteSettings;
+use App\Domain\Sites\SiteBanner;
+use App\Domain\Sites\SiteBanners;
+use App\Domain\Sites\SiteLibrary;
 use App\Domain\Sites\SiteReviews;
 use App\Http\Presenters\SitePresenter;
 use App\Models\User;
+use App\Support\Clock\PlatformClock;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -42,6 +46,12 @@ final class SiteReviewController
         return Inertia::render('admin/sites', [
             'status' => $status,
             'reviewFirstSite' => $settings->reviewFirstSite(),
+            // Sprint 25g · the banner library members choose from.
+            'banners' => SiteBanner::query()->orderBy('sort')->orderBy('id')->get()->map(fn (SiteBanner $b): array => [
+                'id' => $b->id, 'title' => $b->title, 'text' => $b->text, 'tone' => $b->tone, 'cta' => $b->cta, 'active' => $b->active,
+                'startsOn' => $b->starts_on?->toDateString(), 'endsOn' => $b->ends_on?->toDateString(),
+                'showing' => $b->showing(app(PlatformClock::class)->today()),
+            ])->all(),
             'counts' => MemberSite::query()->groupBy('status')->pluck(DB::raw('COUNT(*)'), 'status')->map(fn ($n): int => (int) $n)->all()
                 + [
                     'all' => MemberSite::query()->count(),
@@ -60,6 +70,33 @@ final class SiteReviewController
                 'live' => $s->isLive(),
             ]),
         ]);
+    }
+
+    /** Sprint 25g · Add or change a banner in the library (wording checked, audited). */
+    public function saveBanner(Request $request, SiteBanners $banners, ?SiteBanner $banner = null): RedirectResponse
+    {
+        $data = $request->validate([
+            'title_en' => ['required', 'string', 'max:60'], 'title_es' => ['nullable', 'string', 'max:60'],
+            'text_en' => ['required', 'string', 'max:200'], 'text_es' => ['nullable', 'string', 'max:200'],
+            'tone' => ['required', Rule::in(SiteBanner::TONES)], 'cta' => ['nullable', Rule::in(SiteLibrary::CTAS)],
+            'active' => ['required', 'boolean'], 'starts_on' => ['nullable', 'date'], 'ends_on' => ['nullable', 'date', 'after_or_equal:starts_on'],
+            'reason' => ['required', 'string', 'min:5', 'max:300'],
+        ]);
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+
+        $flags = $banners->save($banner, [
+            'title_en' => (string) $data['title_en'], 'title_es' => isset($data['title_es']) ? (string) $data['title_es'] : null,
+            'text_en' => (string) $data['text_en'], 'text_es' => isset($data['text_es']) ? (string) $data['text_es'] : null,
+            'tone' => (string) $data['tone'], 'cta' => isset($data['cta']) ? (string) $data['cta'] : null, 'active' => (bool) $data['active'],
+            'starts_on' => isset($data['starts_on']) ? (string) $data['starts_on'] : null, 'ends_on' => isset($data['ends_on']) ? (string) $data['ends_on'] : null,
+        ], (string) $data['reason'], $user);
+
+        if ($flags !== []) {
+            throw ValidationException::withMessages(['banner' => implode(' ', ClaimChecker::explain($flags))]);
+        }
+
+        return back()->with('status', $banner === null ? 'Banner added to the library.' : 'Banner saved.');
     }
 
     /** 24a · "Review a member's first website before it goes live" (default off). */
