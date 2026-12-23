@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Genealogy;
 
 use App\Domain\Members\Member;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -136,9 +137,46 @@ final class GenealogyRepository
                 'team_size',
             )
             ->addSelect('members.*')
+            ->tap(fn (Builder $q) => self::withCard($q))
             ->orderBy('id')
             ->limit($limit)
             ->get();
+    }
+
+    /**
+     * Sprint 25f · What a tree card shows besides the name: the clothing rank of the member's
+     * latest cycle and their published website photo (already checked when the site went live).
+     *
+     * @param  Builder<Member>  $query
+     * @return Builder<Member>
+     */
+    public static function withCard(Builder $query): Builder
+    {
+        return $query
+            ->selectSub(DB::table('member_cycles')->select('cp_rank')->whereColumn('member_cycles.member_id', 'members.id')->orderByDesc('number')->limit(1), 'cp_rank')
+            ->selectSub(DB::table('member_sites')->select('live_photo')->whereColumn('member_sites.member_id', 'members.id')
+                ->whereNotNull('live')->where('status', '!=', 'unpublished')->limit(1), 'card_photo');
+    }
+
+    /**
+     * Sprint 25f · Summary tiles for My team: size (5 levels), new this month, active, and the
+     * team's purchase volume this month (Books and clothing). Never anyone's earnings.
+     *
+     * @return array{size: int, newThisMonth: int, active: int, volumeCents: int}
+     */
+    public function summary(int $memberId, CarbonImmutable $monthStart, int $levels = 5): array
+    {
+        $ids = DB::table('genealogy_closure')->where('ancestor_id', $memberId)->whereBetween('depth', [1, $levels])->select('descendant_id');
+        $from = $monthStart->utc();
+
+        $row = DB::table('members')->whereIn('id', $ids)
+            ->selectRaw('count(*) as size, sum(case when joined_at >= ? then 1 else 0 end) as new_count, sum(case when status = ? then 1 else 0 end) as active', [$from, Member::STATUS_ACTIVE])
+            ->first();
+
+        $books = (int) DB::table('orders')->whereIn('member_id', $ids)->where('status', 'paid')->where('paid_at', '>=', $from)->sum('subtotal_cents');
+        $clothing = (int) DB::table('shopify_orders')->whereIn('buyer_member_id', $ids)->where('status', 'paid')->where('ordered_at', '>=', $from)->sum('volume_cents');
+
+        return ['size' => (int) ($row->size ?? 0), 'newThisMonth' => (int) ($row->new_count ?? 0), 'active' => (int) ($row->active ?? 0), 'volumeCents' => $books + $clothing];
     }
 
     /**
@@ -192,6 +230,7 @@ final class GenealogyRepository
             ->with('user:id,name')
             ->whereIn('id', $inRange)
             ->select('members.*')
+            ->tap(fn (Builder $q) => self::withCard($q))
             ->selectSub(
                 DB::table('genealogy_closure')->select('depth')->where('ancestor_id', $memberId)->whereColumn('descendant_id', 'members.id'),
                 'depth',
