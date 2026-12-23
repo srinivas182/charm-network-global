@@ -124,6 +124,8 @@ Waiting for William's answers (questions 1–7 above): **25b** (auto-ship wordin
 | 25c Honesty Receipt | #53 | The client's form and certification on D10; receipt email to the customer (Yes → verified, No → A17 case); account emails refused; shared customer email flagged; unanswered after 30 days → unconfirmed; monthly and urgent reminders; A11 counts. |
 | 25f Visual team tree | #54 | Org-chart cards (photo from the published website or initials, ID, level, CP rank, status), connectors, show levels 1–5, zoom, drag, search, summary tiles. No earnings on cards. |
 | 25g Templates | #55 | 8 designs, 12 colours, layouts per section, CNG banner library on A19 (checked wording, audited, dates). |
+| 25b Box 1, box 2, optional auto-ship | #57 | Customer Verification certification replaces "own use" at every Books checkout (version on the order); box 2 in William's wording with support contact and notice period; one-click cancel; plan v30.x: auto-ship no longer needed for clothing. |
+| 25d Retail bonus and member codes | #58 | 10% month-end bonus on customer clothing orders (after discount, before tax/shipping; 13-day hold; 10th cutoff; clawed back); personal 20% code CNG-<id> applied by the share link and for the member's own buys; credit by code; upline-on-customer-orders switch (off). |
 | 25h Shopify customers | #56 | Members created or matched in Shopify, tagged "CNG Member" and "CNG-<id>"; email changes follow; tags removed when membership ends; daily backfill; "Sign in to the store" card. |
 
 ## CNG actions
@@ -131,5 +133,16 @@ Waiting for William's answers (questions 1–7 above): **25b** (auto-ship wordin
 - A23: enter support email, phone and the card statement name (needed for 25b's wording).
 - A19: review the four starter banners and add Spanish where wanted.
 
+## William's answers (23 Dec 2026) and decisions
+- Box 1 is a certification only; pay stays real-time with the 13-day hold. "For my own use" left out for now.
+- Auto-ship optional; one Books purchase per 30-day cycle opens clothing (milestone approach).
+- 10% bonus is extra to the plan, month-end, on clothing through the member's link or site.
+- 20% discount applies to members' own purchases too (wholesale); no public discount.
+- Shopify Plus not needed. Automatic sign-in from outside Shopify is Plus-only; discount and credit do not depend on sign-in.
+- MCS recommendations agreed by Srini: bonus on the subtotal after discount; no bonus on own purchases; upline on customer orders built but off until William confirms margin.
+
 ## End-of-sprint review
-_To be completed when 25b and 25d are built._
+- All nine items built, merged with CI green and deployed (PRs #50–#58). 578 tests pass; stray HTTP is now blocked in every test.
+- Found and fixed while building: a customer order under the "difference" method would have paid the tree nothing; customer orders are now priced on their own and kept out of the seller's own-purchase accounting. Old wording that said auto-ship unlocks clothing, or that customers "pay the same price", was updated everywhere, including existing member sites (starter text only).
+- Journey document with screenshots and tests: CNG-Sprint-25-Journey-and-Tests.pdf.
+- CNG actions before launch: Shopify scopes write_customers, read_discounts, write_discounts; re-paste the link script (also into the new theme); A23 support details; review banners; William's margin check for the upline switch.
