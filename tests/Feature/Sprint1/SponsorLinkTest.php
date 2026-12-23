@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Integrations\IntegrationCatalog;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -19,12 +20,23 @@ it('works with the friendly link name', function () {
     $this->get('/JANE')->assertNotFound(); // links are lowercase
 });
 
-it('keeps the first link a visitor opened (first click wins)', function () {
+it('remembers the latest link a visitor opened (last click wins, Sprint 25a)', function () {
     $other = makeMember(username: 'bob-smith');
 
     $this->withUnencryptedCookie('cng_sponsor', (string) $this->jane->id)
         ->get('/bob-smith')
-        ->assertInertia(fn (Assert $page) => $page->where('sponsor.id', $this->jane->id));
+        ->assertInertia(fn (Assert $page) => $page->where('sponsor.id', $other->id))
+        ->assertPlainCookie('cng_sponsor', (string) $other->id);
+
+    // Back on the home page, the latest link is the sponsor.
+    $this->withUnencryptedCookie('cng_sponsor', (string) $other->id)->get('/')
+        ->assertInertia(fn (Assert $page) => $page->where('sponsor.id', $other->id));
+});
+
+it('gives the Shopify theme a script where the latest member link wins', function () {
+    $script = IntegrationCatalog::shopifyScript();
+
+    expect($script)->toContain('last click wins')->toContain('(!saved || decodeURIComponent(saved[1]) !== ref)')->toContain('cng_ref');
 });
 
 it('shows signed-in staff and members the website of the link they opened, not their first link (test observation)', function () {

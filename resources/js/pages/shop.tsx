@@ -102,7 +102,9 @@ export default function Shop({ me, brackets, ownOrders, retailOrders }: Props) {
                         <CardHeader>
                             <CardTitle className="text-base">{__('Share the collection')}</CardTitle>
                             <CardDescription>
-                                {__('Customers who shop through your link are credited to you for 30 days (first click wins).')}
+                                {__(
+                                    "Customers who shop through your link are credited to you for 30 days, unless they later open another member's link (the latest link wins).",
+                                )}
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="grid gap-3">

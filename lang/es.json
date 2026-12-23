@@ -1693,5 +1693,6 @@
     "Pay with": "Pagar con",
     "My saved card: :card": "Mi tarjeta guardada: :card",
     "A different card": "Otra tarjeta",
-    "A different card (it also becomes your auto-ship card)": "Otra tarjeta (también será tu tarjeta del envío automático)"
+    "A different card (it also becomes your auto-ship card)": "Otra tarjeta (también será tu tarjeta del envío automático)",
+    "Customers who shop through your link are credited to you for 30 days, unless they later open another member's link (the latest link wins).": "Los clientes que compran con tu enlace se te acreditan por 30 días, salvo que después abran el enlace de otro miembro (gana el último enlace)."
 }
