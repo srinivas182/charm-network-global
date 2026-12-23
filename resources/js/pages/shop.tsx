@@ -7,7 +7,7 @@ import { formatCents } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { formatDateTime, type MemberStatusInfo } from '@/types/commerce';
 import { Head, Link } from '@inertiajs/react';
-import { Check, Copy, ExternalLink, X } from 'lucide-react';
+import { Check, Copy, ExternalLink, LogIn, X } from 'lucide-react';
 import { useState } from 'react';
 
 interface OrderRow {
@@ -22,10 +22,11 @@ interface Props {
     brackets: { rank: number; minCents: number; maxCents: number | null }[];
     ownOrders: OrderRow[];
     retailOrders: OrderRow[];
+    store: { account: string; email: string | null; ready: boolean };
 }
 
 /** D7 · Shop clothing and share the collection. */
-export default function Shop({ me, brackets, ownOrders, retailOrders }: Props) {
+export default function Shop({ me, brackets, ownOrders, retailOrders, store }: Props) {
     const [copied, setCopied] = useState(false);
     const cycle = me.cycle;
     const spend = cycle?.clothingCents ?? 0;
@@ -125,6 +126,33 @@ export default function Shop({ me, brackets, ownOrders, retailOrders }: Props) {
                         </CardContent>
                     </Card>
                 </div>
+
+                <Card>
+                    <CardHeader className="gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <CardTitle className="flex items-center gap-2 text-base">
+                                <LogIn className="size-4 text-[#990000]" aria-hidden /> {__('Your store account')}
+                            </CardTitle>
+                            <CardDescription>
+                                {store.ready
+                                    ? __(
+                                          'You are a member customer in the Billy Isaac store. Sign in with :email; Shopify emails you a 6-digit code, no password needed.',
+                                          {
+                                              email: store.email ?? '',
+                                          },
+                                      )
+                                    : __('Your store account is being set up. Until then you can still shop as a guest with :email.', {
+                                          email: store.email ?? '',
+                                      })}
+                            </CardDescription>
+                        </div>
+                        <Button asChild variant="outline" className="min-h-11 shrink-0">
+                            <a href={store.account} target="_blank" rel="noreferrer">
+                                <ExternalLink className="size-4" /> {__('Sign in to the store')}
+                            </a>
+                        </Button>
+                    </CardHeader>
+                </Card>
 
                 <div className="grid gap-4 lg:grid-cols-2">
                     {[

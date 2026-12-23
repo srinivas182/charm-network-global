@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domain\Security;
 
+use App\Domain\Members\Member;
+use App\Jobs\SyncShopifyCustomer;
 use App\Models\User;
 use App\Notifications\ConfirmNewEmail;
 use App\Notifications\ContactChanged;
@@ -69,6 +71,9 @@ final class ContactChanges
             $change->forceFill(['completed_at' => now(), 'token_hash' => null])->save();
             $this->audit->record('account.email_changed', $user, null, ['from' => self::mask($old), 'to' => self::mask($change->value)], $user);
             Notification::route('mail', $old)->notify(new ContactChanged('email', self::mask($change->value), done: true));
+            if (($memberId = Member::query()->where('user_id', $user->id)->value('id')) !== null) {
+                SyncShopifyCustomer::dispatch((int) $memberId)->afterCommit(); // 25h: same email in the store
+            }
 
             return $user;
         });

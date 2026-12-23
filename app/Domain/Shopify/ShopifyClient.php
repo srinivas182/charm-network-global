@@ -111,6 +111,53 @@ final class ShopifyClient implements ConnectionTester
         return $orders;
     }
 
+    /**
+     * Sprint 25h · Creates or updates the store customer for a member and adds (or removes) the
+     * member tags. Finds an existing customer by email first, so a member who already shopped keeps
+     * their order history. Needs the write_customers access scope. Returns the customer's id.
+     *
+     * @param  list<string>  $tags
+     */
+    public function syncCustomer(?string $customerId, string $email, string $firstName, string $lastName, array $tags, bool $member): string
+    {
+        $config = $this->config();
+
+        if ($customerId === null) {
+            $found = $this->graphql($config, 'query ($q: String!) { customers(first: 1, query: $q) { nodes { id } } }', ['q' => 'email:"'.addcslashes($email, '"\\').'"']);
+            $customerId = $found['customers']['nodes'][0]['id'] ?? null;
+        }
+
+        if ($customerId === null) {
+            $data = $this->graphql($config, 'mutation ($input: CustomerInput!) { customerCreate(input: $input) { customer { id } userErrors { field message } } }', [
+                'input' => ['email' => $email, 'firstName' => $firstName, 'lastName' => $lastName, 'tags' => $tags],
+            ]);
+            $this->refuseOn($data['customerCreate']['userErrors'] ?? []);
+
+            return (string) ($data['customerCreate']['customer']['id'] ?? throw new RuntimeException('Shopify did not return the new customer.'));
+        }
+
+        $data = $this->graphql($config, 'mutation ($input: CustomerInput!) { customerUpdate(input: $input) { customer { id } userErrors { field message } } }', [
+            'input' => ['id' => $customerId, 'email' => $email, 'firstName' => $firstName, 'lastName' => $lastName],
+        ]);
+        $this->refuseOn($data['customerUpdate']['userErrors'] ?? []);
+
+        $mutation = $member ? 'tagsAdd' : 'tagsRemove';
+        $data = $this->graphql($config, "mutation (\$id: ID!, \$tags: [String!]!) { {$mutation}(id: \$id, tags: \$tags) { userErrors { field message } } }", ['id' => $customerId, 'tags' => $tags]);
+        $this->refuseOn($data[$mutation]['userErrors'] ?? []);
+
+        return $customerId;
+    }
+
+    /** @param  array<mixed>  $errors */
+    private function refuseOn(array $errors): void
+    {
+        if ($errors !== []) {
+            $first = is_array($errors[0] ?? null) ? $errors[0] : [];
+
+            throw new RuntimeException('Shopify refused the customer: '.mb_substr((string) ($first['message'] ?? 'unknown error'), 0, 200));
+        }
+    }
+
     public function signatureIsValid(string $body, string $signature): bool
     {
         $config = $this->vault->config(Provider::Shopify);

@@ -19,11 +19,14 @@ use App\Models\User;
 use Database\Seeders\CompPlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
+    // No test reaches a real outside service: anything not faked fails at once (Sprint 25h).
+    ->beforeEach(fn () => Http::preventStrayRequests())
     ->in('Feature', 'Performance');
 
 /** The client's v30 plan, loaded straight from the seed file (no database needed). */

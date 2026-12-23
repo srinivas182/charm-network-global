@@ -1818,5 +1818,9 @@
     "Teal": "Verde azulado",
     "Rose": "Rosa",
     "Forest": "Bosque",
-    "Indigo": "Índigo"
+    "Indigo": "Índigo",
+    "Sign in to the store": "Iniciar sesión en la tienda",
+    "You are a member customer in the Billy Isaac store. Sign in with :email; Shopify emails you a 6-digit code, no password needed.": "Eres cliente miembro en la tienda Billy Isaac. Inicia sesión con :email; Shopify te envía un código de 6 dígitos por correo, sin contraseña.",
+    "Your store account": "Tu cuenta de la tienda",
+    "Your store account is being set up. Until then you can still shop as a guest with :email.": "Estamos preparando tu cuenta de la tienda. Mientras tanto puedes comprar como invitado con :email."
 }

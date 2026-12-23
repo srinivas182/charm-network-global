@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Members;
 
 use App\Domain\Genealogy\GenealogyWriter;
+use App\Jobs\SyncShopifyCustomer;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -33,6 +34,9 @@ final class MemberRegistrar
             ]);
 
             $this->genealogy->attach($member->id, $sponsor->id);
+
+            // Sprint 25h · the new member also becomes a customer in the Shopify store.
+            SyncShopifyCustomer::dispatch($member->id)->afterCommit();
 
             return $member;
         });

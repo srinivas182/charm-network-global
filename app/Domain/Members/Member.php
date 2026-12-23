@@ -35,6 +35,11 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property CarbonImmutable|null $restart_deadline
  * @property CarbonImmutable|null $forfeited_at
  * @property-read Subscription|null $subscription
+ * @property string|null $shopify_customer_id
+ * @property string|null $shopify_email
+ * @property bool $shopify_tagged
+ * @property CarbonImmutable|null $shopify_synced_at
+ * @property string|null $shopify_sync_error
  */
 final class Member extends Model
 {
@@ -66,6 +71,8 @@ final class Member extends Model
             'dormant_at' => 'immutable_datetime',
             'restart_deadline' => BusinessDateCast::class,
             'forfeited_at' => 'immutable_datetime',
+            'shopify_tagged' => 'boolean',
+            'shopify_synced_at' => 'immutable_datetime',
         ];
     }
 
