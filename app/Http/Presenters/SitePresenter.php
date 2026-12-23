@@ -19,7 +19,7 @@ final class SitePresenter
         'books_price' => ['q' => '¿Cuánto cuesta el paquete de libros?', 'a' => ':books_price por un libro, con envío automático mensual o compra única, más envío.'],
         'cancel' => ['q' => '¿Puedo cancelar?', 'a' => 'Sí. Puedes cancelar dentro de 3 días hábiles con reembolso total y detener el envío automático cuando quieras desde tu oficina virtual.'],
         'income' => ['q' => '¿Cuánto ganan los distribuidores?', 'a' => 'La mayoría de los miembros gana poco o nada. Lee la Declaración de ingresos para ver lo que realmente ganaron.'],
-        'clothing_credit' => ['q' => 'Si compro ropa, ¿quién recibe el crédito?', 'a' => 'Los pedidos hechos con mi enlace se me acreditan como tu distribuidor. Pagas el mismo precio.'],
+        'clothing_credit' => ['q' => 'Si compro ropa, ¿quién recibe el crédito?', 'a' => 'Los pedidos hechos con mi enlace se me acreditan como tu distribuidor, y mi enlace te da un 20% de descuento con mi código de miembro.'],
         'who_can_join' => ['q' => '¿Quién puede unirse?', 'a' => 'Cualquier persona de 18 años o más puede unirse como distribuidor independiente.'],
     ];
 
