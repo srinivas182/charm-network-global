@@ -59,6 +59,8 @@ final class MemberStatusPresenter
             ],
             'clothingQualified' => $this->cycles->isClothingQualified($member, $cycle),
             'clothingMinimumCents' => $plan->clothingQualifyingMinimum()->cents,
+            // Sprint 25b · false from CNG's 23 Dec 2026 plan: any Books purchase in the cycle is enough.
+            'clothingNeedsAutoship' => (bool) $plan->rule('clothing_requires_autoship'),
             'autoship' => $subscription === null || $subscription->status === Subscription::CANCELLED ? null : [
                 'status' => $subscription->status,
                 'nextChargeOn' => $subscription->next_charge_on->toDateString(),

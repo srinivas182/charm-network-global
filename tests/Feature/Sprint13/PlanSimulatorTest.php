@@ -241,7 +241,7 @@ it('reaches uplines the engine never looked at, and marks those lines as estimat
 it('pays restart purchases in the simulation when the draft says they pay', function () {
     [$sponsor, $member] = sponsorLine(2);
     $member->forceFill(['status' => Member::STATUS_DORMANT, 'restart_deadline' => now()->addDays(10)->toDateString()])->save();
-    $this->actingAs($member->user)->post('/books/buy', ['ship_to' => shipToUs(), 'checkout_key' => (string) Str::uuid(), 'use_saved_card' => true, 'autoship' => false, 'attest_personal_use' => true]);
+    $this->actingAs($member->user)->post('/books/buy', ['ship_to' => shipToUs(), 'checkout_key' => (string) Str::uuid(), 'use_saved_card' => true, 'autoship' => false, 'certify_retail_customer' => true]);
     $restart = Order::query()->where('member_id', $member->id)->latest('id')->firstOrFail();
     expect(DB::table('commission_runs')->where(['source_type' => 'books_order', 'source_id' => $restart->id])->value('outcome'))->toBe('restart_not_paid');
 

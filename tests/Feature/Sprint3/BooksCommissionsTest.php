@@ -73,7 +73,7 @@ it('applies the forfeited-position rule: roll up, or stop at the forfeited membe
 it('pays nothing from a dormant member\'s restart purchase unless the plan rule says it pays (QA-23)', function () {
     [$sponsor, $member] = sponsorLine(2);
     $member->forceFill(['status' => Member::STATUS_DORMANT, 'restart_deadline' => now()->addDays(10)->toDateString()])->save();
-    $this->actingAs($member->user)->post('/books/buy', ['ship_to' => shipToUs(), 'checkout_key' => (string) Str::uuid(), 'use_saved_card' => true, 'autoship' => false, 'attest_personal_use' => true]);
+    $this->actingAs($member->user)->post('/books/buy', ['ship_to' => shipToUs(), 'checkout_key' => (string) Str::uuid(), 'use_saved_card' => true, 'autoship' => false, 'certify_retail_customer' => true]);
 
     $restart = lastBooksOrder($member);
     expect($member->fresh()->status)->toBe(Member::STATUS_ACTIVE)
@@ -82,7 +82,7 @@ it('pays nothing from a dormant member\'s restart purchase unless the plan rule 
 
     setPlanRules(['restart_purchase_pays' => true]);
     $member->forceFill(['status' => Member::STATUS_DORMANT])->save();
-    $this->post('/books/buy', ['ship_to' => shipToUs(), 'checkout_key' => (string) Str::uuid(), 'use_saved_card' => true, 'autoship' => false, 'attest_personal_use' => true]);
+    $this->post('/books/buy', ['ship_to' => shipToUs(), 'checkout_key' => (string) Str::uuid(), 'use_saved_card' => true, 'autoship' => false, 'certify_retail_customer' => true]);
 
     expect(paidBy('books_order', lastBooksOrder($member)->id))->toBe([$sponsor->id => 13333]);
 });

@@ -79,7 +79,14 @@ final class CompPlanValidator
             'clothing_mid_cycle_method' => CompPlan::MID_CYCLE_METHODS,
         ];
 
-        foreach (['restart_purchase_pays', 'kyc_required_for_payout'] as $flag) {
+        if (array_key_exists('retail_bonus_bps', $rules) && (! is_int($rules['retail_bonus_bps']) || $rules['retail_bonus_bps'] < 0 || $rules['retail_bonus_bps'] > 3000)) {
+            throw new InvalidArgumentException('rules.retail_bonus_bps must be between 0 and 3000 (0–30%).');
+        }
+        if (array_key_exists('retail_bonus_first_month_cutoff_day', $rules) && (! is_int($rules['retail_bonus_first_month_cutoff_day']) || $rules['retail_bonus_first_month_cutoff_day'] < 1 || $rules['retail_bonus_first_month_cutoff_day'] > 28)) {
+            throw new InvalidArgumentException('rules.retail_bonus_first_month_cutoff_day must be a day from 1 to 28.');
+        }
+
+        foreach (['restart_purchase_pays', 'kyc_required_for_payout', 'clothing_requires_autoship', 'retail_orders_pay_upline'] as $flag) {
             if (array_key_exists($flag, $rules) && ! is_bool($rules[$flag])) {
                 throw new InvalidArgumentException("rules.{$flag} must be true or false.");
             }

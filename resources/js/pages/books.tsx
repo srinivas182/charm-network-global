@@ -3,7 +3,6 @@ import CardFields, { type CardFieldsHandle } from '@/components/cng/card-fields'
 import { AutoshipConsent, type AutoshipTerms, HowBooksWork, PurchaseAttestation } from '@/components/cng/how-books-work';
 import OrderSummary from '@/components/cng/order-summary';
 import ReturnsCard from '@/components/cng/returns-address';
-import SmsConfirm from '@/components/cng/sms-confirm';
 import { useQuote } from '@/components/cng/use-quote';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -289,7 +288,7 @@ function BuyBooks({
     const submit: FormEventHandler = async (e) => {
         e.preventDefault();
         if (!attested) {
-            setErrors({ attest_personal_use: __('Please confirm the book is for your own use.') });
+            setErrors({ certify_retail_customer: __('Please tick the customer verification certification to continue.') });
             return;
         }
         if (autoship && !agreed) {
@@ -313,7 +312,7 @@ function BuyBooks({
                     use_saved_card: useSaved,
                     autoship,
                     autoship_terms: autoship && agreed,
-                    attest_personal_use: attested,
+                    certify_retail_customer: attested,
                     ...(newCard ? { card: newCard } : {}),
                 },
                 {
@@ -399,9 +398,9 @@ function BuyBooks({
                         checked={attested}
                         onChange={(v) => {
                             setAttested(v);
-                            if (v) setErrors((e) => withoutKey(e, 'attest_personal_use')); // round 4: the message stayed after ticking
+                            if (v) setErrors((e) => withoutKey(e, 'certify_retail_customer')); // round 4: the message stayed after ticking
                         }}
-                        error={errors.attest_personal_use}
+                        error={errors.certify_retail_customer}
                     />
                     {errors.card && <p className="text-sm text-red-600">{errors.card}</p>}
                     {confirming && quote ? (
@@ -504,28 +503,37 @@ function ChangeDate({ window, current, onDone }: { window: { from: string; to: s
     );
 }
 
+/** Sprint 25b · One click plus a confirmation; no code. */
 function CancelAutoship({ onDone }: { onDone: () => void }) {
-    const [code, setCode] = useState('');
     const [reason, setReason] = useState('');
-    const { errors } = usePage<{ errors: Record<string, string> }>().props;
+    const [busy, setBusy] = useState(false);
 
     return (
         <div className={cn('grid gap-3 rounded-lg border border-red-200 bg-red-50/50 p-3')}>
             <p className="text-sm text-red-900">
-                <strong>{__('Before you cancel:')}</strong>{' '}
-                {__('clothing commissions stop immediately, and you will still need a Books purchase in every cycle to stay active. Consider')}{' '}
+                <strong>{__('Cancel auto-ship?')}</strong>{' '}
+                {__(
+                    'Auto-ship is optional. Without it, buy one Books Package in each 30-day cycle to stay active and keep clothing earnings. You can also',
+                )}{' '}
                 <em>{__('Skip a month')}</em> {__('instead.')}
             </p>
             <Input placeholder={__('Why are you cancelling? (optional)')} value={reason} onChange={(e) => setReason(e.target.value)} />
-            <SmsConfirm endpoint="/account/confirm-code" code={code} onCode={setCode} error={errors.code} />
-            <Button
-                variant="destructive"
-                size="sm"
-                disabled={code.length !== 6}
-                onClick={() => router.post('/books/cancel', { code, reason }, { preserveScroll: true, onSuccess: onDone })}
-            >
-                {__('Cancel auto-ship')}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+                <Button
+                    variant="destructive"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => {
+                        setBusy(true);
+                        router.post('/books/cancel', { reason }, { preserveScroll: true, onSuccess: onDone, onFinish: () => setBusy(false) });
+                    }}
+                >
+                    {__('Yes, cancel auto-ship')}
+                </Button>
+                <Button variant="ghost" size="sm" onClick={onDone}>
+                    {__('Keep auto-ship')}
+                </Button>
+            </div>
         </div>
     );
 }

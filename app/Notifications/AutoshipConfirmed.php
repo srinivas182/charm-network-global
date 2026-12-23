@@ -13,7 +13,7 @@ use Illuminate\Notifications\Messages\MailMessage;
  * Sprint 24c · The acknowledgment a member keeps when Books auto-ship starts: what is charged,
  * how often, when the first renewal is, the reminder, and how to skip or cancel.
  *
- * @phpstan-type Terms array{version: string, priceCents: int, shippingUsCents: int, shippingInternationalCents: int, cycleDays: int, reminderDays: int, retryDays: list<int>}
+ * @phpstan-type Terms array{version: string, priceCents: int, shippingUsCents: int, shippingInternationalCents: int, cycleDays: int, reminderDays: int, retryDays: list<int>, support: string, descriptor: string|null, noticeBusinessDays: int, cancelUrl: string}
  */
 final class AutoshipConfirmed extends AlertNotification
 {
@@ -58,9 +58,12 @@ final class AutoshipConfirmed extends AlertNotification
             ->line(__('What you pay: :price plus shipping and any sales tax, every :days days, to :card, until you cancel.', ['price' => $price, 'days' => $t['cycleDays'], 'card' => $this->card]))
             ->line(__('Your next auto-ship charge: :date.', ['date' => $this->firstCharge]))
             ->line(__('We email you :days days before every charge.', ['days' => $t['reminderDays']]))
-            ->line(__('What it does: it counts as your Books purchase for each 30-day cycle, keeps you active and unlocks clothing earnings.'))
-            ->line(__('How to change or cancel: in Books & auto-ship you can skip a month, move the date, change the card or address, or cancel online at any time. Cancelling before a charge date stops that charge.'))
-            ->action(__('Open Books & auto-ship'), route('member.books'))
+            ->line(__('Auto-ship is optional: it is not required to join, earn commissions or advance in rank. It simply places your Books purchase for each 30-day cycle for you.'))
+            ->line($t['descriptor'] !== null
+                ? __('On your card statement the charge appears as: :descriptor.', ['descriptor' => $t['descriptor']])
+                : __('On your card statement the charge appears under Charm Network Global.'))
+            ->line(__('How to change or cancel: in Books & auto-ship you can skip, change or cancel with one click any time before your next charge, or contact :support at least :days business days before the charge.', ['support' => $t['support'], 'days' => $t['noticeBusinessDays']]))
+            ->action(__('Cancel or change auto-ship'), $t['cancelUrl'])
             ->line(app(CompanyDetails::class)->returnsSentence())
             ->line(__('Terms version :version.', ['version' => $t['version']]));
     }

@@ -46,7 +46,14 @@ export default function JoinBooks({ sponsor, prices, annualPlan, name, payment, 
             const result = await card.current!.tokenize();
             router.post(
                 '/join/books/pay',
-                { ship_to: address, card: result, autoship, autoship_terms: autoship && agreed, attest_personal_use: attested, checkout_key: key },
+                {
+                    ship_to: address,
+                    card: result,
+                    autoship,
+                    autoship_terms: autoship && agreed,
+                    certify_retail_customer: attested,
+                    checkout_key: key,
+                },
                 {
                     onError: (errs) => {
                         setErrors(errs);
@@ -67,14 +74,18 @@ export default function JoinBooks({ sponsor, prices, annualPlan, name, payment, 
             icon: Repeat,
             title: __('Monthly auto-ship'),
             badge: __('Recommended'),
-            points: [__('Keeps you active every cycle'), __('Unlocks clothing earnings'), __('Skip a month or cancel any time')],
+            points: [
+                __('Places your Books purchase every cycle for you'),
+                __('Optional: not required to earn'),
+                __('Skip a month or cancel with one click'),
+            ],
         },
         {
             value: false,
             icon: ShoppingBag,
             title: __('One-time purchase'),
             badge: null,
-            points: [__('Active for this cycle'), __('Books earnings only'), __('Buy again each cycle to stay active')],
+            points: [__('Active for this cycle'), __('Counts as your Books purchase this cycle'), __('Buy again each cycle to stay active')],
         },
     ];
 
@@ -171,7 +182,7 @@ export default function JoinBooks({ sponsor, prices, annualPlan, name, payment, 
                     />
                 )}
 
-                <PurchaseAttestation checked={attested} onChange={setAttested} error={attested ? undefined : errors.attest_personal_use} />
+                <PurchaseAttestation checked={attested} onChange={setAttested} error={attested ? undefined : errors.certify_retail_customer} />
 
                 <Button
                     type="submit"

@@ -105,7 +105,7 @@ it('restarts a dormant member who buys within the window, keeping their place; f
     Notification::assertSentTo($member->user, RestartReminder::class, fn (RestartReminder $n) => $n->daysLeft === 14);
 
     $this->actingAs($member->user)->post('/books/buy', [
-        'ship_to' => shipToUs(), 'checkout_key' => (string) Str::uuid(), 'use_saved_card' => true, 'autoship' => false, 'attest_personal_use' => true,
+        'ship_to' => shipToUs(), 'checkout_key' => (string) Str::uuid(), 'use_saved_card' => true, 'autoship' => false, 'certify_retail_customer' => true,
     ])->assertSessionHasNoErrors();
 
     $member->refresh();
@@ -137,10 +137,10 @@ it('lets members skip a month, move the date within the cycle, and cancel with a
     $this->put('/books/date', ['date' => $window['to']->addDay()->toDateString()])->assertSessionHasErrors('date');
     $this->put('/books/date', ['date' => $window['to']->toDateString()])->assertSessionHasNoErrors();
 
-    $this->post('/books/cancel', ['code' => '000000'])->assertSessionHasErrors('code');
-    $this->post('/books/cancel', ['code' => smsCodeFor($member->user)])->assertSessionHasNoErrors();
+    // Sprint 25b · one click (plus the on-screen confirmation), no code.
+    $this->post('/books/cancel', [])->assertSessionHasNoErrors();
     expect($subscription->fresh()->status)->toBe(Subscription::CANCELLED)
-        ->and(app(CycleEngine::class)->isClothingQualified($member->fresh()))->toBeFalse();
+        ->and(app(CycleEngine::class)->isClothingQualified($member->fresh()))->toBeFalse(); // v30: auto-ship still needed
 });
 
 it('shows the dashboard, Books, Shop and Annual fee screens for an active member', function () {

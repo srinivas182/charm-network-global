@@ -103,13 +103,13 @@ it('shows Finance what is owed now and what releases on each of the next 14 days
 
 it('requires the purchase attestation at every Books checkout and records it on the order', function () {
     joinToStepFour();
-    $this->post('/join/books/pay', joinPayment(['attest_personal_use' => false]))->assertSessionHasErrors('attest_personal_use');
+    $this->post('/join/books/pay', joinPayment(['certify_retail_customer' => false]))->assertSessionHasErrors('certify_retail_customer');
     $this->post('/join/books/pay', joinPayment(['checkout_key' => $key = (string) Str::uuid()]))->assertRedirect('/join/done');
     expect(Order::query()->where('idempotency_key', $key)->value('attested_at'))->not->toBeNull();
 
     $member = activeMember(autoship: false);
     $buy = ['ship_to' => shipToUs(), 'checkout_key' => (string) Str::uuid(), 'use_saved_card' => true, 'autoship' => false];
-    $this->actingAs($member->user)->post('/books/buy', $buy)->assertSessionHasErrors('attest_personal_use');
+    $this->actingAs($member->user)->post('/books/buy', $buy)->assertSessionHasErrors('certify_retail_customer');
 });
 
 describe('member self-cancellation within 3 business days', function () {
@@ -147,7 +147,7 @@ describe('member self-cancellation within 3 business days', function () {
 it('reports Books bought back each month and members with repeated refunds', function () {
     $m = activeMember(autoship: false);
     foreach (range(1, 2) as $i) {
-        $this->actingAs($m->user)->post('/books/buy', ['ship_to' => shipToUs(), 'checkout_key' => (string) Str::uuid(), 'use_saved_card' => true, 'autoship' => false, 'attest_personal_use' => true]);
+        $this->actingAs($m->user)->post('/books/buy', ['ship_to' => shipToUs(), 'checkout_key' => (string) Str::uuid(), 'use_saved_card' => true, 'autoship' => false, 'certify_retail_customer' => true]);
     }
     Order::query()->with('member')->where(['member_id' => $m->id, 'source' => Order::SOURCE_ONE_TIME])->get()
         ->each(fn (Order $o) => app(Refunds::class)->refund($o, 'Bought back', owner()));

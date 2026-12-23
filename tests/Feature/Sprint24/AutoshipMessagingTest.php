@@ -40,7 +40,8 @@ it('records the terms version and sends a confirmation email the member can keep
         return $n->terms['priceCents'] === 19999
             && $n->terms['cycleDays'] === 30
             && str_contains($mail, 'every 30 days')
-            && str_contains($mail, 'cancel online at any time')
+            && str_contains($mail, 'one click any time before your next charge') // 25b wording
+            && str_contains($mail, 'not required to join, earn commissions or advance in rank')
             && str_contains($mail, 'We email you 3 days before every charge');
     });
 });
@@ -49,11 +50,11 @@ it('asks for consent when an existing member turns auto-ship on', function () {
     $member = activeMember(autoship: false);
 
     $this->actingAs($member->user)->post('/books/buy', [
-        'ship_to' => shipToUs(), 'checkout_key' => (string) Str::uuid(), 'use_saved_card' => true, 'autoship' => true, 'attest_personal_use' => true,
+        'ship_to' => shipToUs(), 'checkout_key' => (string) Str::uuid(), 'use_saved_card' => true, 'autoship' => true, 'certify_retail_customer' => true,
     ])->assertSessionHasErrors('autoship_terms');
 
     $this->post('/books/buy', [
-        'ship_to' => shipToUs(), 'checkout_key' => (string) Str::uuid(), 'use_saved_card' => true, 'autoship' => true, 'attest_personal_use' => true, 'autoship_terms' => true,
+        'ship_to' => shipToUs(), 'checkout_key' => (string) Str::uuid(), 'use_saved_card' => true, 'autoship' => true, 'certify_retail_customer' => true, 'autoship_terms' => true,
     ])->assertSessionHasNoErrors();
 
     expect($member->fresh()->subscription->terms_version)->toBe(AutoshipTerms::VERSION);

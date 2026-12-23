@@ -59,6 +59,7 @@ export interface MemberStatusInfo {
     } | null;
     clothingQualified: boolean;
     clothingMinimumCents: number;
+    clothingNeedsAutoship: boolean;
     autoship: {
         status: 'active' | 'past_due';
         nextChargeOn: string;

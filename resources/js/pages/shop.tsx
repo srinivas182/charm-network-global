@@ -32,7 +32,10 @@ export default function Shop({ me, brackets, ownOrders, retailOrders, store }: P
     const spend = cycle?.clothingCents ?? 0;
     const checks = [
         { ok: me.status === 'active', label: __('Active this cycle (Books purchase)'), fix: { href: '/books', text: __('Buy Books') } },
-        { ok: me.autoship !== null, label: __('Books auto-ship switched on'), fix: { href: '/books', text: __('Turn on') } },
+        // Sprint 25b · only plans before 23 Dec 2026 needed auto-ship for clothing.
+        ...(me.clothingNeedsAutoship
+            ? [{ ok: me.autoship !== null, label: __('Books auto-ship switched on'), fix: { href: '/books', text: __('Turn on') } }]
+            : []),
         {
             ok: spend >= me.clothingMinimumCents,
             label: __('Your own clothing this cycle over :clothingMinimum', { clothingMinimum: formatCents(me.clothingMinimumCents - 1) }),

@@ -143,11 +143,16 @@ final class CycleEngine
     public function isClothingQualified(Member $member, ?MemberCycle $cycle = null): bool
     {
         $cycle ??= $member->openCycle();
+        if ($cycle === null || ! $member->isActive()) {
+            return false;
+        }
         $subscription = $member->subscription;
 
-        return $member->isActive()
-            && $subscription !== null && $subscription->isOn()
-            && $cycle !== null
+        // Sprint 25b · from the 23 Dec 2026 plan, a Books purchase in the cycle (being active) is enough;
+        // auto-ship is optional. Earlier plans also needed auto-ship on. The plan in force now decides.
+        $needsAutoship = (bool) $this->plans->at(now())->rule('clothing_requires_autoship');
+
+        return (! $needsAutoship || ($subscription !== null && $subscription->isOn()))
             && $cycle->clothing_cents >= $this->plans->at($cycle->starts_on)->clothingQualifyingMinimum()->cents;
     }
 
