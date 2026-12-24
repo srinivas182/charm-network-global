@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Presenters;
 
 use App\Domain\Members\Member;
+use App\Domain\Members\ProfilePhotos;
 
 /** Shapes member data for the genealogy screens. Never includes contact details. */
 final class MemberPresenter
@@ -28,7 +29,8 @@ final class MemberPresenter
             'depth' => isset($attributes['depth']) ? (int) $attributes['depth'] : null,
             // Sprint 25f · clothing rank of the latest cycle and the published website photo.
             'rank' => isset($attributes['cp_rank']) ? (int) $attributes['cp_rank'] : null,
-            'photo' => self::photo($member->id, $attributes['card_photo'] ?? null),
+            // A profile picture (tester round 24 Dec) wins over the website photo.
+            'photo' => ProfilePhotos::url($member->user_id, $attributes['card_avatar'] ?? null) ?? self::photo($member->id, $attributes['card_photo'] ?? null),
         ];
     }
 

@@ -13,7 +13,6 @@ use App\Domain\Team\TeamNotes;
 use App\Support\Audit\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -26,7 +25,7 @@ final class CelebrationsController
 
     public function __construct(private readonly Recognition $recognition) {}
 
-    public function index(Request $request): Response
+    public function index(Request $request, TeamNotes $notes): Response
     {
         $member = $this->member($request);
         $this->recognition->evaluate($member);
@@ -44,6 +43,7 @@ final class CelebrationsController
             'wall' => $wall,
             'wallEnabled' => app(RecognitionSettings::class)->get()['company_wall'],
             'showOnWall' => (bool) $member->getAttribute('show_on_wall'),
+            'notedToday' => $notes->notedRecently($member),
         ]);
     }
 
@@ -68,11 +68,10 @@ final class CelebrationsController
         return back()->with('status', __('Congratulations sent to :name.', ['name' => $member->user->name]));
     }
 
-    public function health(Request $request, TeamHealth $health): Response
+    public function health(Request $request, TeamHealth $health, TeamNotes $notes): Response
     {
         $member = $this->member($request);
-        $noted = DB::table('team_notes')->where('sender_member_id', $member->id)->where('created_at', '>=', now()->subDay())->pluck('recipient_member_id')->all();
 
-        return Inertia::render('team-health', $health->for($member) + ['notedToday' => array_map('intval', $noted)]);
+        return Inertia::render('team-health', $health->for($member) + ['notedToday' => $notes->notedRecently($member)]);
     }
 }

@@ -29,7 +29,7 @@ final class MessagesController
     {
         $member = $this->member($request);
         $locale = app()->getLocale();
-        $tab = $request->query('tab') === 'write' ? 'write' : 'inbox';
+        $tab = in_array($request->query('tab'), ['write', 'notes'], true) ? (string) $request->query('tab') : 'inbox';
         $open = (int) $request->query('open', '0');
         if ($open > 0) {
             $this->broadcasts->markRead($member, $open);
@@ -57,6 +57,12 @@ final class MessagesController
             'tab' => $tab,
             'open' => $open,
             'inbox' => $inbox,
+            // Tester round 24 Dec · notes and congratulations from the upline, kept here as well as in alerts.
+            'notes' => DB::table('team_notes')->join('members', 'members.id', '=', 'team_notes.sender_member_id')->join('users', 'users.id', '=', 'members.user_id')
+                ->where('team_notes.recipient_member_id', $member->id)->orderByDesc('team_notes.id')->limit(50)
+                ->get(['team_notes.id', 'team_notes.reason', 'team_notes.text', 'team_notes.created_at', 'users.name'])
+                ->map(fn (object $n): array => ['id' => (int) $n->id, 'from' => (string) $n->name, 'congrats' => $n->reason === 'congrats',
+                    'text' => (string) $n->text, 'at' => CarbonImmutable::parse((string) $n->created_at)->toIso8601String()])->all(),
             'muted' => $muted,
             'cannot' => $cannot === null ? null : __($cannot),
             'counts' => $counts,

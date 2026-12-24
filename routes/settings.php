@@ -3,6 +3,7 @@
 use App\Http\Controllers\Settings\ContactController;
 use App\Http\Controllers\Settings\PasswordController;
 use App\Http\Controllers\Settings\ProfileController;
+use App\Http\Controllers\Settings\ProfilePhotoController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -12,6 +13,11 @@ Route::middleware('auth')->group(function () {
     Route::get('settings/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('settings/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('settings/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    // Tester round 24 Dec · profile picture, seen only by signed-in people.
+    Route::post('settings/profile/photo', [ProfilePhotoController::class, 'store'])->middleware('throttle:10,1')->name('profile.photo');
+    Route::delete('settings/profile/photo', [ProfilePhotoController::class, 'destroy'])->name('profile.photo.destroy');
+    Route::get('avatars/{user}/{file}', [ProfilePhotoController::class, 'show'])->whereNumber('user')->where('file', '[A-Za-z0-9]{24}\.jpg')->name('avatar');
 
     // Sprint 24d · email and phone changes, each proven twice.
     Route::post('settings/email', [ContactController::class, 'requestEmail'])->middleware('throttle:5,1')->name('email-change.request');

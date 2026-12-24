@@ -39,6 +39,7 @@ enum Capability: string
     case ManageApi = 'api.manage';
     case ManageMarkets = 'markets.manage';
     case ManageWebsite = 'website.manage';
+    case AnswerSupport = 'support.answer';
 
     public function label(): string
     {
@@ -72,6 +73,7 @@ enum Capability: string
             self::ManageApi => 'API keys and webhooks (CNG\'s own tools)',
             self::ManageMarkets => 'Countries: open, close and set up markets',
             self::ManageWebsite => 'Edit the public website, blog and pictures',
+            self::AnswerSupport => 'Read and answer member support tickets',
         };
     }
 

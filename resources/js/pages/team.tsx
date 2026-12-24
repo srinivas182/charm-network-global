@@ -311,7 +311,7 @@ export default function Team({ me, levels, children, list, summary }: Props) {
                             ) : (
                                 <p className="text-muted-foreground">
                                     {__(
-                                        "Tap anyone in your team to see their status and team size. Photos come from each member's published website.",
+                                        "Tap anyone in your team to see their status and team size. Photos are each member's profile picture, or the photo on their website.",
                                     )}
                                 </p>
                             )}

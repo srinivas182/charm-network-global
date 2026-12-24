@@ -17,7 +17,8 @@ export default function SponsorCard({ sponsor, error }: { sponsor: SponsorSummar
     const [found, setFound] = useState<{ id: number; name: string; root?: boolean } | null | undefined>(undefined);
     const [changing, setChanging] = useState(false);
 
-    if (!sponsor.isRoot && !changing) {
+    // A visitor who opened a member link, including the company's own /3333, sees that sponsor confirmed.
+    if ((!sponsor.isRoot || sponsor.viaLink) && !changing) {
         return (
             <section
                 aria-label={__('Your sponsor')}

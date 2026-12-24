@@ -155,7 +155,8 @@ final class GenealogyRepository
         return $query
             ->selectSub(DB::table('member_cycles')->select('cp_rank')->whereColumn('member_cycles.member_id', 'members.id')->orderByDesc('number')->limit(1), 'cp_rank')
             ->selectSub(DB::table('member_sites')->select('live_photo')->whereColumn('member_sites.member_id', 'members.id')
-                ->whereNotNull('live')->where('status', '!=', 'unpublished')->limit(1), 'card_photo');
+                ->whereNotNull('live')->where('status', '!=', 'unpublished')->limit(1), 'card_photo')
+            ->selectSub(DB::table('users')->select('avatar_path')->whereColumn('users.id', 'members.user_id')->limit(1), 'card_avatar');
     }
 
     /**

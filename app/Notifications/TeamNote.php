@@ -28,7 +28,7 @@ final class TeamNote extends AlertNotification
 
     public function url(): string
     {
-        return route('dashboard');
+        return route('member.messages', ['tab' => 'notes']);
     }
 
     public function toSms(object $notifiable): string

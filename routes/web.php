@@ -28,6 +28,7 @@ use App\Http\Controllers\Admin\RiskController;
 use App\Http\Controllers\Admin\ShopifyOrdersController;
 use App\Http\Controllers\Admin\SiteReviewController;
 use App\Http\Controllers\Admin\StaffController;
+use App\Http\Controllers\Admin\SupportTicketsController;
 use App\Http\Controllers\Admin\TaxController;
 use App\Http\Controllers\Admin\WebsiteController as AdminWebsiteController;
 use App\Http\Controllers\BlogController;
@@ -188,6 +189,7 @@ Route::middleware(['auth', 'member'])->group(function () {
     Route::post('help/hand-off', [HelpController::class, 'handOff'])->middleware('throttle:help-handoff')->name('member.help.handoff');
     Route::get('support', [SupportController::class, 'show'])->name('member.support');
     Route::post('support', [SupportController::class, 'store'])->middleware('throttle:10,1')->name('member.support.store');
+    Route::post('support/{ticket}/reply', [SupportController::class, 'reply'])->whereNumber('ticket')->middleware('throttle:10,1')->name('member.support.reply');
     Route::post('account/confirm-code', StepUpController::class)->middleware('throttle:confirm-code')->name('member.step-up');
 
     Route::get('share', ShareController::class)->name('member.share');
@@ -380,6 +382,13 @@ Route::middleware(['auth', 'can:access-admin', 'admin.idle'])->prefix('admin')->
         Route::post('endpoints/{endpoint}/test', [AdminApiController::class, 'test'])->middleware('throttle:admin-api')->name('.endpoints.test');
         Route::delete('endpoints/{endpoint}', [AdminApiController::class, 'destroyEndpoint'])->name('.endpoints.destroy');
         Route::post('deliveries/{delivery}/resend', [AdminApiController::class, 'resend'])->middleware('throttle:admin-api')->name('.deliveries.resend');
+    });
+
+    // A27 · Support tickets (tester round 24 Dec).
+    Route::middleware('can:support.answer')->prefix('support')->name('support')->group(function () {
+        Route::get('/', [SupportTicketsController::class, 'index']);
+        Route::post('{ticket}/reply', [SupportTicketsController::class, 'reply'])->whereNumber('ticket')->middleware('throttle:60,1')->name('.reply');
+        Route::put('{ticket}/status', [SupportTicketsController::class, 'status'])->whereNumber('ticket')->name('.status');
     });
 
     // A23 · Help center (Sprint 20).

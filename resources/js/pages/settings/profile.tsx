@@ -6,6 +6,7 @@ import { FormEventHandler } from 'react';
 
 import ContactChange from '@/components/cng/contact-change';
 import LanguageSwitch from '@/components/cng/language-switch';
+import ProfilePhoto from '@/components/cng/profile-photo';
 import DeleteUser from '@/components/delete-user';
 import HeadingSmall from '@/components/heading-small';
 import InputError from '@/components/input-error';
@@ -56,6 +57,8 @@ export default function Profile({
                     <HeadingSmall title={__('Language')} description={__('Used for your screens, emails, alerts and statements.')} />
                     <LanguageSwitch />
                 </div>
+
+                <ProfilePhoto />
 
                 <div className="space-y-6">
                     <HeadingSmall title={__('Profile information')} description={__('Update your name')} />

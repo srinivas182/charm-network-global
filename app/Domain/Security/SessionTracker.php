@@ -89,10 +89,11 @@ final class SessionTracker
     }
 
     /** Ends one session, or every session but the current one ($sessionId null). Returns how many. */
-    public function revoke(User $user, string $currentSessionId, ?int $sessionId = null): int
+    public function revoke(User $user, string $currentSessionId, ?int $sessionId = null, bool $includingThis = false): int
     {
         $current = self::hash($currentSessionId);
-        $rows = UserSession::query()->where('user_id', $user->id)->whereNull('revoked_at')->where('session_hash', '!=', $current)
+        $rows = UserSession::query()->where('user_id', $user->id)->whereNull('revoked_at')
+            ->when(! $includingThis, fn ($q) => $q->where('session_hash', '!=', $current))
             ->when($sessionId !== null, fn ($q) => $q->whereKey($sessionId))->get();
 
         foreach ($rows as $row) {
@@ -102,7 +103,7 @@ final class SessionTracker
 
         if ($rows->isNotEmpty()) {
             $user->forceFill(['remember_token' => null])->save(); // "remember me" cookies stop working too
-            $this->audit->record('security.sessions_ended', $user, null, ['count' => $rows->count()], $user);
+            $this->audit->record('security.sessions_ended', $user, null, ['count' => $rows->count(), 'including_this_device' => $includingThis], $user);
         }
 
         return $rows->count();

@@ -133,7 +133,7 @@ export default function Shop({ me, brackets, ownOrders, retailOrders, store, ret
                 </div>
 
                 <div className="grid gap-4 lg:grid-cols-2">
-                    <Card className="border-emerald-200 bg-gradient-to-br from-emerald-50/70 to-white">
+                    <Card className="border-emerald-200 bg-gradient-to-br from-emerald-50/70 to-white dark:border-emerald-900 dark:from-emerald-950/40 dark:to-neutral-900">
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2 text-base">
                                 <Gift className="size-4 text-emerald-700" aria-hidden /> {__('Month-end retail bonus')}

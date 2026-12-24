@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { formatDate, formatDateTime } from '@/types/commerce';
 import { Head, router, usePage } from '@inertiajs/react';
-import { Download, KeyRound, Laptop, Mail, MessageSquare, ShieldCheck, Undo2 } from 'lucide-react';
+import { Download, KeyRound, Laptop, LogOut, Mail, MessageSquare, ShieldCheck, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 
 type Channel = 'sms_marketing' | 'email_marketing';
@@ -84,14 +84,27 @@ export default function Security({
                                 </CardTitle>
                                 <CardDescription>{__("Don't recognise one? Sign it out, then change your password.")}</CardDescription>
                             </div>
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                disabled={others === 0}
-                                onClick={() => router.post('/security/sessions', {}, { preserveScroll: true })}
-                            >
-                                {__('Sign out all others')}
-                            </Button>
+                            <div className="flex shrink-0 flex-col items-end gap-1.5">
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={others === 0}
+                                    onClick={() => router.post('/security/sessions', {}, { preserveScroll: true })}
+                                >
+                                    {__('Sign out all others')}
+                                </Button>
+                                <Button
+                                    size="sm"
+                                    variant="destructive"
+                                    onClick={() => {
+                                        if (window.confirm(__('Sign out on every device, including this one? You will need to sign in again.'))) {
+                                            router.post('/security/sessions', { everywhere: true });
+                                        }
+                                    }}
+                                >
+                                    <LogOut className="size-4" /> {__('Sign out everywhere')}
+                                </Button>
+                            </div>
                         </CardHeader>
                         <CardContent>
                             <ul className="grid gap-2 text-sm">

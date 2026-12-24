@@ -13,22 +13,34 @@ import { Head, useForm, usePage } from '@inertiajs/react';
 import { ChevronDown, LifeBuoy } from 'lucide-react';
 import { useState } from 'react';
 
+interface Ticket {
+    id: number;
+    reference: string;
+    subject: string;
+    category: string;
+    order: string | null;
+    status: string;
+    at: string | null;
+    body: string;
+    replies: { id: number; staff: boolean; body: string; at: string | null }[];
+}
+
 interface Props {
     faqs: { q: string; a: string }[];
     categories: Record<string, string>;
     orders: string[];
-    tickets: { id: number; reference: string; subject: string; category: string; order: string | null; status: string; at: string | null }[];
+    tickets: Ticket[];
     replyByEmail: boolean;
 }
 
 const statusLabel: Record<string, { label: string; cls: string }> = {
-    received: { label: 'Received', cls: 'border-sky-300 text-sky-800' },
-    new: { label: 'Received', cls: 'border-sky-300 text-sky-800' },
-    open: { label: 'Being looked at', cls: 'border-amber-300 text-amber-800' },
-    pending: { label: 'Waiting for you', cls: 'border-violet-300 text-violet-800' },
-    hold: { label: 'Being looked at', cls: 'border-amber-300 text-amber-800' },
-    solved: { label: 'Solved', cls: 'border-emerald-300 text-emerald-700' },
-    closed: { label: 'Closed', cls: 'border-slate-300 text-slate-600' },
+    received: { label: 'Received', cls: 'border-sky-300 text-sky-800 dark:border-sky-700 dark:text-sky-300' },
+    new: { label: 'Received', cls: 'border-sky-300 text-sky-800 dark:border-sky-700 dark:text-sky-300' },
+    open: { label: 'Being looked at', cls: 'border-amber-300 text-amber-800 dark:border-amber-700 dark:text-amber-300' },
+    pending: { label: 'Waiting for you', cls: 'border-violet-300 text-violet-800 dark:border-violet-700 dark:text-violet-300' },
+    hold: { label: 'Being looked at', cls: 'border-amber-300 text-amber-800 dark:border-amber-700 dark:text-amber-300' },
+    solved: { label: 'Solved', cls: 'border-emerald-300 text-emerald-700 dark:border-emerald-700 dark:text-emerald-300' },
+    closed: { label: 'Closed', cls: 'border-slate-300 text-slate-600 dark:border-slate-600 dark:text-slate-300' },
 };
 
 /** D14 · Support. */
@@ -157,30 +169,96 @@ export default function Support({ faqs, categories, orders, tickets }: Props) {
                         {tickets.length === 0 ? (
                             <p className="text-muted-foreground text-sm">{__('No tickets yet.')}</p>
                         ) : (
-                            <table className="w-full text-sm">
-                                <tbody>
-                                    {tickets.map((t) => (
-                                        <tr key={t.id} className="border-t">
-                                            <td className="py-2">
-                                                <span className="font-medium">{t.subject}</span>
-                                                <span className="text-muted-foreground block text-xs">
-                                                    {t.reference} · {t.category}
-                                                    {t.order && ` · ${t.order}`} · {formatDateTime(t.at)}
-                                                </span>
-                                            </td>
-                                            <td className="py-2 text-right">
-                                                <Badge variant="outline" className={(statusLabel[t.status] ?? statusLabel.received).cls}>
-                                                    {__((statusLabel[t.status] ?? statusLabel.received).label)}
-                                                </Badge>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
+                            <ul className="grid">
+                                {tickets.map((t) => (
+                                    <TicketRow key={t.id} ticket={t} />
+                                ))}
+                            </ul>
                         )}
                     </CardContent>
                 </Card>
             </div>
         </AppLayout>
+    );
+}
+
+/** One ticket: tap to read the conversation with CNG support and add a message. */
+function TicketRow({ ticket: t }: { ticket: Ticket }) {
+    const [open, setOpen] = useState(false);
+    const form = useForm({ body: '' });
+    const answered = t.replies.filter((r) => r.staff).length;
+    const status = statusLabel[t.status] ?? statusLabel.received;
+
+    return (
+        <li className="border-t">
+            <button
+                type="button"
+                className="flex w-full items-center gap-3 py-2 text-left text-sm"
+                aria-expanded={open}
+                onClick={() => setOpen(!open)}
+            >
+                <span className="min-w-0 flex-1">
+                    <span className="font-medium">{t.subject}</span>
+                    <span className="text-muted-foreground block text-xs">
+                        {t.reference} · {t.category}
+                        {t.order && ` · ${t.order}`} · {formatDateTime(t.at)}
+                        {answered > 0 && ` · ${__('Support has answered')}`}
+                    </span>
+                </span>
+                <Badge variant="outline" className={status.cls}>
+                    {__(status.label)}
+                </Badge>
+                <ChevronDown className={cn('size-4 shrink-0 transition-transform', open && 'rotate-180')} aria-hidden />
+            </button>
+            {open && (
+                <div className="grid gap-2 pb-4">
+                    <div className="bg-muted/50 rounded-lg border p-3 text-sm">
+                        <p className="text-muted-foreground mb-1 text-xs">{__('You wrote')}</p>
+                        <p className="whitespace-pre-line">{t.body}</p>
+                    </div>
+                    {t.replies.map((r) => (
+                        <div
+                            key={r.id}
+                            className={cn(
+                                'rounded-lg border p-3 text-sm',
+                                r.staff ? 'mr-6 border-[#990000]/20 bg-[#990000]/[0.04] dark:bg-[#990000]/15' : 'bg-muted/50 ml-6',
+                            )}
+                        >
+                            <p className="text-muted-foreground mb-1 text-xs">
+                                {r.staff ? __('CNG support') : __('You')} · {formatDateTime(r.at)}
+                            </p>
+                            <p className="whitespace-pre-line">{r.body}</p>
+                        </div>
+                    ))}
+                    <form
+                        className="grid gap-2"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            form.post(`/support/${t.id}/reply`, { preserveScroll: true, onSuccess: () => form.reset() });
+                        }}
+                    >
+                        <textarea
+                            rows={3}
+                            maxLength={5000}
+                            aria-label={__('Add a message to :reference', { reference: t.reference })}
+                            className="border-input bg-background rounded-md border px-3 py-2 text-sm"
+                            value={form.data.body}
+                            onChange={(e) => form.setData('body', e.target.value)}
+                            placeholder={__('Add more details or answer support here.')}
+                        />
+                        <InputError message={form.errors.body} />
+                        <Button
+                            type="submit"
+                            size="sm"
+                            variant="outline"
+                            className="w-fit"
+                            disabled={form.processing || form.data.body.trim().length < 2}
+                        >
+                            {__('Send')}
+                        </Button>
+                    </form>
+                </div>
+            )}
+        </li>
     );
 }

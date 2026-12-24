@@ -36,7 +36,7 @@ export function daysUntil(on: string, now: Date): number {
 
 function Clock({ value, unit }: { value: number; unit: string }) {
     return (
-        <span className="flex flex-col items-center rounded-lg bg-white/80 px-2.5 py-1.5 ring-1 ring-black/5">
+        <span className="flex flex-col items-center rounded-lg bg-white/80 px-2.5 py-1.5 ring-1 ring-black/5 dark:bg-white/10 dark:ring-white/10">
             <span className="text-2xl leading-none font-bold tabular-nums">{String(value).padStart(2, '0')}</span>
             <span className="text-muted-foreground mt-0.5 text-[10px] font-semibold tracking-wide uppercase">{unit}</span>
         </span>
@@ -63,13 +63,18 @@ export default function WalletClock({ availableCents, heldCents, nextRelease, ne
     return (
         <section
             aria-label={__('Wallet and payment clock')}
-            className="grid gap-4 rounded-2xl border border-[#990000]/15 bg-gradient-to-br from-[#fff5f5] via-white to-emerald-50/60 p-4 shadow-sm md:grid-cols-3 md:p-5"
+            className="grid gap-4 rounded-2xl border border-[#990000]/15 bg-gradient-to-br from-[#fff5f5] via-white to-emerald-50/60 p-4 shadow-sm md:grid-cols-3 md:p-5 dark:border-[#990000]/40 dark:from-[#2a1214] dark:via-neutral-900 dark:to-emerald-950/40"
         >
             <div className="flex flex-col gap-1">
                 <p className="text-muted-foreground flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase">
-                    <Wallet className="size-4 text-[#990000]" aria-hidden /> {__('Withdrawable now')}
+                    <Wallet className="size-4 text-[#990000] dark:text-red-400" aria-hidden /> {__('Withdrawable now')}
                 </p>
-                <p className={cn('text-4xl font-bold tracking-tight tabular-nums', availableCents < 0 ? 'text-red-700' : 'text-emerald-700')}>
+                <p
+                    className={cn(
+                        'text-4xl font-bold tracking-tight tabular-nums',
+                        availableCents < 0 ? 'text-red-700 dark:text-red-400' : 'text-emerald-700 dark:text-emerald-400',
+                    )}
+                >
                     {formatCents(availableCents)}
                 </p>
                 <p className="text-muted-foreground text-sm">{__('In the 13-day hold: :amount', { amount: formatCents(heldCents) })}</p>
@@ -80,7 +85,7 @@ export default function WalletClock({ availableCents, heldCents, nextRelease, ne
 
             <div className="flex flex-col gap-1 border-t pt-4 md:border-t-0 md:border-l md:pt-0 md:pl-4">
                 <p className="text-muted-foreground flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase">
-                    <CalendarClock className="size-4 text-[#990000]" aria-hidden /> {__('Next payout')}
+                    <CalendarClock className="size-4 text-[#990000] dark:text-red-400" aria-hidden /> {__('Next payout')}
                 </p>
                 {nextPayout.on ? (
                     <>
@@ -94,12 +99,12 @@ export default function WalletClock({ availableCents, heldCents, nextRelease, ne
                 ) : (
                     <p className="text-sm">{__('Paid by Finance · estimated :amount', { amount: formatCents(nextPayout.estimatedCents) })}</p>
                 )}
-                {nextPayout.notes.length > 0 && <p className="text-sm text-amber-800">{__(nextPayout.notes[0])}</p>}
+                {nextPayout.notes.length > 0 && <p className="text-sm text-amber-800 dark:text-amber-300">{__(nextPayout.notes[0])}</p>}
             </div>
 
             <div className="flex flex-col gap-1.5 border-t pt-4 md:border-t-0 md:border-l md:pt-0 md:pl-4">
                 <p className="text-muted-foreground flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase">
-                    <Hourglass className="size-4 text-[#990000]" aria-hidden /> {__('Next release')}
+                    <Hourglass className="size-4 text-[#990000] dark:text-red-400" aria-hidden /> {__('Next release')}
                 </p>
                 {nextRelease && left ? (
                     <>
