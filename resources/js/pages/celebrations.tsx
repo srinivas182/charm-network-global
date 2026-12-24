@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { formatDate } from '@/types/commerce';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { PartyPopper } from 'lucide-react';
+import { Check, PartyPopper } from 'lucide-react';
 
 interface Earned {
     badge: string;
@@ -27,11 +27,13 @@ interface Props {
     wallEnabled: boolean;
     showOnWall: boolean;
     show: string | null;
+    notedToday: number[];
 }
 
 /** D19 · Celebrations: badges for healthy activity. No money, ranks or recruiting counts, ever. */
-export default function Celebrations({ tab, mine, all, team, wall, wallEnabled, showOnWall, show }: Props) {
+export default function Celebrations({ tab, mine, all, team, wall, wallEnabled, showOnWall, show, notedToday = [] }: Props) {
     const { flash, errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
+    const noted = new Set(notedToday);
     const earned = new Set(mine.map((b) => (b.badge.startsWith('academy:') ? 'academy' : b.badge)));
     const tabs = [['team', __('My team')], ['mine', __('My badges')], ...(wallEnabled ? [['wall', __('Company wall')]] : [])] as const;
 
@@ -114,7 +116,17 @@ export default function Celebrations({ tab, mine, all, team, wall, wallEnabled, 
                                                     {!c.mine && ` · ${__('Level :level', { level: c.level })}`}
                                                 </p>
                                             </div>
-                                            {!c.mine && (
+                                            {!c.mine && noted.has(c.memberId) && (
+                                                <Button
+                                                    size="sm"
+                                                    variant="outline"
+                                                    disabled
+                                                    title={__('You can send this person another note after 24 hours.')}
+                                                >
+                                                    <Check className="size-4" /> {__('Note sent')}
+                                                </Button>
+                                            )}
+                                            {!c.mine && !noted.has(c.memberId) && (
                                                 <Button
                                                     size="sm"
                                                     variant="outline"

@@ -47,6 +47,8 @@ final class AlertType
 
     public const RETAIL_RECEIPT = 'retail_receipt';
 
+    public const SUPPORT_REPLY = 'support_reply';
+
     /** @var array<string, array{label: string, hint: string, email: bool, sms: bool, push: bool, required: bool}> */
     public const ALL = [
         self::COMMISSION_EARNED => ['label' => 'Commission earned', 'hint' => 'Each time a purchase in your team pays you.', 'email' => false, 'sms' => false, 'push' => true, 'required' => false],
@@ -66,6 +68,7 @@ final class AlertType
         self::PAYMENT_DECLINED => ['label' => 'Payment declined', 'hint' => 'When a card payment fails.', 'email' => true, 'sms' => true, 'push' => true, 'required' => true],
         self::BOOK_SHIPPED => ['label' => 'Book shipped', 'hint' => 'With the tracking link.', 'email' => true, 'sms' => false, 'push' => true, 'required' => false],
         self::RETAIL_RECEIPT => ['label' => 'Honesty Receipt reminders', 'hint' => 'When a month has no retail sale recorded, and urgently before month end.', 'email' => true, 'sms' => false, 'push' => true, 'required' => false],
+        self::SUPPORT_REPLY => ['label' => 'Support replies', 'hint' => 'When CNG support answers one of your tickets.', 'email' => true, 'sms' => false, 'push' => true, 'required' => true],
         self::RESTART_REMINDER => ['label' => 'Keep your place (dormant)', 'hint' => 'Reminders before your restart deadline.', 'email' => true, 'sms' => true, 'push' => true, 'required' => true],
     ];
 }

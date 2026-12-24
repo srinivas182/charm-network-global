@@ -74,6 +74,7 @@ final class StaffRole extends Model
             'support' => ['name' => 'Support', 'capabilities' => [
                 Capability::ViewDashboard, Capability::ViewMembers, Capability::EditMemberContact,
                 Capability::ViewOrders, Capability::RefundOrders, Capability::ViewLedger, Capability::ViewIntegrations, Capability::ReviewSites, Capability::ManageComms, Capability::ManageHelp,
+                Capability::AnswerSupport,
             ]],
             'compliance' => ['name' => 'Compliance', 'capabilities' => [
                 Capability::ViewDashboard, Capability::ViewMembers, Capability::ReviewKyc,

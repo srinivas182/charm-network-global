@@ -271,7 +271,8 @@ function OrgCard({
             data-org-root={isMe ? '' : undefined}
             className={cn(
                 'bg-card relative flex w-44 flex-col items-center rounded-2xl border px-3 pt-3 pb-2 text-center shadow-sm transition-shadow',
-                isMe && 'border-[#990000]/40 bg-gradient-to-b from-[#fff5f5] to-white',
+                isMe &&
+                    'border-[#990000]/40 bg-gradient-to-b from-[#fff5f5] to-white dark:border-[#990000]/60 dark:from-[#2a1214] dark:to-neutral-900',
                 selected && 'ring-2 ring-[#990000]',
             )}
         >

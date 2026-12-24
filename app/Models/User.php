@@ -23,6 +23,7 @@ use NotificationChannels\WebPush\HasPushSubscriptions;
  * @property int $id
  * @property string $name
  * @property string $email
+ * @property string|null $avatar_path
  * @property string|null $phone_e164
  * @property CarbonImmutable|null $phone_verified_at
  * @property CarbonImmutable|null $email_verified_at
@@ -128,5 +129,13 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     public function preferredLocale(): string
     {
         return Locales::normalise((string) ($this->getAttributes()['locale'] ?? 'en')); // new, unsaved users default to English
+    }
+
+    /** The stored profile picture path; null when none, or when this model was built without the column. */
+    public function avatarPath(): ?string
+    {
+        $path = $this->getAttributes()['avatar_path'] ?? null;
+
+        return is_string($path) ? $path : null;
     }
 }

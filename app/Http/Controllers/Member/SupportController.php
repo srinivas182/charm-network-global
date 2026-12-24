@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Member;
 use App\Domain\Commerce\Order;
 use App\Domain\Support\SupportDesk;
 use App\Domain\Support\SupportTicket;
+use App\Domain\Support\SupportTicketReply;
 use App\Domain\Support\ZendeskClient;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,7 +28,7 @@ final class SupportController
             'faqs' => config('cng-support.faqs'),
             'categories' => SupportTicket::CATEGORIES,
             'orders' => Order::query()->where('member_id', $member->id)->latest('id')->limit(10)->pluck('reference')->all(),
-            'tickets' => SupportTicket::query()->where('user_id', $member->user_id)->latest('id')->limit(20)->get()->map(fn (SupportTicket $t): array => [
+            'tickets' => SupportTicket::query()->with('replies')->where('user_id', $member->user_id)->latest('id')->limit(20)->get()->map(fn (SupportTicket $t): array => [
                 'id' => $t->id,
                 'reference' => $t->reference(),
                 'subject' => $t->subject,
@@ -35,6 +36,9 @@ final class SupportController
                 'order' => $t->order_reference,
                 'status' => $t->status,
                 'at' => $t->created_at?->toIso8601String(),
+                'body' => $t->body,
+                // Tester round 24 Dec · the conversation with CNG support (A27).
+                'replies' => $t->replies->map(fn (SupportTicketReply $r): array => ['id' => $r->id, 'staff' => $r->from_staff, 'body' => $r->body, 'at' => $r->created_at?->toIso8601String()])->all(),
             ])->all(),
             'replyByEmail' => $zendesk->isConfigured(),
         ]);
@@ -58,5 +62,15 @@ final class SupportController
         ]);
 
         return back()->with('status', "Ticket {$ticket->reference()} sent. We reply by email to {$this->user($request)->email}.");
+    }
+
+    public function reply(Request $request, SupportTicket $ticket, SupportDesk $desk): RedirectResponse
+    {
+        $user = $this->user($request);
+        abort_unless($ticket->user_id === $user->id, 404);
+        $data = $request->validate(['body' => ['required', 'string', 'min:2', 'max:5000']]);
+        $desk->memberReply($user, $ticket, (string) $data['body']);
+
+        return back()->with('status', __('Added to :reference. Support will answer here and by email.', ['reference' => $ticket->reference()]));
     }
 }

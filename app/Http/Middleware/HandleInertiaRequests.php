@@ -6,6 +6,7 @@ use App\Domain\Admin\Capability;
 use App\Domain\Markets\CountryCatalog;
 use App\Domain\Markets\ExchangeRates;
 use App\Domain\Markets\Markets;
+use App\Domain\Members\ProfilePhotos;
 use App\Domain\Settings\CompanyDetails;
 use App\Models\User;
 use App\Support\Locale\Locales;
@@ -52,7 +53,7 @@ class HandleInertiaRequests extends Middleware
             'locales' => Locales::SUPPORTED,
             'translations' => fn (): array => Locales::translations(app()->getLocale()),
             'auth' => [
-                'user' => $user === null ? null : $user->only(['id', 'name', 'email', 'email_verified_at']),
+                'user' => $user === null ? null : $user->only(['id', 'name', 'email', 'email_verified_at']) + ['avatar' => ProfilePhotos::url($user->id, $user->avatarPath())],
                 'isAdmin' => $user instanceof User && $user->isStaff(),
                 // Staff role name for the "Viewing as" switch and the role badge (e.g. Owner).
                 'staffRole' => $user instanceof User && $user->isStaff() ? $user->staffRole?->name : null,

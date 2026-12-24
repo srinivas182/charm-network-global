@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Domain\Support;
 
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -23,8 +25,11 @@ use Illuminate\Support\Carbon;
  * @property int|null $zendesk_id
  * @property string|null $sync_error
  * @property Carbon|null $synced_at
+ * @property Carbon|null $last_reply_at
+ * @property bool $waiting_on_staff
  * @property Carbon|null $created_at
  * @property-read User $user
+ * @property-read Collection<int, SupportTicketReply> $replies
  */
 final class SupportTicket extends Model
 {
@@ -36,6 +41,9 @@ final class SupportTicket extends Model
         'other' => 'Something else',
     ];
 
+    /** Statuses staff can set on A27: still open, waiting for the member, or solved. */
+    public const STAFF_STATUSES = ['open', 'pending', 'solved'];
+
     /** Ticket statuses still waiting on someone. */
     public const OPEN = ['received', 'new', 'open', 'pending', 'hold'];
 
@@ -43,13 +51,19 @@ final class SupportTicket extends Model
 
     protected function casts(): array
     {
-        return ['synced_at' => 'datetime'];
+        return ['synced_at' => 'datetime', 'last_reply_at' => 'datetime', 'waiting_on_staff' => 'boolean'];
     }
 
     /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** @return HasMany<SupportTicketReply, $this> */
+    public function replies(): HasMany
+    {
+        return $this->hasMany(SupportTicketReply::class)->orderBy('id');
     }
 
     public function reference(): string

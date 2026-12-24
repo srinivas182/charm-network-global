@@ -74,6 +74,20 @@ final class TeamNotes
         $recipient->user->notify(new TeamNote($sender->user->name, $text));
     }
 
+    /**
+     * Members this sender cannot note again yet (one note per person per 24 hours), so the
+     * Congratulate and Send note buttons can show "Sent" instead of failing when tapped.
+     *
+     * @return list<int>
+     */
+    public function notedRecently(Member $sender): array
+    {
+        $hours = (int) config('cng-team-notes.per_recipient_hours', 24);
+
+        return array_values(array_unique(array_map('intval', DB::table('team_notes')->where('sender_member_id', $sender->id)
+            ->where('created_at', '>=', now()->subHours($hours))->pluck('recipient_member_id')->all())));
+    }
+
     private static function first(string $name): string
     {
         return Str::before(trim($name), ' ');

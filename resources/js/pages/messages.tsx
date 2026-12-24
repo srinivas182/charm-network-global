@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { formatDateTime } from '@/types/commerce';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { Bell, BellOff, Building2, Inbox, Send } from 'lucide-react';
+import { Bell, BellOff, Building2, Inbox, PartyPopper, Send, StickyNote } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 interface Message {
@@ -24,7 +24,8 @@ interface Message {
 }
 
 interface Props {
-    tab: 'inbox' | 'write';
+    tab: 'inbox' | 'notes' | 'write';
+    notes: { id: number; from: string; congrats: boolean; text: string; at: string }[];
     open: number;
     inbox: Message[];
     muted: number[];
@@ -66,6 +67,7 @@ export default function Messages(props: Props) {
                         {(
                             [
                                 ['inbox', __('Inbox')],
+                                ['notes', __('Notes from my team')],
                                 ['write', __('Message my team')],
                             ] as const
                         ).map(([key, label]) => (
@@ -86,9 +88,48 @@ export default function Messages(props: Props) {
                 {flash.status && (
                     <p className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{flash.status}</p>
                 )}
-                {props.tab === 'inbox' ? <InboxView {...props} /> : <Write {...props} />}
+                {props.tab === 'inbox' && <InboxView {...props} />}
+                {props.tab === 'notes' && <NotesView notes={props.notes} />}
+                {props.tab === 'write' && <Write {...props} />}
             </div>
         </AppLayout>
+    );
+}
+
+/** Notes and congratulations sent from Team health, Team follow-ups and Celebrations. */
+function NotesView({ notes }: { notes: Props['notes'] }) {
+    if (notes.length === 0) {
+        return (
+            <Card>
+                <CardContent className="text-muted-foreground flex items-center gap-2 p-8 text-sm">
+                    <StickyNote className="size-5" aria-hidden />{' '}
+                    {__('No notes yet. Notes and congratulations from your sponsor and upline appear here.')}
+                </CardContent>
+            </Card>
+        );
+    }
+
+    return (
+        <ul className="grid gap-3">
+            {notes.map((n) => (
+                <li key={n.id}>
+                    <Card>
+                        <CardContent className="flex gap-3 p-4">
+                            <span className="bg-primary/10 text-primary grid size-10 shrink-0 place-items-center rounded-full" aria-hidden>
+                                {n.congrats ? <PartyPopper className="size-5" /> : <StickyNote className="size-5" />}
+                            </span>
+                            <div className="min-w-0">
+                                <p className="text-sm">
+                                    <span className="font-semibold">{n.from}</span>
+                                    <span className="text-muted-foreground"> · {formatDateTime(n.at)}</span>
+                                </p>
+                                <p className="mt-1 leading-relaxed whitespace-pre-line">{n.text}</p>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </li>
+            ))}
+        </ul>
     );
 }
 

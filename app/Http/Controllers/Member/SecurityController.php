@@ -14,12 +14,14 @@ use App\Domain\Privacy\PrivacyRequests;
 use App\Domain\Security\DeviceName;
 use App\Domain\Security\SessionTracker;
 use App\Domain\Security\TwoFactorService;
+use App\Http\Auth\SignInFlow;
 use App\Http\Auth\StepUpCode;
 use App\Support\Audit\AuditLog;
 use App\Support\Audit\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -137,7 +139,19 @@ final class SecurityController
 
     public function endSessions(Request $request, SessionTracker $sessions): RedirectResponse
     {
-        $data = $request->validate(['session' => ['nullable', 'integer']]);
+        $data = $request->validate(['session' => ['nullable', 'integer'], 'everywhere' => ['nullable', 'boolean']]);
+
+        // Tester round 24 Dec: "sign out of all devices" can include this one too.
+        if ((bool) ($data['everywhere'] ?? false)) {
+            $sessions->revoke($this->user($request), SessionTracker::key($request->session()), includingThis: true);
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+            Cookie::queue(Cookie::make(SignInFlow::SIGNED_OUT_COOKIE, '1', 60 * 24, httpOnly: true, sameSite: 'lax'));
+
+            return redirect()->route('login')->with('status', __('You are signed out everywhere, including this device.'));
+        }
+
         $count = $sessions->revoke($this->user($request), SessionTracker::key($request->session()), isset($data['session']) ? (int) $data['session'] : null);
 
         return back()->with('status', $count === 0 ? 'No other sessions to sign out.' : "Signed out {$count} other session(s).");
