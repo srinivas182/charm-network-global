@@ -121,9 +121,25 @@
     --sidebar-ring: hsl(0, 100%, 30%);
     --warning: hsl(30, 94%, 36%);
     --success: hsl(142, 72%, 29%);
+    /* Sprint 27 · validated chart palette (light steps). Crimson stays for brand and actions, not data. */
+    --viz-books: #257de0;
+    --viz-clothing: #f47230;
+    --viz-active: #00b894;
+    --viz-restart: #f2a600;
+    --viz-team: #6a4ce2;
+    --viz-good: #008a17;
+    --viz-other: #ee7fac;
 }
 
 .dark {
+    /* Sprint 27 · the same hues stepped for the dark surface. */
+    --viz-books: #338ced;
+    --viz-clothing: #e76624;
+    --viz-active: #00a888;
+    --viz-restart: #d28e05;
+    --viz-team: #9887ef;
+    --viz-good: #0aac23;
+    --viz-other: #e24d8b;
     --warning: hsl(32, 95%, 55%);
     --success: hsl(142, 60%, 45%);
     --background: hsl(345, 6%, 7%);
@@ -623,4 +639,25 @@
 .cng-org > ul > li::before,
 .cng-org > ul > li::after {
     display: none;
+}
+
+/* Sprint 27 · a richer sidebar in both themes: deep wine to charcoal, the current page as a crimson pill. */
+[data-sidebar='sidebar'] {
+    background: linear-gradient(180deg, #3d0c10 0%, #241316 38%, #171214 100%);
+}
+.dark [data-sidebar='sidebar'] {
+    background: linear-gradient(180deg, #2c080b 0%, #1a0f11 40%, #0f0b0c 100%);
+}
+[data-sidebar='menu-button'][data-active='true'] {
+    background: #990000;
+    color: #fff;
+    box-shadow: 0 6px 16px -8px rgba(153, 0, 0, 0.9);
+}
+[data-sidebar='menu-button']:not([data-active='true']):hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+}
+[data-sidebar='group-label'] {
+    color: #e7b9bc;
+    opacity: 0.85;
 }

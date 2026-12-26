@@ -47,7 +47,7 @@ import {
  */
 export const memberNav: NavItem[] = [
     { title: 'Dashboard', url: '/dashboard', icon: LayoutGrid, code: 'D3' },
-    { title: 'My team', url: '/team', icon: Network, code: 'D5' },
+    { title: 'Genealogy tree', url: '/team', icon: Network, code: 'D5' },
     { title: 'Team follow-ups', url: '/team/follow-ups', icon: MessageSquareText, code: 'D16' },
     { title: 'Team health', url: '/team/health', icon: HeartPulse, code: 'D20' },
     { title: 'Celebrations', url: '/celebrations', icon: PartyPopper, code: 'D19' },

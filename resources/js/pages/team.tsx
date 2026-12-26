@@ -24,7 +24,10 @@ interface Props {
 
 /** D5 · My team — tree on desktop, list grouped by level on phones, with a "needs help" filter. */
 export default function Team({ me, levels, children, list, summary }: Props) {
-    const [view, setView] = useState<'tree' | 'list'>('tree');
+    // Sprint 27 · /team?view=list opens the downline list directly (dashboard and menu links).
+    const [view, setView] = useState<'tree' | 'list'>(() =>
+        typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('view') === 'list' ? 'list' : 'tree',
+    );
     const [selected, setSelected] = useState<(MemberNode & { teamSize?: number }) | null>(null);
     const [query, setQuery] = useState(list.q);
     const [find, setFind] = useState('');
