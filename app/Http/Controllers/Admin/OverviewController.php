@@ -8,12 +8,15 @@ use App\Domain\Commerce\Fulfilment;
 use App\Domain\Commerce\Order;
 use App\Domain\Commerce\Subscription;
 use App\Domain\Commissions\CommissionEntry;
+use App\Domain\Dashboard\AdminDashboardStats;
 use App\Domain\Members\Member;
 use App\Domain\Risk\RiskCase;
 use App\Domain\Shopify\ShopifyOrder;
+use App\Domain\Support\SupportTicket;
 use App\Support\Audit\AuditLog;
 use App\Support\Clock\PlatformClock;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -24,7 +27,7 @@ use Inertia\Response;
  */
 final class OverviewController
 {
-    public function __invoke(PlatformClock $clock): Response
+    public function __invoke(Request $request, PlatformClock $clock, AdminDashboardStats $stats): Response
     {
         $now = CarbonImmutable::now();
         $todayStart = $clock->local($now)->startOfDay()->utc();
@@ -47,6 +50,8 @@ final class OverviewController
         $paidBooks = Order::query()->where('status', Order::STATUS_PAID)->where('books_quantity', '>', 0);
 
         return Inertia::render('admin/overview', [
+            // Sprint 27 · charts and KPIs for the chosen range (today, 7d, 30d, 90d, 12m).
+            'stats' => $stats->for((string) $request->query('range', AdminDashboardStats::DEFAULT_RANGE)),
             'members' => DB::table('members')->selectRaw('status, COUNT(*) as n')->groupBy('status')->pluck('n', 'status')->map(fn ($n): int => (int) $n),
             'joins' => [
                 'today' => Member::query()->where('joined_at', '>=', $todayStart)->count(),
@@ -74,6 +79,7 @@ final class OverviewController
                 'taxFailed' => Order::query()->where('tax_status', 'failed')->count(),
                 'unlinkedClothing' => ShopifyOrder::query()->whereNull('credited_member_id')->where('status', ShopifyOrder::PAID)->count(),
                 'failedJobs' => DB::table('failed_jobs')->count(),
+                'supportWaiting' => SupportTicket::query()->where('waiting_on_staff', true)->whereIn('status', SupportTicket::OPEN)->count(),
                 'riskCases' => RiskCase::query()->where('status', RiskCase::OPEN)->count(),
                 'restartDeadlinesThisWeek' => Member::query()->where('status', Member::STATUS_DORMANT)->where('restart_deadline', '<=', $clock->today()->addDays(7)->toDateString())->count(),
             ],
