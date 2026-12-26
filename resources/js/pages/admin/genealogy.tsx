@@ -1,6 +1,6 @@
 import CodeInput from '@/components/cng/code-input';
-import GenealogyTree from '@/components/cng/genealogy-tree';
 import StatusBadge from '@/components/cng/status-badge';
+import TeamOrgChart from '@/components/cng/team-org-chart';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -106,9 +106,13 @@ export default function Genealogy({ member, levels, children, upline, canMove }:
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
-                            <GenealogyTree
+                            {/* Sprint 28b · the same visual tree as members see (chart or outline), for any member. */}
+                            <TeamOrgChart
+                                key={member.id}
                                 root={member}
                                 initialChildren={children}
+                                maxDepth={8}
+                                rootLabel="Top"
                                 childrenUrl={(id) => `/admin/genealogy/${id}/children`}
                                 selectedId={selected?.id}
                                 onSelect={setSelected}

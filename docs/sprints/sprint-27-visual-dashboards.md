@@ -82,3 +82,34 @@ yet); dark mode quality 6 → 9.
 
 **Next recommendations:** custom date range and CSV export on A1; a goal planner ("what do I need this month to
 reach $X") for distributors; weekly email digest built from the same figures.
+
+---
+
+# Sprint 28 · Paymenture test mode (28a) and genealogy tree redesign (28b)
+
+Source: Srini, 26 Dec 2026: "connect sandbox … show test mode, so when we get the live account it's live" and "make the
+genealogy tree more professional, like an MLM genealogy" (rated 5/10 before), approved to build.
+
+## Market leaders and their weaknesses
+
+- **Genealogy:** Exigo, ByDesign, Direct Scale, Party Plan Hub show photo cards with rank, volume and status, a binary or
+  unilevel chart, zoom and search. Weaknesses: heavy, slow on big teams, cramped on phones, jargon (PV/GV/legs), search
+  jumps to a member without showing the sponsor line.
+- **Payout providers:** Hyperwallet, PayQuicker and Paymenture give a sandbox, but most MLM back offices only show the
+  real wallet once live, so owners cannot rehearse the flow with their team.
+
+## What we built
+
+- **28a:** `PayoutMode` (test / sandbox / live) set automatically from A15. In test mode payouts land in a simulated
+  Paymenture wallet the member opens from Wallet & payouts, with balance, transactions and a simulated "withdraw to
+  bank" (audited). Sandbox keys switch to the real Paymenture sandbox; live keys and Go live remove the badges.
+- **28b:** level-coloured cards and connectors; photo or coloured initials with a status ring; CP rank, team size and new
+  this month on every card; "Restart by" for dormant members; chart or outline layout (outline on phones);
+  fit-to-screen and centre; search opens the sponsor line and highlights it; richer details panel (team, direct, new,
+  sponsor line, Show in tree, Send a note); the admin Genealogy screen uses the same tree.
+
+## End-of-sprint review
+
+Genealogy 5 → 8.5/10 (leaders 7–8). Still to add if wanted: an overview mini-map for very large teams, PNG/PDF export of
+the tree, and a left-to-right layout on desktop. Paymenture: waiting for CNG's sandbox key and secret; tax (W-9/1099)
+API documents requested.

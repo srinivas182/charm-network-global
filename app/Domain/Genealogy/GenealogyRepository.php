@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Genealogy;
 
 use App\Domain\Members\Member;
+use App\Support\Clock\PlatformClock;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -156,7 +157,12 @@ final class GenealogyRepository
             ->selectSub(DB::table('member_cycles')->select('cp_rank')->whereColumn('member_cycles.member_id', 'members.id')->orderByDesc('number')->limit(1), 'cp_rank')
             ->selectSub(DB::table('member_sites')->select('live_photo')->whereColumn('member_sites.member_id', 'members.id')
                 ->whereNotNull('live')->where('status', '!=', 'unpublished')->limit(1), 'card_photo')
-            ->selectSub(DB::table('users')->select('avatar_path')->whereColumn('users.id', 'members.user_id')->limit(1), 'card_avatar');
+            ->selectSub(DB::table('users')->select('avatar_path')->whereColumn('users.id', 'members.user_id')->limit(1), 'card_avatar')
+            // Sprint 28b · people who joined their team (5 levels) since the 1st, shown on the card.
+            ->selectSub(DB::table('genealogy_closure as nc')->join('members as nm', 'nm.id', '=', 'nc.descendant_id')
+                ->whereColumn('nc.ancestor_id', 'members.id')->whereBetween('nc.depth', [1, 5])
+                ->where('nm.joined_at', '>=', app(PlatformClock::class)->today()->startOfMonth()->utc())
+                ->selectRaw('count(*)'), 'card_new');
     }
 
     /**

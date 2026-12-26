@@ -11,7 +11,7 @@ use App\Domain\Members\ProfilePhotos;
 final class MemberPresenter
 {
     /**
-     * @return array{id: int, name: string, username: string|null, status: string, sponsorId: int|null, joinedAt: string, teamSize: int|null, directs: int|null, depth: int|null, rank: int|null, photo: string|null}
+     * @return array{id: int, name: string, username: string|null, status: string, sponsorId: int|null, joinedAt: string, teamSize: int|null, directs: int|null, depth: int|null, rank: int|null, photo: string|null, newThisMonth: int|null, restartBy: string|null}
      */
     public static function node(Member $member): array
     {
@@ -31,6 +31,9 @@ final class MemberPresenter
             'rank' => isset($attributes['cp_rank']) ? (int) $attributes['cp_rank'] : null,
             // A profile picture (tester round 24 Dec) wins over the website photo.
             'photo' => ProfilePhotos::url($member->user_id, $attributes['card_avatar'] ?? null) ?? self::photo($member->id, $attributes['card_photo'] ?? null),
+            // Sprint 28b · new in their team this month, and the restart deadline when dormant.
+            'newThisMonth' => isset($attributes['card_new']) ? (int) $attributes['card_new'] : null,
+            'restartBy' => $member->status === Member::STATUS_DORMANT ? $member->restart_deadline?->toDateString() : null,
         ];
     }
 
