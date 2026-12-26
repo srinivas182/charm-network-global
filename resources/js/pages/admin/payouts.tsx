@@ -18,6 +18,7 @@ import { useState } from 'react';
 interface Props {
     provider: 'paymenture' | 'payquicker';
     sender: string | null;
+    mode: 'test' | 'sandbox' | 'live' | 'off';
     owed: { heldCents: number; availableCents: number; paidOutCents: number };
     draft: {
         id: number;
@@ -47,7 +48,7 @@ interface Props {
 const providerName = { paymenture: 'Paymenture', payquicker: 'PayQuicker' } as const;
 
 /** A7 · Escrow and payouts. */
-export default function Payouts({ provider, sender, owed, draft, blocked, auto, liabilities, needsCheck, batches }: Props) {
+export default function Payouts({ provider, sender, mode, owed, draft, blocked, auto, liabilities, needsCheck, batches }: Props) {
     const { flash, errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const [funding, setFunding] = useState('');
     const [code, setCode] = useState('');
@@ -89,6 +90,12 @@ export default function Payouts({ provider, sender, owed, draft, blocked, auto, 
                 {sender === null && (
                     <p className="flex gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
                         <AlertTriangle className="mt-0.5 size-4 shrink-0" /> {providerName[provider]} is not connected yet, so batches cannot be sent.
+                    </p>
+                )}
+                {mode === 'sandbox' && (
+                    <p className="flex gap-2 rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-900">
+                        <AlertTriangle className="mt-0.5 size-4 shrink-0" /> {providerName[provider]} sandbox: payouts go to the sandbox with test
+                        money. Switch to the Live keys on Integrations (A15) to pay real money.
                     </p>
                 )}
                 {testMode && (
