@@ -1,6 +1,7 @@
 import CommissionLineRow from '@/components/cng/commission-line';
 import DeflationMeterBar from '@/components/cng/deflation-meter';
 import LocalAmount from '@/components/cng/local-amount';
+import PayoutModeBadge, { type PayoutMode } from '@/components/cng/payout-mode-badge';
 import SmsConfirm from '@/components/cng/sms-confirm';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -24,6 +25,7 @@ interface PayoutInfo {
     blockers: string[];
     portalUrl: string | null;
     walletSignIn: boolean;
+    mode: PayoutMode;
     history: { id: number; cents: number; status: 'pending' | 'sent' | 'paid' | 'failed'; at: string | null; failure: string | null }[];
 }
 
@@ -53,6 +55,7 @@ export default function WalletPage({ available, held, earned, nextRelease, relea
             <Head title={__('Wallet & payouts')} />
             <div className="flex flex-1 flex-col gap-4 p-4 md:p-6">
                 <h1 className="text-2xl font-semibold tracking-tight">{__('Wallet & payouts')}</h1>
+                <PayoutModeBadge mode={payout.mode} provider={providerName[payout.provider]} />
 
                 {flash?.status && (
                     <p className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{flash.status}</p>
@@ -293,7 +296,8 @@ function PayoutSection({ payout, ready }: { payout: PayoutInfo; ready: boolean }
                     </div>
                     {payout.walletSignIn ? (
                         <a href="/wallet/paymenture" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm underline">
-                            {__('Open my Paymenture wallet')} <ExternalLink className="size-3.5" />
+                            {payout.mode === 'test' ? __('Open my Paymenture wallet (test)') : __('Open my Paymenture wallet')}{' '}
+                            <ExternalLink className="size-3.5" />
                         </a>
                     ) : (
                         payout.portalUrl && (

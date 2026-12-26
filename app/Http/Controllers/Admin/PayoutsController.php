@@ -10,6 +10,7 @@ use App\Domain\Payouts\AutoPayoutSettings;
 use App\Domain\Payouts\Liabilities;
 use App\Domain\Payouts\Payout;
 use App\Domain\Payouts\PayoutBatch;
+use App\Domain\Payouts\PayoutMode;
 use App\Domain\Payouts\PayoutProviders;
 use App\Domain\Payouts\PayoutResult;
 use App\Domain\Payouts\PayoutService;
@@ -49,6 +50,8 @@ final class PayoutsController
         return Inertia::render('admin/payouts', [
             'provider' => $providers->chosen(),
             'sender' => $sender,
+            // Sprint 28a · test (simulated), sandbox (provider sandbox, no real money) or live.
+            'mode' => app(PayoutMode::class)->current(),
             'owed' => [
                 'heldCents' => (int) CommissionEntry::query()->where('release_at', '>', $now)->sum('net_cents'),
                 'availableCents' => (int) CommissionEntry::query()->where('release_at', '<=', $now)->sum('net_cents'),

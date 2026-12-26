@@ -11,6 +11,7 @@ use App\Domain\Integrations\Provider;
 use App\Domain\Payouts\NextPayout;
 use App\Domain\Payouts\Payout;
 use App\Domain\Payouts\PayoutBatch;
+use App\Domain\Payouts\PayoutMode;
 use App\Domain\Payouts\PayoutProviders;
 use App\Domain\Payouts\PayoutService;
 use App\Http\Presenters\CommissionEntryPresenter;
@@ -41,6 +42,8 @@ final class WalletController
             ->map(fn ($rows, string $day): array => ['day' => $day, 'cents' => (int) $rows->sum('net_cents')])
             ->values()->take(14)->all();
 
+        $mode = app(PayoutMode::class)->current();
+
         return Inertia::render('wallet', [
             'available' => $balances['available']->cents,
             'held' => $balances['held']->cents,
@@ -57,7 +60,9 @@ final class WalletController
                 'blockers' => $payouts->blockers($member),
                 'portalUrl' => $providers->portalUrl(),
                 'walletSignIn' => $providers->chosen() === 'paymenture' && $payouts->account($member) !== null
-                    && app(IntegrationVault::class)->config(Provider::Paymenture)?->get('sso_enabled') === 'yes',
+                    && ($mode === PayoutMode::TEST || app(IntegrationVault::class)->config(Provider::Paymenture)?->get('sso_enabled') === 'yes'),
+                // Sprint 28a · test (simulated Paymenture wallet), sandbox (no real money) or live.
+                'mode' => $mode,
                 'history' => Payout::query()->where('member_id', $member->id)
                     ->whereIn('payout_batch_id', PayoutBatch::query()->select('id')->where('status', '!=', PayoutBatch::DRAFT))->latest('id')->limit(10)->get()
                     ->map(fn (Payout $p): array => ['id' => $p->id, 'cents' => $p->amount_cents, 'status' => $p->status, 'at' => $p->created_at?->toIso8601String(), 'failure' => $p->failure])->all(),
