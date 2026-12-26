@@ -573,7 +573,49 @@
 /* Sprint 25f · Visual team tree (org chart). Connectors are drawn with borders between cards. */
 .cng-org {
     --org-line: color-mix(in oklab, var(--color-stone-400) 70%, transparent);
-    --org-gap: 22px;
+    --org-gap: 28px;
+}
+/* Sprint 28b · connectors take the colour of the level they lead to. */
+.cng-org ul[data-depth='1'] {
+    --org-line: color-mix(in oklab, var(--viz-books) 70%, transparent);
+}
+.cng-org ul[data-depth='2'] {
+    --org-line: color-mix(in oklab, var(--viz-team) 70%, transparent);
+}
+.cng-org ul[data-depth='3'] {
+    --org-line: color-mix(in oklab, var(--viz-active) 70%, transparent);
+}
+.cng-org ul[data-depth='4'] {
+    --org-line: color-mix(in oklab, var(--viz-clothing) 70%, transparent);
+}
+.cng-org ul[data-depth='5'] {
+    --org-line: color-mix(in oklab, var(--viz-other) 70%, transparent);
+}
+/* Sprint 28b · outline layout: indented rows with guide lines, for phones and long teams. */
+.cng-outline ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.cng-outline ul ul {
+    margin-left: 0.85rem;
+    padding-left: 0.85rem;
+    border-left: 2px solid var(--org-line, var(--border));
+}
+.cng-outline ul[data-depth='1'] {
+    --org-line: color-mix(in oklab, var(--viz-books) 55%, transparent);
+}
+.cng-outline ul[data-depth='2'] {
+    --org-line: color-mix(in oklab, var(--viz-team) 55%, transparent);
+}
+.cng-outline ul[data-depth='3'] {
+    --org-line: color-mix(in oklab, var(--viz-active) 55%, transparent);
+}
+.cng-outline ul[data-depth='4'] {
+    --org-line: color-mix(in oklab, var(--viz-clothing) 55%, transparent);
+}
+.cng-outline ul[data-depth='5'] {
+    --org-line: color-mix(in oklab, var(--viz-other) 55%, transparent);
 }
 .cng-org ul {
     position: relative;
@@ -587,7 +629,7 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: var(--org-gap) 6px 0;
+    padding: var(--org-gap) 8px 0;
     list-style: none;
 }
 .cng-org li::before,
@@ -598,12 +640,12 @@
     right: 50%;
     width: 50%;
     height: var(--org-gap);
-    border-top: 2px solid var(--org-line);
+    border-top: 2.5px solid var(--org-line);
 }
 .cng-org li::after {
     right: auto;
     left: 50%;
-    border-left: 2px solid var(--org-line);
+    border-left: 2.5px solid var(--org-line);
 }
 .cng-org li:only-child::before {
     display: none;
@@ -616,7 +658,7 @@
     border: 0 none;
 }
 .cng-org li:last-child:not(:only-child)::before {
-    border-right: 2px solid var(--org-line);
+    border-right: 2.5px solid var(--org-line);
     border-top-right-radius: 8px;
 }
 .cng-org li:first-child:not(:only-child)::after {
@@ -628,7 +670,7 @@
     top: 0;
     left: 50%;
     height: var(--org-gap);
-    border-left: 2px solid var(--org-line);
+    border-left: 2.5px solid var(--org-line);
 }
 .cng-org > ul {
     padding-top: 0;

@@ -40,6 +40,9 @@ export interface MemberNode {
     /** Sprint 25f · clothing rank (CP1–CP…) of the latest cycle, and the published website photo. */
     rank?: number | null;
     photo?: string | null;
+    /** Sprint 28b · people who joined their team this month, and the restart deadline when dormant. */
+    newThisMonth?: number | null;
+    restartBy?: string | null;
 }
 
 export interface SponsorSummary {

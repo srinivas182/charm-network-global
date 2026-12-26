@@ -78,8 +78,11 @@ final class TeamController
         $selected = GenealogyRepository::withCard(Member::query()->select('members.*'))->with('user:id,name')->findOrFail($member);
 
         return response()->json([
-            'member' => array_merge(MemberPresenter::node($selected), ['depth' => $depth]),
+            'member' => array_merge(MemberPresenter::node($selected), ['depth' => $depth, 'directs' => Member::query()->where('sponsor_id', $member)->count()]),
             'teamSize' => $this->genealogy->downlineSize($member),
+            // Sprint 28b · sponsor chain from you down to this member, to open and highlight it in the tree.
+            'path' => $this->genealogy->uplines($member, $depth)->load('user:id,name')->sortByDesc('depth')->values()
+                ->map(fn (Member $m): array => ['id' => $m->id, 'name' => $m->user->name])->all(),
         ]);
     }
 
