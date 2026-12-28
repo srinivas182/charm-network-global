@@ -53,7 +53,7 @@ export default function DeleteUser() {
                         <DialogTitle>{__('Are you sure you want to delete your account?')}</DialogTitle>
                         <DialogDescription>
                             {__(
-                                'We will review your request and reply within 45 days. Your name, contact details and saved cards will be removed and you will no longer be able to sign in. Enter your password to confirm.',
+                                'We will review your request and reply within 45 days. Your name, contact details, and saved cards will be removed and you will no longer be able to sign in. Enter your password to confirm.',
                             )}
                         </DialogDescription>
                         <form className="space-y-6" onSubmit={deleteUser}>

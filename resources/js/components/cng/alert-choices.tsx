@@ -71,7 +71,7 @@ export default function AlertChoices({ data, error }: { data: AlertChoicesData; 
                 </CardTitle>
                 <CardDescription>
                     {__(
-                        'Every alert shows under the bell at the top of the page. Choose which ones also reach you by email, text or phone notification.',
+                        'Every alert shows under the bell at the top of the page. Choose which ones also reach you by email, text, or phone notification.',
                     )}
                 </CardDescription>
             </CardHeader>

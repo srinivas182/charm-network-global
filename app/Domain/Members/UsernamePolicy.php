@@ -35,7 +35,7 @@ final class UsernamePolicy
         $username = self::normalise($username);
 
         if (preg_match(self::PATTERN, $username) !== 1) {
-            return 'Use 3–30 lowercase letters, numbers or single hyphens, starting with a letter.';
+            return 'Use 3–30 lowercase letters, numbers, or single hyphens, starting with a letter.';
         }
 
         if (in_array($username, self::RESERVED, true)) {

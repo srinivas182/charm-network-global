@@ -52,7 +52,7 @@ it('asks for the customer verification certification at every Books checkout and
     $this->post('/books/buy', ['ship_to' => shipToUs(), 'checkout_key' => $key, 'use_saved_card' => true, 'autoship' => false, PurchaseAttestation::FIELD => true])
         ->assertSessionHasNoErrors();
 
-    expect(Order::query()->where('idempotency_key', $key)->value('attestation_version'))->toBe('2026-12-23');
+    expect(Order::query()->where('idempotency_key', $key)->value('attestation_version'))->toBe(PurchaseAttestation::VERSION);
 });
 
 it('shows box 2 with the support contact, statement name, notice period and cancel link', function () {
@@ -60,7 +60,7 @@ it('shows box 2 with the support contact, statement name, notice period and canc
         'support_phone' => '+1 770 555 0100', 'billing_descriptor' => 'CHARM NETWORK'], 'Support details', owner());
 
     $terms = app(AutoshipTerms::class)->toArray();
-    expect($terms)->toMatchArray(['version' => '2026-12-23', 'support' => 'support@cng.test / +1 770 555 0100', 'descriptor' => 'CHARM NETWORK', 'noticeBusinessDays' => 2])
+    expect($terms)->toMatchArray(['version' => AutoshipTerms::VERSION, 'support' => 'support@cng.test / +1 770 555 0100', 'descriptor' => 'CHARM NETWORK', 'noticeBusinessDays' => 2])
         ->and($terms['cancelUrl'])->toEndWith('/books#autoship');
 
     $this->actingAs(activeMember(autoship: false)->user)->get('/books')

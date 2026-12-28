@@ -112,7 +112,7 @@ export default function AcademyLesson({ course, lesson, previous, next, passMark
                                 {lesson.score === null
                                     ? __('You passed this lesson.')
                                     : __('You passed this lesson with :score%.', { score: lesson.score })}{' '}
-                                {__('Your result counts towards the certificate, so the quiz is closed. You can still read the lesson.')}
+                                {__('Your result counts toward the certificate, so the quiz is closed. You can still read the lesson.')}
                             </span>
                         </CardContent>
                     </Card>

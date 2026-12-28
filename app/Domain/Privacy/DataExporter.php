@@ -20,7 +20,7 @@ final class DataExporter
         $byMember = fn (string $table, array $columns, string $key = 'member_id') => $memberId === null ? [] : DB::table($table)->where($key, $memberId)->orderBy('id')->get($columns)->all();
 
         return [
-            'about' => 'Your personal data held by Charm Network Global, exported '.now()->toIso8601String().'. Card numbers, tax numbers and ID images are not included for your security; you can ask support for anything else.',
+            'about' => 'Your personal data held by Charm Network Global, exported '.now()->toIso8601String().'. Card numbers, tax numbers, and ID images are not included for your security; you can ask support for anything else.',
             'account' => [
                 'name' => $user->name,
                 'email' => $user->email,

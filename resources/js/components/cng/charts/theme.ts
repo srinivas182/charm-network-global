@@ -1,5 +1,5 @@
 /**
- * Sprint 27 · shared chart kit. Colours come from the validated palette in app.css (--viz-*), so light
+ * Sprint 27 · shared chart kit. Colors come from the validated palette in app.css (--viz-*), so light
  * and dark mode each use their own steps. Crimson is kept for brand and actions, never for data.
  */
 export const VIZ = {

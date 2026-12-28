@@ -28,7 +28,7 @@ final class Slugs
     public static function pageProblem(string $slug, ?int $ignoreId = null): ?string
     {
         if (preg_match(self::PATTERN, $slug) !== 1) {
-            return 'Use 2–60 lowercase letters, numbers or single hyphens, starting with a letter.';
+            return 'Use 2–60 lowercase letters, numbers, or single hyphens, starting with a letter.';
         }
         if ($slug === SitePage::HOME || in_array($slug, self::systemPaths(), true)) {
             return 'That address is used by the platform. Please choose another.';
@@ -46,7 +46,7 @@ final class Slugs
     public static function postProblem(string $slug, ?int $ignoreId = null): ?string
     {
         if (preg_match(self::PATTERN, $slug) !== 1) {
-            return 'Use 2–60 lowercase letters, numbers or single hyphens, starting with a letter.';
+            return 'Use 2–60 lowercase letters, numbers, or single hyphens, starting with a letter.';
         }
         if (BlogPost::query()->where('slug', $slug)->when($ignoreId !== null, fn ($q) => $q->whereKeyNot($ignoreId))->exists()) {
             return 'Another post already uses that address.';

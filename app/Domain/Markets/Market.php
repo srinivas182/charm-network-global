@@ -36,7 +36,7 @@ final class Market extends Model
 
     public const CHECKLIST = [
         'legal_review' => 'A lawyer confirmed direct selling and this compensation plan are lawful here',
-        'documents' => 'Agreement, income disclosure and privacy wording for this country are ready',
+        'documents' => 'Agreement, income disclosure, and privacy wording for this country are ready',
         'shipping' => 'Lulu ships here and the shipping price is set',
         'tax' => 'Tax handling is decided (sales tax by Avalara, or buyer pays import duties)',
         'payouts' => 'Members here can receive payouts with the provider CNG uses',

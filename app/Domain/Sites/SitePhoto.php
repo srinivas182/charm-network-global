@@ -34,7 +34,7 @@ final class SitePhoto
         $path = $file->getRealPath();
         $info = $path === false ? false : @getimagesize($path);
         if ($path === false || $info === false || ! in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) {
-            throw new InvalidArgumentException('Use a JPG, PNG or WebP photo.');
+            throw new InvalidArgumentException('Use a JPG, PNG, or WebP photo.');
         }
         if ($info[0] < $minimum || $info[1] < $minimum) {
             throw new InvalidArgumentException(__('That photo is too small. Use one at least :size × :size pixels.', ['size' => $minimum]));

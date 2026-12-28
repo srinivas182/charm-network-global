@@ -275,7 +275,7 @@ function TaxFormCard({ current, name }: { current: Props['taxForm']; name: strin
                                           'Under penalties of perjury, I certify that the number shown is my correct taxpayer identification number, that I am not subject to backup withholding, and that I am a U.S. citizen or other U.S. person.',
                                       )
                                     : __(
-                                          'Under penalties of perjury, I certify that I am the beneficial owner of this income, that I am not a U.S. person, and that the information on this form is true, correct and complete.',
+                                          'Under penalties of perjury, I certify that I am the beneficial owner of this income, that I am not a U.S. person, and that the information on this form is true, correct, and complete.',
                                       )}
                             </span>
                         </label>
@@ -313,7 +313,7 @@ function KycCard({ current }: { current: Props['kyc'] }) {
                 <CardTitle className="flex items-center gap-2 text-base">
                     <IdCard className="size-4" /> {__('ID check')}
                 </CardTitle>
-                <CardDescription>{__('A clear photo of a government ID in your name. JPG, PNG, WebP or PDF, up to 10 MB.')}</CardDescription>
+                <CardDescription>{__('A clear photo of a government ID in your name. JPG, PNG, WebP, or PDF, up to 10 MB.')}</CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4">
                 {current && (
@@ -345,7 +345,7 @@ function KycCard({ current }: { current: Props['kyc'] }) {
                                 value={form.data.document_type}
                                 onChange={(ev) => form.setData('document_type', ev.target.value)}
                             >
-                                <option value="drivers_license">{__("Driver's licence")}</option>
+                                <option value="drivers_license">{__("Driver's license")}</option>
                                 <option value="passport">{__('Passport')}</option>
                                 <option value="id_card">{__('National ID card')}</option>
                             </select>

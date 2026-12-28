@@ -29,7 +29,7 @@ type Row = Record<string, number | string>;
 
 /**
  * Sprint 27 · time series chart (stacked bars or stacked area) on one y-axis, with a crosshair tooltip.
- * Colours and text use theme tokens so the chart follows light and dark mode.
+ * Colors and text use theme tokens so the chart follows light and dark mode.
  */
 export default function SeriesChart({ labels, longLabels, series, kind, format, tooltipFormat, height = 240, totalLabel, highlightLast }: Props) {
     const data: Row[] = labels.map((label, i) => {

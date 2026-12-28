@@ -58,7 +58,7 @@ const STATUS: { key: string; label: string; color: string }[] = [
     { key: 'dormant', label: 'Dormant', color: VIZ.restart },
     { key: 'pending', label: 'Pending', color: VIZ.team },
     { key: 'forfeited', label: 'Forfeited', color: VIZ.other },
-    { key: 'cancelled', label: 'Cancelled', color: 'var(--muted-foreground)' },
+    { key: 'cancelled', label: 'Canceled', color: 'var(--muted-foreground)' },
 ];
 
 /** Percentage of revenue, one decimal. */

@@ -67,7 +67,7 @@ export default function Blog({ posts, categories, category, ...chrome }: Props) 
             <section className="border-b border-black/5 bg-[#F6F5F4] px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
                 <div className="mx-auto max-w-3xl text-center">
                     <p className="text-xs font-semibold tracking-[0.2em] text-[#990000] uppercase">{__('Blog')}</p>
-                    <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">{__('News, ideas and stories')}</h1>
+                    <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">{__('News, ideas, and stories')}</h1>
                     <p className="mt-5 text-lg text-[#231F20]/70">{__('From the Charm Network Global community.')}</p>
                 </div>
             </section>

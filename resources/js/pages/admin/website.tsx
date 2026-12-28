@@ -311,7 +311,7 @@ function MediaLibrary({ media }: { media: MediaItem[] }) {
                 <Button onClick={() => input.current?.click()} disabled={busy}>
                     {busy ? <Loader2 className="animate-spin" /> : <Upload />} Upload pictures
                 </Button>
-                <p className="text-muted-foreground text-sm">JPG, PNG, WebP or GIF up to 15 MB. Hidden data such as location is removed.</p>
+                <p className="text-muted-foreground text-sm">JPG, PNG, WebP, or GIF up to 15 MB. Hidden data such as location is removed.</p>
             </div>
             {media.length === 0 ? (
                 <p className="text-muted-foreground rounded-lg border border-dashed p-10 text-center text-sm">No pictures yet.</p>

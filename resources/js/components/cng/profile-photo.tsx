@@ -28,7 +28,7 @@ export default function ProfilePhoto() {
         <div className="space-y-4">
             <HeadingSmall
                 title={__('Profile picture')}
-                description={__('Shown to signed-in people only: your team tree card and the menu. JPG, PNG or WebP, at least 200 × 200 pixels.')}
+                description={__('Shown to signed-in people only: your team tree card and the menu. JPG, PNG, or WebP, at least 200 × 200 pixels.')}
             />
             <div className="flex flex-wrap items-center gap-4">
                 <span className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-[#990000] to-[#5c0000] text-2xl font-bold text-white ring-2 ring-[#990000]/20">

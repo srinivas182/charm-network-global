@@ -236,7 +236,7 @@ const ORDER_STATUS: Record<string, string> = {
     pending: 'Pending',
     paid: 'Paid',
     failed: 'Declined',
-    voided: 'Cancelled',
+    voided: 'Canceled',
     refunded: 'Refunded',
     charged_back: 'Disputed (chargeback)',
 };

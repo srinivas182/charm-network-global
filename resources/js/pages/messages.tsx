@@ -286,7 +286,7 @@ function Write({ cannot, counts, weeklyLimit, sentThisWeek, history }: Props) {
                             </label>
                             <p className="text-muted-foreground text-xs">
                                 {__(
-                                    'Talk about the products, events and learning. Messages that mention income or health claims are checked by CNG first.',
+                                    'Talk about the products, events, and learning. Messages that mention income or health claims are checked by CNG first.',
                                 )}
                             </p>
                             <InputError message={errors.body} />

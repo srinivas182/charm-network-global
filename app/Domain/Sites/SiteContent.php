@@ -7,7 +7,7 @@ namespace App\Domain\Sites;
 use InvalidArgumentException;
 
 /**
- * Cleans what the builder sends into a known shape: only known templates, colours, sections and
+ * Cleans what the builder sends into a known shape: only known templates, colors, sections and
  * fields; plain text with length limits; video and social links reduced to safe, known addresses.
  */
 final class SiteContent
@@ -109,7 +109,7 @@ final class SiteContent
     }
 
     /**
-     * Every piece of text a visitor will read, labelled for the claim checker.
+     * Every piece of text a visitor will read, labeled for the claim checker.
      *
      * @param  array<string, mixed>  $content
      * @return array<string, string>

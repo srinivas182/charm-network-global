@@ -13,7 +13,7 @@ interface Props {
 
 const points = [
     { icon: ShieldCheck, title: 'Two-step sign-in', text: 'A code on your phone protects every account.' },
-    { icon: Wallet, title: 'Real-time commissions', text: 'See every sale, rank and payout the moment it happens.' },
+    { icon: Wallet, title: 'Real-time commissions', text: 'See every sale, rank, and payout the moment it happens.' },
     { icon: Globe2, title: 'English and Español', text: 'Your whole team works in the language they prefer.' },
 ];
 
@@ -47,7 +47,7 @@ export default function AuthBrandLayout({ children, title = '', description = ''
                 <div className="relative max-w-md">
                     <p className="text-xs font-semibold tracking-[0.2em] text-[#ff8a8a] uppercase">{__('Distributor back office')}</p>
                     <h2 className="mt-4 text-3xl leading-tight font-semibold tracking-tight xl:text-4xl">
-                        {__('Your business, your team and your earnings, in one place.')}
+                        {__('Your business, your team, and your earnings, in one place.')}
                     </h2>
                     <ul className="mt-10 space-y-6">
                         {points.map(({ icon: Icon, title: heading, text }) => (

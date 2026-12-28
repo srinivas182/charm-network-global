@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\DB;
  *  - A member who cannot be paid is handled by the plan rule in force (A10):
  *      dormant / not clothing-qualified → roll up (skip, the next upline takes the level)
  *                                       or company (the level is used up, nobody is paid);
- *      forfeited / cancelled            → roll up, company, or root (the walk stops).
+ *      forfeited / canceled            → roll up, company, or root (the walk stops).
  *    Each such decision is written as a $0.00 "skipped" line, so every amount can be explained.
  *
  * Books: flat level amounts. Clothing: lesser of the upline's and the buyer's CP rank at the

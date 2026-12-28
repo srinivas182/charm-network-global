@@ -73,7 +73,7 @@ final class MailchimpClient implements ConnectionTester
     public function test(IntegrationConfig $config): TestResult
     {
         if (preg_match('/-([a-z]+\d+)$/', $config->get('api_key')) !== 1) {
-            return TestResult::failed('The API key should end with your data centre, e.g. -us21. Copy the whole key from Mailchimp.');
+            return TestResult::failed('The API key should end with your data center, e.g. -us21. Copy the whole key from Mailchimp.');
         }
 
         try {

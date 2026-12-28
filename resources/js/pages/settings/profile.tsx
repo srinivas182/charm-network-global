@@ -54,7 +54,7 @@ export default function Profile({
 
             <SettingsLayout>
                 <div className="space-y-3">
-                    <HeadingSmall title={__('Language')} description={__('Used for your screens, emails, alerts and statements.')} />
+                    <HeadingSmall title={__('Language')} description={__('Used for your screens, emails, alerts, and statements.')} />
                     <LanguageSwitch />
                 </div>
 

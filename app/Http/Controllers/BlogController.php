@@ -32,7 +32,7 @@ final class BlogController
             'posts' => $posts->through(fn (BlogPost $p): array => $this->card($p)),
             'categories' => BlogPost::query()->whereNotNull('published')->whereNotNull('category')->distinct()->orderBy('category')->pluck('category')->all(),
             'category' => $category,
-        ])->withViewData(['meta' => ['title' => 'Blog · Charm Network Global', 'description' => 'News, ideas and stories from Charm Network Global.', 'image' => asset('brand/og-default.jpg'), 'url' => url('/blog'), 'lang' => App::getLocale()]]);
+        ])->withViewData(['meta' => ['title' => 'Blog · Charm Network Global', 'description' => 'News, ideas, and stories from Charm Network Global.', 'image' => asset('brand/og-default.jpg'), 'url' => url('/blog'), 'lang' => App::getLocale()]]);
     }
 
     public function show(Request $request, string $slug): Response
@@ -67,7 +67,7 @@ final class BlogController
         })->implode('');
 
         $xml = '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Charm Network Global</title><link>'.$esc(url('/blog')).'</link>'
-            .'<description>News, ideas and stories from Charm Network Global.</description>'.$items.'</channel></rss>';
+            .'<description>News, ideas, and stories from Charm Network Global.</description>'.$items.'</channel></rss>';
 
         return response($xml, 200, ['Content-Type' => 'application/rss+xml; charset=UTF-8']);
     }

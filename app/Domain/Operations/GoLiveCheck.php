@@ -44,7 +44,7 @@ final class GoLiveCheck
         $add('Server', 'Session cookies secure and encrypted', (bool) config('session.secure') && (bool) config('session.encrypt') && (bool) config('session.http_only'), 'Set SESSION_SECURE_COOKIE=true and SESSION_ENCRYPT=true so sign-in cookies only travel over https and cannot be read.');
         $add('Server', 'Secure address (https)', str_starts_with((string) config('app.url'), 'https://'), 'APP_URL is '.config('app.url').'.');
         $add('Server', 'Sessions and cache in Redis', config('session.driver') === 'redis' && config('cache.default') === 'redis', 'Session "'.config('session.driver').'", cache "'.config('cache.default').'". Redis lets several servers share them.');
-        $add('Server', 'Queue in Redis', config('queue.default') === 'redis', 'Queue "'.config('queue.default').'". Payments, tax, printing and email run on the queue.');
+        $add('Server', 'Queue in Redis', config('queue.default') === 'redis', 'Queue "'.config('queue.default').'". Payments, tax, printing, and email run on the queue.');
         $add('Server', 'Queue worker running', $this->recent('heartbeat.queue', 5), $this->ago('heartbeat.queue', 'Start Horizon (php artisan horizon) under Supervisor.'));
         $add('Server', 'Scheduler running', $this->recent('heartbeat.scheduler', 5), $this->ago('heartbeat.scheduler', 'Add the cron line: * * * * * php artisan schedule:run.'));
         $add('Server', 'Test stand-ins off', ! config('cng.test_mode'), 'Pre-launch test mode is on: services without keys use test stand-ins ($0 tax, no printing, test cards, test payouts). Set CNG_TEST_MODE=false on the server.');

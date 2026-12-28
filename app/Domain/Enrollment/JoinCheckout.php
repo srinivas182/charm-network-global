@@ -94,7 +94,7 @@ final class JoinCheckout
                 throw $e;
             }
 
-            throw ValidationException::withMessages(['card' => 'Something went wrong after your card was approved, so the payment was cancelled. Please try again.']);
+            throw ValidationException::withMessages(['card' => 'Something went wrong after your card was approved, so the payment was canceled. Please try again.']);
         }
 
         return [$member, $result];

@@ -12,7 +12,7 @@ use Stringable;
  * Immutable money amount stored as integer cents (ADR-0002).
  *
  * Floats are never used for money. Fractions are always rounded DOWN to the
- * cent (towards zero for positive amounts), which is the rule that reproduces
+ * cent (toward zero for positive amounts), which is the rule that reproduces
  * the client's deflation benchmarks (e.g. 50% of $1,666.67 = $833.33).
  */
 final class Money implements JsonSerializable, Stringable
@@ -63,7 +63,7 @@ final class Money implements JsonSerializable, Stringable
 
     /**
      * Multiply by the fraction $numerator / $denominator, rounding down to the cent
-     * (towards zero), e.g. ->times(1, 2) for 50%, ->times(1, 8) for 12.5%.
+     * (toward zero), e.g. ->times(1, 2) for 50%, ->times(1, 8) for 12.5%.
      */
     public function times(int $numerator, int $denominator = 1): self
     {

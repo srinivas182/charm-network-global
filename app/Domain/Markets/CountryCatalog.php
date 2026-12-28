@@ -77,11 +77,11 @@ final class CountryCatalog
 
     /** Notes staff should read before opening (shown on A25). */
     public const CAUTIONS = [
-        'CN' => 'Direct selling needs a government licence and multi-level pay is prohibited.',
+        'CN' => 'Direct selling needs a government license and multi-level pay is prohibited.',
         'KR' => 'Multi-level direct sellers must register with a mutual-aid association first.',
-        'IN' => 'The Consumer Protection (Direct Selling) Rules 2021 apply: registration, a local office and a cooling-off period.',
+        'IN' => 'The Consumer Protection (Direct Selling) Rules 2021 apply: registration, a local office, and a cooling-off period.',
         'GB' => 'UK GDPR, the Consumer Contracts Regulations (14-day cancellation) and VAT on imports apply.',
-        'BR' => 'Imports are heavily taxed and slow through customs; check the Remessa Conforme programme.',
+        'BR' => 'Imports are heavily taxed and slow through customs; check the Remessa Conforme program.',
     ];
 
     /** @return array{code: string, name: string, nameEs: string, currency: string, decimals: int, postalRequired: bool, regionRequired: bool}|null */

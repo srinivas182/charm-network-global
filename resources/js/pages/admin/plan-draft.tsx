@@ -275,7 +275,7 @@ export default function PlanDraft({ draft, changes, simulations, periods, choice
 
                         <Card>
                             <CardHeader>
-                                <CardTitle className="text-base">Deflation, hold and rules</CardTitle>
+                                <CardTitle className="text-base">Deflation, hold, and rules</CardTitle>
                             </CardHeader>
                             <CardContent className="grid gap-4 sm:grid-cols-2">
                                 <Money

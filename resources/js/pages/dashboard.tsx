@@ -53,7 +53,7 @@ interface Props {
     };
 }
 
-/** Team status groups shown on the level bars, in a fixed colour order. */
+/** Team status groups shown on the level bars, in a fixed color order. */
 const LEVEL_GROUPS: { key: 'active' | 'dormant' | 'pending'; label: string; color: string }[] = [
     { key: 'active', label: 'Active', color: VIZ.active },
     { key: 'dormant', label: 'Dormant', color: VIZ.restart },

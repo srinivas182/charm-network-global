@@ -177,7 +177,7 @@ export default function Developers(p: Props) {
                     </section>
 
                     <section className="grid gap-3">
-                        <h2 className="text-2xl font-semibold">Zapier, Make and similar tools</h2>
+                        <h2 className="text-2xl font-semibold">Zapier, Make, and similar tools</h2>
                         <ol className="list-decimal pl-6 text-sm">
                             <li>
                                 <strong>When something happens (webhooks):</strong> in Zapier choose the trigger “Webhooks by Zapier → Catch Hook”,

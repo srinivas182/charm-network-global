@@ -2,7 +2,7 @@ import { Button } from '@/components/ui/button';
 import { getJson, HttpError, postJson } from '@/lib/http';
 import { __ } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { ArrowRight, BookOpen, LifeBuoy, Send, ThumbsDown, ThumbsUp } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, LifeBuoy, ListChecks, Send, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 interface ChatMessage {
@@ -27,6 +27,8 @@ export default function HelpChat({ onOpenArticle, className }: { onOpenArticle?:
     const [handOff, setHandOff] = useState<'closed' | 'open' | 'sent'>('closed');
     const [note, setNote] = useState('');
     const [sentMessage, setSentMessage] = useState('');
+    // Test observation 27 Dec: after a common question there was no way back to pick another one.
+    const [topics, setTopics] = useState(false);
     const end = useRef<HTMLDivElement>(null);
 
     const load = useCallback(async () => {
@@ -59,6 +61,7 @@ export default function HelpChat({ onOpenArticle, className }: { onOpenArticle?:
             setMessages(data.messages);
             setQuestion('');
             setHandOff('closed');
+            setTopics(false);
         } catch (e) {
             setError(e instanceof HttpError ? (e.errors.question?.[0] ?? e.message) : __('Something went wrong. Please try again.'));
         } finally {
@@ -92,7 +95,7 @@ export default function HelpChat({ onOpenArticle, className }: { onOpenArticle?:
                     <div className="grid gap-3">
                         <p className="text-muted-foreground text-sm">
                             {__(
-                                'Ask about your account, orders, commissions or how something works. I answer from your own records and CNG’s help articles.',
+                                'Ask about your account, orders, commissions, or how something works. I answer from your own records and CNG’s help articles.',
                             )}
                         </p>
                         <div className="flex flex-wrap gap-2">
@@ -234,14 +237,54 @@ export default function HelpChat({ onOpenArticle, className }: { onOpenArticle?:
                         </Button>
                     </form>
                 )}
-                {messages.length > 0 && handOff === 'closed' && (
-                    <button
-                        type="button"
-                        onClick={() => setHandOff('open')}
-                        className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-xs"
-                    >
-                        <LifeBuoy className="size-3.5" aria-hidden /> {__('Talk to a person')}
-                    </button>
+                {(messages.length > 0 || handOff === 'sent') && topics && (
+                    <div className="grid gap-2 rounded-lg border p-2" role="group" aria-label={__('Common questions')}>
+                        <div className="flex items-center justify-between">
+                            <p className="text-xs font-medium">{__('Common questions')}</p>
+                            <button
+                                type="button"
+                                onClick={() => setTopics(false)}
+                                className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs"
+                            >
+                                <ArrowLeft className="size-3.5" aria-hidden /> {__('Back')}
+                            </button>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                            {SUGGESTIONS.map((s) => (
+                                <button
+                                    key={s}
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() => ask(__(s))}
+                                    className="hover:bg-accent rounded-full border px-3 py-1.5 text-left text-sm"
+                                >
+                                    {__(s)}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                )}
+                {(messages.length > 0 || handOff === 'sent') && handOff !== 'open' && (
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                        {!topics && (
+                            <button
+                                type="button"
+                                onClick={() => setTopics(true)}
+                                className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-xs"
+                            >
+                                <ListChecks className="size-3.5" aria-hidden /> {__('Choose another common question')}
+                            </button>
+                        )}
+                        {handOff === 'closed' && (
+                            <button
+                                type="button"
+                                onClick={() => setHandOff('open')}
+                                className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-xs"
+                            >
+                                <LifeBuoy className="size-3.5" aria-hidden /> {__('Talk to a person')}
+                            </button>
+                        )}
+                    </div>
                 )}
                 <p className="text-muted-foreground text-[11px]">
                     {__('The assistant never predicts earnings. Answers can be wrong; your records on each screen are the final word.')}

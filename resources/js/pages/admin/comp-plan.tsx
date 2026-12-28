@@ -114,7 +114,7 @@ export default function CompPlan({ versions, rules, timezone, timezones, canChan
                             </Card>
                             <Card>
                                 <CardHeader>
-                                    <CardTitle className="text-base">Cycles, status and deflation</CardTitle>
+                                    <CardTitle className="text-base">Cycles, status, and deflation</CardTitle>
                                 </CardHeader>
                                 <CardContent>
                                     <Row label="Cycle length" value={`${live.settings.cycle.days} days`} />

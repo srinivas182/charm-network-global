@@ -18,7 +18,7 @@ use App\Domain\Settings\CompanyDetails;
 final class AutoshipTerms
 {
     /** Sprint 25b · CNG's box 2 wording (23 Dec 2026): optional, one-click cancel, support contact. */
-    public const VERSION = '2026-12-23';
+    public const VERSION = '2026-12-28'; // 28 Dec: US spelling, Oxford commas, first person (meaning unchanged)
 
     /** Business days before a charge by which a cancellation through support must arrive. */
     public const SUPPORT_NOTICE_BUSINESS_DAYS = 2;
@@ -48,7 +48,7 @@ final class AutoshipTerms
         ];
     }
 
-    /** How to reach support: the email and phone CNG entered on A23, or the help centre. */
+    /** How to reach support: the email and phone CNG entered on A23, or the help center. */
     public function support(): string
     {
         $c = $this->company->get();

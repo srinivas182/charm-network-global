@@ -15,7 +15,7 @@ const labels: Record<MemberStatus, string> = {
     pending: 'Pending first Books',
     dormant: 'Dormant',
     forfeited: 'Forfeited',
-    cancelled: 'Cancelled',
+    cancelled: 'Canceled',
 };
 
 export function statusLabel(status: MemberStatus): string {

@@ -231,7 +231,7 @@ interface Banner {
     showing: boolean;
 }
 
-const TONES: Record<string, string> = { accent: 'Website colour', dark: 'Dark', light: 'Light', celebrate: 'Celebration' };
+const TONES: Record<string, string> = { accent: 'Website color', dark: 'Dark', light: 'Light', celebrate: 'Celebration' };
 const BUTTONS: Record<string, string> = {
     books: 'Get the Books Package',
     shop: 'Shop the collection',

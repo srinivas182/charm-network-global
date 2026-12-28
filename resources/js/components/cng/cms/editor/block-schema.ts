@@ -50,7 +50,7 @@ export const SCHEMA: Record<BlockType, { label: string; description: string; fie
     },
     rich_text: {
         label: 'Text',
-        description: 'Paragraphs, headings, lists and links',
+        description: 'Paragraphs, headings, lists, and links',
         fields: {
             heading: t('Heading (optional)', 140),
             html: { kind: 'html', label: 'Text' },
@@ -66,7 +66,7 @@ export const SCHEMA: Record<BlockType, { label: string; description: string; fie
     },
     image_text: {
         label: 'Picture and text',
-        description: 'A picture beside a heading, text and a button',
+        description: 'A picture beside a heading, text, and a button',
         fields: {
             eyebrow: t('Small label', 60),
             heading: t('Heading', 140),
@@ -86,7 +86,7 @@ export const SCHEMA: Record<BlockType, { label: string; description: string; fie
     },
     features: {
         label: 'Features',
-        description: 'Cards with an icon, a title and a sentence',
+        description: 'Cards with an icon, a title, and a sentence',
         fields: {
             heading: t('Heading', 140),
             intro: t('Introduction', 400, true),
@@ -156,7 +156,7 @@ export const SCHEMA: Record<BlockType, { label: string; description: string; fie
     },
     cta: {
         label: 'Call to action',
-        description: 'A coloured band with a heading and one button',
+        description: 'A colored band with a heading and one button',
         fields: {
             heading: t('Heading', 140),
             text: t('Text', 300, true),

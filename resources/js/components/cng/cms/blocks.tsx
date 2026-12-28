@@ -484,7 +484,7 @@ function BooksPrices({ d, ctx }: { d: Block['data']; ctx: Ctx }) {
                     each: formatCents(p.instalment_cents),
                 }),
                 __(':total in total when paying monthly', { total: formatCents(instalments) }),
-                __('Back office, training and your own website'),
+                __('Back office, training, and your own website'),
             ],
             featured: false,
         },

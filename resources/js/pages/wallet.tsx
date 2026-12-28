@@ -138,7 +138,9 @@ export default function WalletPage({ available, held, earned, nextRelease, relea
                             <CardTitle className="text-2xl">{formatCents(earned)}</CardTitle>
                             <LocalAmount cents={earned} />
                         </CardHeader>
-                        <CardContent className="text-muted-foreground text-sm">{__('After rank matching, deflation and any reversals.')}</CardContent>
+                        <CardContent className="text-muted-foreground text-sm">
+                            {__('After rank matching, deflation, and any reversals.')}
+                        </CardContent>
                     </Card>
                     <Card>
                         <CardHeader>

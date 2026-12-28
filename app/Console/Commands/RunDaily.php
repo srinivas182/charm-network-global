@@ -31,7 +31,7 @@ final class RunDaily extends Command
 {
     protected $signature = 'cng:daily {--force : Run even if today has already been done}';
 
-    protected $description = 'Close cycles, forfeit expired restarts, charge auto-ships and instalments, send reminders and reconcile Shopify';
+    protected $description = 'Close cycles, forfeit expired restarts, charge auto-ships and installments, send reminders, and reconcile Shopify';
 
     public function handle(PlatformClock $clock, CycleEngine $cycles, Autoship $autoship, AnnualFees $fees): int
     {

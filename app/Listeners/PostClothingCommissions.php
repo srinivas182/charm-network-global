@@ -13,7 +13,7 @@ use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 
 /**
  * Posts clothing commissions when a Shopify order is paid, and reverses them in full when
- * it is cancelled or refunded (in full or in part, per spec 3.6).
+ * it is canceled or refunded (in full or in part, per spec 3.6).
  */
 final class PostClothingCommissions implements ShouldQueue, ShouldQueueAfterCommit
 {

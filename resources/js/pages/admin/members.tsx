@@ -70,7 +70,7 @@ export default function Members({ filters, statuses, members, selected, otherAcc
                             <Input
                                 aria-label="Search members"
                                 className="pl-9"
-                                placeholder="Search ID, name, email, link name or phone"
+                                placeholder="Search ID, name, email, link name, or phone"
                                 value={q}
                                 onChange={(e) => setQ(e.target.value)}
                             />

@@ -113,7 +113,7 @@ final class Events
 
     /**
      * Who may open an event page: anyone it is visible to, its host whatever its status, and people who had
-     * signed up for it once it is cancelled (their alert links to it), so they see "Cancelled" rather than an error.
+     * signed up for it once it is canceled (their alert links to it), so they see "Canceled" rather than an error.
      */
     public function canSee(Member $member, Event $event): bool
     {
@@ -175,7 +175,7 @@ final class Events
         if ($staff !== null) {
             $this->audit->record('comms.event_cancelled', $event, $reason, [], $staff);
         }
-        $this->tell($event, 'This event has been cancelled. '.$reason);
+        $this->tell($event, 'This event has been canceled. '.$reason);
     }
 
     public function approve(Event $event, string $reason, User $staff): void

@@ -58,11 +58,11 @@ final class AutoshipConfirmed extends AlertNotification
             ->line(__('What you pay: :price plus shipping and any sales tax, every :days days, to :card, until you cancel.', ['price' => $price, 'days' => $t['cycleDays'], 'card' => $this->card]))
             ->line(__('Your next auto-ship charge: :date.', ['date' => $this->firstCharge]))
             ->line(__('We email you :days days before every charge.', ['days' => $t['reminderDays']]))
-            ->line(__('Auto-ship is optional: it is not required to join, earn commissions or advance in rank. It simply places your Books purchase for each 30-day cycle for you.'))
+            ->line(__('Auto-ship is optional: it is not required to join, earn commissions, or advance in rank. It simply places your Books purchase for each 30-day cycle for you.'))
             ->line($t['descriptor'] !== null
                 ? __('On your card statement the charge appears as: :descriptor.', ['descriptor' => $t['descriptor']])
                 : __('On your card statement the charge appears under Charm Network Global.'))
-            ->line(__('How to change or cancel: in Books & auto-ship you can skip, change or cancel with one click any time before your next charge, or contact :support at least :days business days before the charge.', ['support' => $t['support'], 'days' => $t['noticeBusinessDays']]))
+            ->line(__('How to change or cancel: in Books & auto-ship you can skip, change, or cancel with one click any time before your next charge, or contact :support at least :days business days before the charge.', ['support' => $t['support'], 'days' => $t['noticeBusinessDays']]))
             ->action(__('Cancel or change auto-ship'), $t['cancelUrl'])
             ->line(app(CompanyDetails::class)->returnsSentence())
             ->line(__('Terms version :version.', ['version' => $t['version']]));

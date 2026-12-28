@@ -59,7 +59,7 @@ export default function AuditLogPage({ filters, entries, groups }: { filters: Fi
                         router.get('/admin/audit-log', Object.fromEntries(Object.entries(f).filter(([, v]) => v !== '')), { preserveState: true });
                     }}
                 >
-                    <Input placeholder="Search action, reason or record id" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} />
+                    <Input placeholder="Search action, reason, or record id" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} />
                     <select
                         className="border-input bg-background h-10 rounded-md border px-3 text-sm"
                         value={f.group}

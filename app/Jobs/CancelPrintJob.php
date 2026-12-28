@@ -41,6 +41,6 @@ final class CancelPrintJob implements ShouldQueue
 
         $fulfilment->forceFill($cancelled
             ? ['status' => Fulfilment::CANCELLED, 'problem' => null]
-            : ['problem' => 'Order refunded, but the print job could not be cancelled (already printing?). Check it at Lulu.'])->save();
+            : ['problem' => 'Order refunded, but the print job could not be canceled (already printing?). Check it at Lulu.'])->save();
     }
 }

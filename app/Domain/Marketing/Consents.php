@@ -18,14 +18,14 @@ final class Consents
 {
     /** The wording members agree to. Changing it here records the new wording on new consents. */
     public const WORDING = [
-        Consent::SMS => 'Yes, Charm Network Global may text me news, offers and team updates at the mobile number on my account. Messages may be sent by automated means. Consent is not a condition of purchase. Message and data rates may apply; frequency varies. Reply STOP to opt out, HELP for help.',
-        Consent::EMAIL => 'Yes, Charm Network Global may email me news, offers and team updates. I can unsubscribe at any time from any email or from Security & privacy.',
+        Consent::SMS => 'Yes, Charm Network Global may text me news, offers, and team updates at the mobile number on my account. Messages may be sent by automated means. Consent is not a condition of purchase. Message and data rates may apply; frequency varies. Reply STOP to opt out, HELP for help.',
+        Consent::EMAIL => 'Yes, Charm Network Global may email me news, offers, and team updates. I can unsubscribe at any time from any email or from Security & privacy.',
     ];
 
     /** The exact optional boxes on the join form (D1 step 3). */
     public const JOIN_WORDING = [
-        Consent::SMS => 'Text me news, offers and team updates. Automated texts; consent is not a condition of purchase; message and data rates may apply. Reply STOP to opt out. (Optional)',
-        Consent::EMAIL => 'Email me news, offers and team updates. Unsubscribe any time. (Optional)',
+        Consent::SMS => 'Text me news, offers, and team updates. Automated texts; consent is not a condition of purchase; message and data rates may apply. Reply STOP to opt out. (Optional)',
+        Consent::EMAIL => 'Email me news, offers, and team updates. Unsubscribe any time. (Optional)',
     ];
 
     /** Replies honoured as an opt-out (FCC: stop, quit, end, revoke, opt out, cancel, unsubscribe). */

@@ -47,8 +47,8 @@ final class EventsController
     {
         $member = $this->member($request);
         if (! $this->events->canSee($member, $event)) {
-            // A link to an event that was cancelled or taken down: say so instead of an error page.
-            return redirect()->route('member.events')->with('status', __('Could not open that event: it was cancelled or is no longer shared with you.'));
+            // A link to an event that was canceled or taken down: say so instead of an error page.
+            return redirect()->route('member.events')->with('status', __('Could not open that event: it was canceled or is no longer shared with you.'));
         }
         $event->load('host.user:id,name');
         $rsvp = DB::table('event_rsvps')->where(['event_id' => $event->id, 'member_id' => $member->id])->first();
@@ -120,7 +120,7 @@ final class EventsController
         $data = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:300']]);
         $this->events->cancel($event, (string) $data['reason'], null);
 
-        return redirect()->route('member.events')->with('status', __('Event cancelled. People who signed up have been told.'));
+        return redirect()->route('member.events')->with('status', __('Event canceled. People who signed up have been told.'));
     }
 
     /** @return array<string, mixed> */

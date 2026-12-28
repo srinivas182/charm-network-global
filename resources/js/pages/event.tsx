@@ -55,7 +55,7 @@ export default function EventPage({ event: e, going, attended, isHost, attendees
                             {when(e.startsAt, locale)} · {__(':minutes min', { minutes: e.minutes })} ·{' '}
                             {e.company ? __('By CNG') : __('Hosted by :name', { name: e.host })}
                         </p>
-                        {e.status === 'cancelled' && <Badge className="w-fit bg-red-700">{__('Cancelled')}</Badge>}
+                        {e.status === 'cancelled' && <Badge className="w-fit bg-red-700">{__('Canceled')}</Badge>}
                         {e.status === 'pending_review' && <Badge className="w-fit bg-amber-600">{__('Waiting for CNG')}</Badge>}
                     </div>
                 </div>
@@ -217,8 +217,8 @@ export default function EventPage({ event: e, going, attended, isHost, attendees
                             {e.status !== 'cancelled' && !ended && (
                                 <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
                                     <Input
-                                        aria-label={__('Reason for cancelling')}
-                                        placeholder={__('Reason for cancelling (sent to people who signed up)')}
+                                        aria-label={__('Reason for canceling')}
+                                        placeholder={__('Reason for canceling (sent to people who signed up)')}
                                         value={reason}
                                         onChange={(x) => setReason(x.target.value)}
                                     />

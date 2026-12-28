@@ -178,7 +178,7 @@ function Waitlist({ countries, onBack }: { countries: { code: string; name: stri
                 <p className="font-semibold">{__('We are not open in every country yet')}</p>
                 <p className="mt-1">
                     {__(
-                        'Each country needs its own legal, shipping and payout checks first. Leave your email and we will send you one message when we open in your country. We use it for nothing else.',
+                        'Each country needs its own legal, shipping, and payout checks first. Leave your email and we will send you one message when we open in your country. We use it for nothing else.',
                     )}
                 </p>
             </div>

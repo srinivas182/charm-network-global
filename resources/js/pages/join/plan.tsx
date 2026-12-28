@@ -35,10 +35,10 @@ const agreements: { key: keyof PlanForm; label: string; required: boolean; link?
     { key: 'sms_consent', label: 'Send me account texts by SMS. Reply STOP to opt out. (Optional)', required: false },
     {
         key: 'marketing_sms',
-        label: 'Text me news, offers and team updates. Automated texts; consent is not a condition of purchase; message and data rates may apply. Reply STOP to opt out. (Optional)',
+        label: 'Text me news, offers, and team updates. Automated texts; consent is not a condition of purchase; message and data rates may apply. Reply STOP to opt out. (Optional)',
         required: false,
     },
-    { key: 'marketing_email', label: 'Email me news, offers and team updates. Unsubscribe any time. (Optional)', required: false },
+    { key: 'marketing_email', label: 'Email me news, offers, and team updates. Unsubscribe any time. (Optional)', required: false },
 ];
 
 /** D1 · Step 3 — annual membership plan and agreements. */

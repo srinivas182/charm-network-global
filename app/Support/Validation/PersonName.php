@@ -20,6 +20,6 @@ final class PersonName
 
     public static function message(): string
     {
-        return __('Use letters only in the name. Spaces, hyphens, apostrophes and full stops are fine.');
+        return __('Use letters only in the name. Spaces, hyphens, apostrophes, and full stops are fine.');
     }
 }

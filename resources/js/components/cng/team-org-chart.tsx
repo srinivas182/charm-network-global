@@ -26,7 +26,7 @@ interface Props {
 /** Most cards the "show levels" control opens at once, so very large teams stay fast. */
 export const MAX_AUTO_OPEN = 300;
 
-/** Level colours, from the validated chart palette (L1 blue, L2 violet, L3 aqua, L4 orange, L5 pink). */
+/** Level colors, from the validated chart palette (L1 blue, L2 violet, L3 aqua, L4 orange, L5 pink). */
 export const LEVEL_COLOR = ['#990000', 'var(--viz-books)', 'var(--viz-team)', 'var(--viz-active)', 'var(--viz-clothing)', 'var(--viz-other)'];
 
 const ring: Record<MemberStatus, string> = {
@@ -53,7 +53,7 @@ const dot: Record<MemberStatus, string> = {
     cancelled: 'bg-slate-300',
 };
 
-/** Avatar colours for members without a photo, picked from the member id so each person keeps theirs. */
+/** Avatar colors for members without a photo, picked from the member id so each person keeps theirs. */
 const AVATAR = [
     'from-[#990000] to-[#5c0000]',
     'from-[#2370cd] to-[#0f4a96]',
@@ -100,9 +100,9 @@ export function Avatar({ node, size = 'md', className }: { node: MemberNode; siz
 }
 
 /**
- * Sprint 28b · the genealogy tree, redesigned: level-coloured connectors and cards, photo with a status
+ * Sprint 28b · the genealogy tree, redesigned: level-colored connectors and cards, photo with a status
  * ring, CP rank, team size and new members this month on every card, a restart warning for dormant
- * members, fit-to-screen, "centre on me", a chart or outline layout (outline on phones), and a sponsor
+ * members, fit-to-screen, "center on me", a chart or outline layout (outline on phones), and a sponsor
  * chain that opens and highlights a searched member. Never shows anyone's earnings.
  */
 export default function TeamOrgChart({ root, initialChildren, maxDepth, selectedId, onSelect, childrenUrl, focusPath, rootLabel }: Props) {
@@ -364,9 +364,9 @@ export default function TeamOrgChart({ root, initialChildren, maxDepth, selected
                             variant="ghost"
                             className="h-8 gap-1 px-2 text-xs"
                             onClick={() => centre()}
-                            aria-label={__('Centre on top')}
+                            aria-label={__('Center on top')}
                         >
-                            <Crosshair className="size-3.5" /> <span className="hidden md:inline">{__('Centre')}</span>
+                            <Crosshair className="size-3.5" /> <span className="hidden md:inline">{__('Center')}</span>
                         </Button>
                     </div>
                 )}

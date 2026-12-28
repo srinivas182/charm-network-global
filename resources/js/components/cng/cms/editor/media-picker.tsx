@@ -87,7 +87,7 @@ export default function MediaPicker({ value, onChange, library, onUploaded, labe
                 <DialogContent className="max-h-[85svh] overflow-y-auto sm:max-w-3xl">
                     <DialogHeader>
                         <DialogTitle>Picture library</DialogTitle>
-                        <DialogDescription>Pick a picture or upload a new one (JPG, PNG, WebP or GIF, up to 15 MB).</DialogDescription>
+                        <DialogDescription>Pick a picture or upload a new one (JPG, PNG, WebP, or GIF, up to 15 MB).</DialogDescription>
                     </DialogHeader>
                     <div>
                         <input
