@@ -76,8 +76,8 @@ export default function Markets(p: Props) {
                     </span>
                 </div>
                 <p className="text-muted-foreground max-w-4xl text-sm">
-                    Prices, commissions and payouts stay in US dollars everywhere, under one comp plan. A country only decides who may join and order,
-                    shipping, tax and payouts. Closing a country stops new joins there; members already there keep ordering.
+                    Prices, commissions, and payouts stay in US dollars everywhere, under one comp plan. A country only decides who may join and
+                    order, shipping, tax, and payouts. Closing a country stops new joins there; members already there keep ordering.
                 </p>
                 {flash.status && (
                     <p className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{flash.status}</p>
@@ -281,7 +281,7 @@ function CountryPanel({ c, checklist, defaultShippingCents, staleDays }: Props &
                                 </label>
                             ))}
                             <span className="text-muted-foreground text-xs">
-                                Members here whose provider is not ticked see “Payouts are not available in your country yet” in their wallet.
+                                Members here whose provider is not checked see “Payouts are not available in your country yet” in their wallet.
                             </span>
                         </fieldset>
 

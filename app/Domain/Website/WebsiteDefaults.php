@@ -332,7 +332,7 @@ HTML;
 <h2>Changes</h2>
 <p>We may update these terms. We will show the date of the latest version on this page and tell members about important changes.</p>
 <h2>Governing law</h2>
-<p>These terms are governed by the laws of the United States and of the state in which Charm Network Global is organised, unless the law of your place of residence requires otherwise.</p>
+<p>These terms are governed by the laws of the United States and of the state in which Charm Network Global is organized, unless the law of your place of residence requires otherwise.</p>
 HTML;
     }
 

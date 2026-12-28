@@ -62,7 +62,7 @@ export default function Developers(p: Props) {
                     <section className="grid gap-3">
                         <h1 className="text-3xl font-semibold tracking-tight">Connect your tools to Charm Network Global</h1>
                         <p className="max-w-3xl text-lg text-[#4A4446]">
-                            A read-only API for CNG&apos;s own accounting, CRM and reporting tools, and signed webhooks that tell them when something
+                            A read-only API for CNG&apos;s own accounting, CRM, and reporting tools, and signed webhooks that tell them when something
                             happens. Keys are created by CNG staff only; members cannot create them.
                         </p>
                         <ul className="list-disc pl-6 text-sm text-[#4A4446]">
@@ -71,7 +71,7 @@ export default function Developers(p: Props) {
                             </li>
                             <li>Money is in integer US cents. Times are ISO 8601 in UTC.</li>
                             <li>
-                                <strong>Our promise:</strong> v1 only ever gains new fields, endpoints and events. Nothing is renamed or removed;
+                                <strong>Our promise:</strong> v1 only ever gains new fields, endpoints, and events. Nothing is renamed or removed;
                                 anything that would break an integration comes as v2, announced at least 90 days ahead. Ignore fields you do not know.
                             </li>
                             <li>Never available: card details, tax numbers, ID images, passwords, meeting links.</li>
@@ -153,7 +153,7 @@ export default function Developers(p: Props) {
                     <section className="grid gap-3">
                         <h2 className="text-2xl font-semibold">Webhooks</h2>
                         <p>
-                            CNG staff add your https address and choose events. We POST JSON within seconds and retry for about 9 hours (1, 5 and 30
+                            CNG staff add your https address and choose events. We POST JSON within seconds and retry for about 9 hours (1, 5, and 30
                             minutes, then 2 and 6 hours) until you answer with any 2xx status. Answer quickly and do the work afterwards.
                         </p>
                         <table className="w-full text-sm">

@@ -65,7 +65,7 @@ it('tells CNG exactly why Shopify refused the keys', function (int $status, arra
     'not installed' => [400, ['error' => 'app_not_installed'], 'not installed on b9fyjp-wa.myshopify.com'],
     'wrong client ID' => [400, ['error' => 'application_cannot_be_found'], 'could not find an app with this client ID'],
     'wrong secret' => [401, ['error' => 'invalid_client'], 'did not accept the client secret'],
-    'other organisation' => [400, ['error' => 'shop_not_permitted'], 'same Shopify organisation'],
+    'other organization' => [400, ['error' => 'shop_not_permitted'], 'same Shopify organization'],
     'no such store' => [404, [], 'No Shopify store was found'],
     'anything else' => [500, ['error' => 'server_error'], 'HTTP 500, server_error'],
     'details only in errors' => [400, ['errors' => 'Oauth error invalid_request: app is not available for this shop'], 'Shopify said: “Oauth error invalid_request: app is not available for this shop”'],
@@ -80,5 +80,5 @@ it('tells CNG exactly which NMI webhook events to subscribe to and where the key
         ->toContain('chargeback.batch.complete')
         ->toContain('transaction.refund.success')
         ->toContain('transaction.void.success')
-        ->toContain('tick API only');
+        ->toContain('check API only');
 });

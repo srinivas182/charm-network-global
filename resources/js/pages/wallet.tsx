@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { __ } from '@/lib/i18n';
 import { formatCents } from '@/lib/money';
+import { statusLabel as readable } from '@/lib/status-label';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { type CommissionLine, type DeflationMeter, formatDate, formatDateTime } from '@/types/commerce';
@@ -338,7 +339,7 @@ function PayoutSection({ payout, ready }: { payout: PayoutInfo; ready: boolean }
                                                     p.status === 'paid' && 'border-emerald-300 text-emerald-700',
                                                 )}
                                             >
-                                                {p.status}
+                                                {readable(p.status)}
                                             </Badge>
                                         </td>
                                         <td className="text-right">{formatCents(p.cents)}</td>

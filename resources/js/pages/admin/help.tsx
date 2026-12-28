@@ -174,7 +174,7 @@ function CompanyCard({ company, errors }: { company: Props['company']; errors: R
                 <div>
                     <CardTitle className="text-base">Returns address &amp; support contact</CardTitle>
                     <CardDescription>
-                        Shown to members in the help center, on the Books page, in Books emails and in the auto-ship wording. Changes are audited.
+                        Shown to members in the help center, on the Books page, in Books emails, and in the auto-ship wording. Changes are audited.
                     </CardDescription>
                 </div>
                 {!open && (

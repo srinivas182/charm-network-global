@@ -397,7 +397,7 @@ export function TimezoneCard({ timezone, zones, canChange }: { timezone: Timezon
                 </CardTitle>
                 <CardDescription>
                     {__(
-                        'Decides when each 30-day cycle ends, when the 13-day hold releases and which day a sale counts for. Members always see times in their own time zone.',
+                        'Decides when each 30-day cycle ends, when the 13-day hold releases, and which day a sale counts for. Members always see times in their own time zone.',
                     )}
                     {timezone.next && __(' Changing to :zone from :from.', { zone: timezone.next.zone, from: formatDateTime(timezone.next.from) })}
                 </CardDescription>

@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { formatCents } from '@/lib/money';
+import { statusLabel as readable } from '@/lib/status-label';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { emptyAddress, formatDateTime, type Address } from '@/types/commerce';
@@ -171,7 +172,7 @@ export default function BooksOrders({ orders, filter, search, stats, product, ca
                                             <td className="py-2 whitespace-nowrap">{sourceLabel[o.source]}</td>
                                             <td className="py-2 text-right tabular-nums">{formatCents(o.totalCents)}</td>
                                             <td className={cn('py-2 pl-4 whitespace-nowrap', o.status === 'failed' && 'text-red-700')}>
-                                                {ORDER_STATUS[o.status] ?? o.status}
+                                                {ORDER_STATUS[o.status] ?? readable(o.status)}
                                             </td>
                                             <td className={cn('py-2 whitespace-nowrap capitalize', o.taxStatus === 'failed' && 'text-red-700')}>
                                                 {o.taxStatus}

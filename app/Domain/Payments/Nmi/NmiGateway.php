@@ -91,7 +91,7 @@ final class NmiGateway implements ConnectionTester, PaymentGateway
         $body = $response->body();
 
         if (! $response->successful() || str_contains($body, 'error_response') || str_contains($body, 'Authentication Failed')) {
-            return TestResult::failed('NMI did not accept the private security key. Check it was copied in full, with the API permission ticked.');
+            return TestResult::failed('NMI did not accept the private security key. Check it was copied in full, with the API permission checked.');
         }
 
         if ($config->get('tokenization_key') === '') {

@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { formatCents } from '@/lib/money';
+import { statusLabel as readable } from '@/lib/status-label';
 import { type SharedData } from '@/types';
 import { formatDate, formatDateTime } from '@/types/commerce';
 import { Head, router, usePage } from '@inertiajs/react';
@@ -90,7 +91,7 @@ export default function Overrides({ member, search, overrides }: Props) {
                         <CardHeader>
                             <CardTitle>
                                 {member.name} <span className="text-muted-foreground font-normal">#{member.id}</span>{' '}
-                                <Badge variant="outline">{member.status}</Badge>
+                                <Badge variant="outline">{readable(member.status)}</Badge>
                             </CardTitle>
                             <CardDescription>
                                 Restart deadline: {member.restartDeadline ? formatDate(member.restartDeadline) : 'none'} · Fees due:{' '}

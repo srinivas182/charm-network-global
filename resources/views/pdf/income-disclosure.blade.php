@@ -40,7 +40,7 @@
 @else
     <p><span class="key">{{ $pct($f['overall']['earners_bp']) }}</span> of {{ number_format($f['population']) }} members earned any commission.
         Half of all members earned <span class="key">{{ $money($f['overall']['median']) }}</span> or less (median). The average was {{ $money($f['overall']['average']) }}.
-        @if ($f['include_purchases']) Members paid CNG an average of {{ $money($f['overall']['purchases_average']) }} for the Books Package, membership, shipping and tax; the median member's commissions minus purchases was {{ $money($f['overall']['net_median']) }}.@endif</p>
+        @if ($f['include_purchases']) Members paid CNG an average of {{ $money($f['overall']['purchases_average']) }} for the Books Package, membership, shipping, and tax; the median member's commissions minus purchases was {{ $money($f['overall']['net_median']) }}.@endif</p>
 @endif
 
 @foreach ($f['sections'] as $section)

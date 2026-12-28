@@ -3,7 +3,7 @@ import { formatCents } from '@/lib/money';
 import { releaseCountdown } from '@/lib/release';
 import { cn } from '@/lib/utils';
 import { type CommissionLine, formatDateTime } from '@/types/commerce';
-import { BookOpen, ChevronDown, Lock, RotateCcw, Shirt, SkipForward, Wallet } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpFromLine, BookOpen, ChevronDown, CircleDollarSign, Lock, RotateCcw, Shirt, SkipForward, Wallet } from 'lucide-react';
 import { useState } from 'react';
 
 const kindMeta = {
@@ -12,12 +12,17 @@ const kindMeta = {
     skipped: { icon: SkipForward, label: 'Not paid' },
     reversal: { icon: RotateCcw, label: 'Reversed' },
     fee: { icon: Wallet, label: 'Annual fee' },
+    chargeback_fee: { icon: CircleDollarSign, label: 'Chargeback fee' },
+    payout: { icon: ArrowUpFromLine, label: 'Payout' },
+    payout_return: { icon: ArrowDownToLine, label: 'Payout returned' },
 } as const;
+const unknownKind = { icon: CircleDollarSign, label: 'Wallet entry' };
 
 /** A ledger line with a "Why this amount?" panel: buyer, order, level, rule, deflation, plan, release. */
 export default function CommissionLineRow({ line, showMember = false }: { line: CommissionLine; showMember?: boolean }) {
     const [open, setOpen] = useState(false);
-    const meta = kindMeta[line.kind];
+    // 28 Dec: a payout line crashed the page; every ledger kind has a label, and an unknown one falls back safely.
+    const meta = (kindMeta as Record<string, { icon: typeof BookOpen; label: string }>)[line.kind] ?? unknownKind;
     const deflated = line.grossCents !== line.netCents && (line.kind === 'books' || line.kind === 'clothing');
 
     return (

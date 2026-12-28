@@ -78,7 +78,7 @@ export default function Website({ tab, pages, posts, media }: Props) {
                             Website & blog <span className="text-muted-foreground ml-1 align-middle text-sm font-normal">A26</span>
                         </h1>
                         <p className="text-muted-foreground text-sm">
-                            Build pages from blocks, write the blog and manage pictures. Visitors only see what you publish.
+                            Build pages from blocks, write the blog, and manage pictures. Visitors only see what you publish.
                         </p>
                     </div>
                     <a

@@ -88,7 +88,7 @@ final class BooksController
             'use_saved_card' => ['required', 'boolean'],
             'autoship' => ['required', 'boolean'],
         ] + ($member->subscription?->isOn() ? [] : AutoshipTerms::consentRule()) + PurchaseAttestation::rule() + ($request->boolean('use_saved_card') ? [] : CardDetails::rules()), [
-            'autoship_terms.accepted_if' => 'Please tick the box to agree to the auto-ship terms, or untick auto-ship.',
+            'autoship_terms.accepted_if' => 'Please check the box to agree to the auto-ship terms, or uncheck auto-ship.',
         ] + PurchaseAttestation::messages());
 
         $address = Address::fromArray($data['ship_to']);

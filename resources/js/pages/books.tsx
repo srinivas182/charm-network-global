@@ -294,11 +294,11 @@ function BuyBooks({
     const submit: FormEventHandler = async (e) => {
         e.preventDefault();
         if (!attested) {
-            setErrors({ certify_retail_customer: __('Please tick the customer verification certification to continue.') });
+            setErrors({ certify_retail_customer: __('Please check the customer verification certification to continue.') });
             return;
         }
         if (autoship && !agreed) {
-            setErrors({ autoship_terms: __('Please tick the box to agree to the auto-ship terms, or untick auto-ship.') });
+            setErrors({ autoship_terms: __('Please check the box to agree to the auto-ship terms, or uncheck auto-ship.') });
             return;
         }
         if (!(autoship && covered) && !confirming) {

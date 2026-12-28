@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
+import { statusLabel as readable } from '@/lib/status-label';
 import { type MemberNode, type MemberStatus } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
 import { Network, Search, X } from 'lucide-react';
@@ -96,7 +97,7 @@ export default function Members({ filters, statuses, members, selected, otherAcc
                             <option value="">All statuses</option>
                             {statuses.map((s) => (
                                 <option key={s} value={s}>
-                                    {s[0].toUpperCase() + s.slice(1)}
+                                    {readable(s)}
                                 </option>
                             ))}
                         </select>

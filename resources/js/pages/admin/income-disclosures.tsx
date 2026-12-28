@@ -112,7 +112,7 @@ export default function IncomeDisclosures({
                                     checked={form.data.include_purchases}
                                     onChange={(e) => form.setData('include_purchases', e.target.checked)}
                                 />
-                                Show what members paid CNG (Books Package, membership, shipping and tax) next to their earnings
+                                Show what members paid CNG (Books Package, membership, shipping, and tax) next to their earnings
                             </label>
                         </form>
                     </CardContent>

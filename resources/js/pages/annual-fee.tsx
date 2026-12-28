@@ -2,6 +2,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import AppLayout from '@/layouts/app-layout';
 import { __ } from '@/lib/i18n';
 import { formatCents } from '@/lib/money';
+import { statusLabel as readable } from '@/lib/status-label';
 import { cn } from '@/lib/utils';
 import { formatDate } from '@/types/commerce';
 import { Head } from '@inertiajs/react';
@@ -75,7 +76,7 @@ export default function AnnualFee({ plan, paidCents, totalCents, renewsOn, sched
                                         <td className="py-2">{formatDate(r.dueOn)}</td>
                                         <td className="py-2 text-right tabular-nums">{formatCents(r.amountCents)}</td>
                                         <td className={cn('py-2 pl-4 font-medium capitalize', statusStyle[r.status])}>
-                                            {r.status}
+                                            {readable(r.status)}
                                             {r.paidVia && (
                                                 <span className="text-muted-foreground font-normal normal-case">
                                                     {' '}

@@ -48,8 +48,8 @@ export default function AdminRecognition({ badges, settings, optedIn, wall }: Pr
                     <Badge variant="secondary">Screen A21</Badge>
                 </div>
                 <p className="text-muted-foreground max-w-3xl text-sm">
-                    Badges reward buying and keeping the product, learning, serving retail customers and helping new people. None is about income,
-                    rank or recruiting numbers, and no celebration ever shows money (FTC guidance on earnings representations).
+                    Badges reward buying and keeping the product, learning, serving retail customers, and helping new people. None is about income,
+                    rank, or recruiting numbers, and no celebration ever shows money (FTC guidance on earnings representations).
                 </p>
                 {flash.status && (
                     <p className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{flash.status}</p>

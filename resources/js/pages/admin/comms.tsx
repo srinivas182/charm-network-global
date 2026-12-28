@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
+import { statusLabel as readable } from '@/lib/status-label';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { formatDateTime } from '@/types/commerce';
@@ -141,7 +142,7 @@ export default function Comms(p: Props) {
                     <>
                         <p className="text-muted-foreground max-w-3xl text-sm">
                             Leader messages with flagged wording, and a leader&apos;s first event (or flagged events), wait here. Approve if they talk
-                            about products, events and learning, with no income, lifestyle or health claims.
+                            about products, events, and learning, with no income, lifestyle, or health claims.
                         </p>
                         {pending === 0 && <p className="text-muted-foreground text-sm">Nothing to review.</p>}
                         {p.pendingBroadcasts.map((m) => (
@@ -269,7 +270,7 @@ export default function Comms(p: Props) {
                                                     m.status === 'sent' ? 'bg-emerald-700' : m.status === 'scheduled' ? 'bg-sky-700' : 'bg-slate-600'
                                                 }
                                             >
-                                                {m.status}
+                                                {readable(m.status)}
                                             </Badge>
                                         </div>
                                         <p className="text-muted-foreground text-xs">
@@ -315,7 +316,7 @@ export default function Comms(p: Props) {
                                     <div key={e.id} className="grid gap-2 rounded-lg border p-3 text-sm">
                                         <div className="flex flex-wrap items-center gap-2">
                                             <span className="font-medium">{e.title}</span>
-                                            <Badge variant="outline">{e.status.replace('_', ' ')}</Badge>
+                                            <Badge variant="outline">{readable(e.status)}</Badge>
                                         </div>
                                         <p className="text-muted-foreground text-xs">
                                             {e.host} · {formatDateTime(e.startsAt)} · {e.going} going · {e.attended} attended
