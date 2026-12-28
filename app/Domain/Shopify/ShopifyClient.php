@@ -241,7 +241,7 @@ final class ShopifyClient implements ConnectionTester
             $error = (string) ($response->json('error') ?? '');
 
             throw new RuntimeException(match ($error) {
-                'shop_not_permitted' => 'Shopify refused: the app must be created in the same Shopify organisation as the store (see step 1).',
+                'shop_not_permitted' => 'Shopify refused: the app must be created in the same Shopify organization as the store (see step 1).',
                 'app_not_installed' => 'Shopify says the app is not installed on '.$this->domain($config).'. In dev.shopify.com, open the app, select Install app, and choose this store (see step 3).',
                 'application_cannot_be_found' => 'Shopify could not find an app with this client ID. Copy the Client ID from the app\'s Settings in dev.shopify.com (not the number in the web address).',
                 'invalid_client' => 'Shopify did not accept the client secret. Copy it again from the app\'s Settings in dev.shopify.com.',

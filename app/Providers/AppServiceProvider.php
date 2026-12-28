@@ -61,7 +61,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(TaxService::class, fn ($app): TaxService => $this->provider($app, Provider::Avalara, AvalaraTax::class, ZeroTax::class));
         $this->app->bind(PrintService::class, fn ($app): PrintService => $this->provider($app, Provider::Lulu, LuluClient::class, FakePrint::class));
 
-        // Annual-fee instalments come from available commissions first (D12).
+        // Annual-fee installments come from available commissions first (D12).
         $this->app->bind(FeeWallet::class, LedgerFeeWallet::class);
 
         $this->app->singleton(SponsorResolver::class, fn (): SponsorResolver => new SponsorResolver((int) config('cng.root_member_id')));

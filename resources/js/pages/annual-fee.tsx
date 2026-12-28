@@ -2,6 +2,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import AppLayout from '@/layouts/app-layout';
 import { __ } from '@/lib/i18n';
 import { formatCents } from '@/lib/money';
+import { statusLabel as readable } from '@/lib/status-label';
 import { cn } from '@/lib/utils';
 import { formatDate } from '@/types/commerce';
 import { Head } from '@inertiajs/react';
@@ -23,7 +24,8 @@ interface Props {
     schedule: Row[];
 }
 
-const kindLabel = (r: Row) => (r.kind === 'join_fee' ? __('Join fee') : r.kind === 'lump_sum' ? __('Annual membership') : `Instalment ${r.sequence}`);
+const kindLabel = (r: Row) =>
+    r.kind === 'join_fee' ? __('Join fee') : r.kind === 'lump_sum' ? __('Annual membership') : `Installment ${r.sequence}`;
 const statusStyle = { paid: 'text-emerald-700', due: 'text-slate-600', failed: 'text-red-700', waived: 'text-slate-500' } as const;
 const viaLabel: Record<string, string> = { card: 'Card', commissions: 'Commissions', 'commissions+card': 'Commissions + card' };
 
@@ -36,7 +38,7 @@ export default function AnnualFee({ plan, paidCents, totalCents, renewsOn, sched
                 <h1 className="text-2xl font-semibold tracking-tight">{__('Annual fee')}</h1>
                 <div className="grid gap-4 sm:grid-cols-3">
                     {[
-                        { label: __('Plan'), value: plan === 'lump_sum' ? __('Paid once') : __('Instalments') },
+                        { label: __('Plan'), value: plan === 'lump_sum' ? __('Paid once') : __('Installments') },
                         { label: __('Paid so far'), value: `${formatCents(paidCents)} of ${formatCents(totalCents)}` },
                         { label: __('Renews on'), value: formatDate(renewsOn) },
                     ].map((s) => (
@@ -53,7 +55,7 @@ export default function AnnualFee({ plan, paidCents, totalCents, renewsOn, sched
                         <CardTitle className="text-base">{__('Schedule')}</CardTitle>
                         <CardDescription>
                             {__(
-                                'Instalments are taken from your available commissions first; anything left is charged to your saved card. Membership fees never earn commission for anyone.',
+                                'Installments are taken from your available commissions first; anything left is charged to your saved card. Membership fees never earn commission for anyone.',
                             )}
                         </CardDescription>
                     </CardHeader>
@@ -74,7 +76,7 @@ export default function AnnualFee({ plan, paidCents, totalCents, renewsOn, sched
                                         <td className="py-2">{formatDate(r.dueOn)}</td>
                                         <td className="py-2 text-right tabular-nums">{formatCents(r.amountCents)}</td>
                                         <td className={cn('py-2 pl-4 font-medium capitalize', statusStyle[r.status])}>
-                                            {r.status}
+                                            {readable(r.status)}
                                             {r.paidVia && (
                                                 <span className="text-muted-foreground font-normal normal-case">
                                                     {' '}

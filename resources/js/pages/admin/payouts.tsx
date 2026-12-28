@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { formatCents } from '@/lib/money';
+import { statusLabel as readable } from '@/lib/status-label';
 import { type SharedData } from '@/types';
 import { formatDateTime } from '@/types/commerce';
 import { Head, Link, router, usePage } from '@inertiajs/react';
@@ -293,7 +294,7 @@ export default function Payouts({ provider, sender, mode, owed, draft, blocked, 
                                     {batches.map((b) => (
                                         <tr key={b.id} className="border-t">
                                             <td className="py-1.5">
-                                                #{b.id} <Badge variant="outline">{b.status}</Badge>
+                                                #{b.id} <Badge variant="outline">{readable(b.status)}</Badge>
                                                 {b.automatic && <Badge className="ml-1 bg-sky-700">automatic</Badge>}
                                                 <span className="text-muted-foreground block text-xs">{b.provider}</span>
                                             </td>

@@ -80,7 +80,7 @@ export default function JoinPlan({
         },
         {
             value: 'instalments' as const,
-            title: __('Pay in instalments'),
+            title: __('Pay in installments'),
             price: formatCents(instalmentTotal),
             note: __('per year · :join_fee_cents today + :instalments × :instalment_cents', {
                 join_fee_cents: formatCents(prices.join_fee_cents),

@@ -50,7 +50,7 @@ final class CommissionEntry extends Model
 
     public const REVERSAL = 'reversal';
 
-    /** Annual fee instalment taken from available commissions. */
+    /** Annual fee installment taken from available commissions. */
     public const FEE = 'fee';
 
     /** $50.00 chargeback fee charged to the buyer. */

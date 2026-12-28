@@ -11,7 +11,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * D12 · Annual fee: plan, what has been paid, how instalments are collected, renewal date.
+ * D12 · Annual fee: plan, what has been paid, how installments are collected, renewal date.
  */
 final class AnnualFeeController
 {

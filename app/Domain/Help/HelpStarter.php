@@ -149,7 +149,7 @@ final class HelpStarter
                 'slug' => 'annual-membership', 'topic' => 'account', 'screen' => 'member.annual-fee',
                 'title' => ['en' => 'The annual membership', 'es' => 'La membresía anual'],
                 'body' => [
-                    'en' => 'Membership is yearly. You can pay once, or a joining payment plus monthly instalments. Annual fee shows your plan, what is paid, and when the next renewal is due. Membership fees never pay commissions to anyone.',
+                    'en' => 'Membership is yearly. You can pay once, or a joining payment plus monthly installments. Annual fee shows your plan, what is paid, and when the next renewal is due. Membership fees never pay commissions to anyone.',
                     'es' => 'La membresía es anual. Puedes pagar una vez, o un pago inicial más cuotas mensuales. Cuota anual muestra tu plan, lo pagado y cuándo vence la próxima renovación. Las cuotas de membresía nunca pagan comisiones a nadie.',
                 ],
                 'keywords' => ['en' => ['annual', 'membership', 'fee', 'renewal', 'instalment', 'installment'], 'es' => ['anual', 'membresia', 'cuota', 'renovacion']],

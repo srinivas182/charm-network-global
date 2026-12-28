@@ -21,7 +21,7 @@ final class Pricing
 {
     public function __construct(private readonly CompPlanRepository $plans, private readonly TaxService $tax, private readonly Markets $markets, private readonly ExchangeRates $rates) {}
 
-    /** The join payment: annual plan (lump sum, or the join fee for instalments) plus the first Books Package. */
+    /** The join payment: annual plan (lump sum, or the join fee for installments) plus the first Books Package. */
     public function join(string $annualPlan, Address $shipTo, string $customerCode): Quote
     {
         $plan = $this->plans->current();

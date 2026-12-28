@@ -20,7 +20,7 @@ use InvalidArgumentException;
 
 /**
  * A9 · Member overrides (Owner only): extend a restart window, keep a position, waive an
- * instalment. Each needs a reason; all are audited and listed here.
+ * installment. Each needs a reason; all are audited and listed here.
  */
 final class OverridesController
 {

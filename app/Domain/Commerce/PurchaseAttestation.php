@@ -28,7 +28,7 @@ final class PurchaseAttestation
     /** @return array<string, string> */
     public static function messages(): array
     {
-        $message = __('Please tick the customer verification certification to continue.');
+        $message = __('Please check the customer verification certification to continue.');
 
         return [self::FIELD.'.accepted' => is_string($message) ? $message : ''];
     }

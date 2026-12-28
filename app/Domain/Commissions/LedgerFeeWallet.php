@@ -12,7 +12,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Takes annual-fee instalments from a member's available (released) commissions first
+ * Takes annual-fee installments from a member's available (released) commissions first
  * (D12). The deduction is a ledger line, so the wallet always adds up.
  */
 final class LedgerFeeWallet implements FeeWallet

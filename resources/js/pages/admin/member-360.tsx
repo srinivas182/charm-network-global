@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
+import { statusLabel as readable } from '@/lib/status-label';
 import { cn } from '@/lib/utils';
 import { type MemberStatus, type SharedData } from '@/types';
 import { formatDate, formatDateTime } from '@/types/commerce';
@@ -116,8 +117,11 @@ function Summary({ d }: { d: Data }) {
                             ['Email', `${d.contact.email}${d.contact.emailVerified ? ' · verified' : ''}`],
                             ['Phone', d.contact.phoneVerified ? 'Verified' : 'Not verified'],
                             ['Last sign-in', d.contact.lastLoginAt ? formatDateTime(d.contact.lastLoginAt) : 'Never'],
-                            ['Annual plan', d.annualPlan === 'instalments' ? 'Instalments' : d.annualPlan === 'lump_sum' ? 'Paid once' : '—'],
-                            ['Auto-ship', d.autoship ? `${d.autoship.status} · next ${formatDate(d.autoship.nextChargeOn)}` : 'None'],
+                            ['Annual plan', d.annualPlan === 'instalments' ? 'Installments' : d.annualPlan === 'lump_sum' ? 'Paid once' : '—'],
+                            [
+                                'Auto-ship',
+                                d.autoship ? `${readable(d.autoship.status as string)} · next ${formatDate(d.autoship.nextChargeOn)}` : 'None',
+                            ],
                             ['Team', `${d.team.directs} personal · ${d.team.size} in total`],
                         ]}
                     />
@@ -338,7 +342,7 @@ function TabBody({ tab, d, memberId }: { tab: Tab; d: Data; memberId: number }) 
                                     o.source,
                                     o.books,
                                     o.total,
-                                    o.status,
+                                    readable(o.status as string),
                                     o.fulfilment ?? '—',
                                 ])}
                             />
@@ -363,7 +367,7 @@ function TabBody({ tab, d, memberId }: { tab: Tab; d: Data; memberId: number }) 
                                 o.attribution.replace('_', ' '),
                                 o.volume,
                                 o.refunded,
-                                o.status,
+                                readable(o.status as string),
                             ])}
                         />
                     </CardContent>
@@ -416,7 +420,12 @@ function TabBody({ tab, d, memberId }: { tab: Tab; d: Data; memberId: number }) 
                         <CardContent className="p-0">
                             <Table
                                 head={['Date', 'Amount', 'Status', 'Problem']}
-                                rows={(d.payouts as Data[]).map((p) => [formatDateTime(p.at), p.amount, p.status, p.failure ?? '—'])}
+                                rows={(d.payouts as Data[]).map((p) => [
+                                    formatDateTime(p.at),
+                                    p.amount,
+                                    readable(p.status as string),
+                                    p.failure ?? '—',
+                                ])}
                             />
                         </CardContent>
                     </Card>
@@ -436,7 +445,7 @@ function TabBody({ tab, d, memberId }: { tab: Tab; d: Data; memberId: number }) 
                                     t.form,
                                     t.legalName,
                                     t.tin,
-                                    t.status,
+                                    readable(t.status as string),
                                     t.signedAt ? formatDate(t.signedAt) : '—',
                                 ])}
                             />
@@ -451,7 +460,7 @@ function TabBody({ tab, d, memberId }: { tab: Tab; d: Data; memberId: number }) 
                                 head={['Document', 'Status', 'Sent', 'Reviewed']}
                                 rows={(d.kyc as Data[]).map((k) => [
                                     k.document,
-                                    k.status,
+                                    readable(k.status as string),
                                     formatDate(k.submittedAt),
                                     k.reviewedAt ? formatDate(k.reviewedAt) : '—',
                                 ])}
@@ -502,7 +511,7 @@ function TabBody({ tab, d, memberId }: { tab: Tab; d: Data; memberId: number }) 
                                     #{c.id} · {c.rule}
                                 </Link>,
                                 c.summary,
-                                `${c.status}${c.hold ? ' · payouts held' : ''}`,
+                                `${readable(c.status as string)}${c.hold ? ' · payouts held' : ''}`,
                                 formatDateTime(c.lastSeen),
                             ])}
                         />

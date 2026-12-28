@@ -101,7 +101,7 @@ export interface CommissionLine {
     id: number;
     memberId: number;
     memberName: string | null;
-    kind: 'books' | 'clothing' | 'skipped' | 'reversal' | 'fee';
+    kind: 'books' | 'clothing' | 'skipped' | 'reversal' | 'fee' | 'chargeback_fee' | 'payout' | 'payout_return';
     source: 'books_order' | 'shopify_order' | 'fee_schedule' | null;
     sourceRef: string | null;
     buyer: { id: number; name: string } | null;

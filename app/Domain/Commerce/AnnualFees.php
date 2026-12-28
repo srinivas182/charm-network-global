@@ -14,7 +14,7 @@ use Carbon\CarbonImmutable;
 /**
  * Annual membership fees (M11, D12). Fees never generate commissions.
  *
- * Option 1 (instalments): join fee at sign-up, then an instalment in each of the next
+ * Option 1 (installments): join fee at sign-up, then an installment in each of the next
  * three months, taken from commissions first and then the saved card.
  * Option 2 (lump sum): one payment at sign-up.
  */
@@ -55,7 +55,7 @@ final class AnnualFees
     }
 
     /**
-     * Daily: collects instalments that are due.
+     * Daily: collects installments that are due.
      *
      * @return array{paid: int, failed: int}
      */
@@ -112,7 +112,7 @@ final class AnnualFees
             'status' => $attempts >= self::MAX_ATTEMPTS ? FeeSchedule::FAILED : FeeSchedule::DUE,
         ])->save();
 
-        $member->user->notify(new PaymentDeclined('annual fee instalment', $amount->format(), $attempts < self::MAX_ATTEMPTS ? 'We will try again tomorrow.' : 'Please update your card under Books & auto-ship, then contact support.'));
+        $member->user->notify(new PaymentDeclined('annual fee installment', $amount->format(), $attempts < self::MAX_ATTEMPTS ? 'We will try again tomorrow.' : 'Please update your card under Books & auto-ship, then contact support.'));
 
         // TO BE CONFIRMED by William: what happens to membership when a fee cannot be collected.
         return false;

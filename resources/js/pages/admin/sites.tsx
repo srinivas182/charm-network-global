@@ -82,7 +82,7 @@ export default function Sites({
                     <Badge variant="secondary">Screen A19</Badge>
                 </div>
                 <p className="text-muted-foreground max-w-3xl text-sm">
-                    Members publish straight away. Income, lifestyle or health claims and guarantees are blocked at publish, and the member is told
+                    Members publish straight away. Income, lifestyle, or health claims and guarantees are blocked at publish, and the member is told
                     what to change. Check what went live recently and take a site offline if needed; a site you take offline is reviewed before it
                     goes live again. Every decision needs a reason and the member is told.
                 </p>

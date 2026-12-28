@@ -99,7 +99,7 @@ final class PrivacyRequests
         }
 
         if ($blockers !== [] && ! $acceptWarnings) {
-            throw new InvalidArgumentException('Tick the box to confirm you have read the warnings.');
+            throw new InvalidArgumentException('Check the box to confirm you have read the warnings.');
         }
 
         DB::transaction(function () use ($request, $user, $response, $staff): void {

@@ -79,7 +79,7 @@ export default function AddressFields({ value, onChange, errors = {} }: Props) {
                 </div>
                 <div className="grid content-start gap-1.5">
                     <Label htmlFor="ship-postal">
-                        {us ? __('ZIP code') : market && !market.postalRequired ? __('Postcode (optional)') : __('Postcode')}
+                        {us ? __('ZIP code') : market && !market.postalRequired ? __('Postal code (optional)') : __('Postal code')}
                     </Label>
                     <Input id="ship-postal" autoComplete="shipping postal-code" value={value.postal_code} onChange={set('postal_code')} />
                     <InputError message={err('postal_code')} />

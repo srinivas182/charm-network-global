@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
+import { statusLabel as readable } from '@/lib/status-label';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { formatDate, formatDateTime } from '@/types/commerce';
@@ -148,7 +149,7 @@ function RequestCard({ r, kept, errors }: { r: Req; kept: string[]; errors: Reco
                     <CardTitle className="flex flex-wrap items-center gap-2 text-base">
                         {r.type === 'export' ? 'Copy of data' : 'Deletion'} · {r.reference}
                         <Badge variant="outline">{law[r.jurisdiction]}</Badge>
-                        {!open && <Badge variant="outline">{r.status}</Badge>}
+                        {!open && <Badge variant="outline">{readable(r.status)}</Badge>}
                     </CardTitle>
                     <CardDescription>
                         {r.person

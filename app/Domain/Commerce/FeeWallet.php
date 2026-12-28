@@ -8,9 +8,9 @@ use App\Domain\Members\Member;
 use App\Support\Money\Money;
 
 /**
- * Takes annual-fee instalments from a member's withdrawable commissions before the card
+ * Takes annual-fee installments from a member's withdrawable commissions before the card
  * is charged (D12). The wallet arrives with the commission engine in Week 3; until then
- * NoFeeWallet takes nothing and the full instalment goes to the card.
+ * NoFeeWallet takes nothing and the full installment goes to the card.
  */
 interface FeeWallet
 {

@@ -19,13 +19,13 @@ final class ApiSpec
         $paging = ['after' => 'Return records with an id greater than this (use "next_after" from the previous page).', 'limit' => 'Records per page, 1 to 200 (default 100).'];
 
         return [
-            ['path' => '/me', 'scope' => null, 'summary' => 'The key you are using: name, permissions and expiry. Use it to check a connection.', 'filters' => [], 'schema' => null, 'list' => false],
-            ['path' => '/members', 'scope' => 'members.read', 'summary' => 'Members. Email and mobile are included only for keys with members.contact.', 'filters' => ['status' => 'pending, active, dormant, cancelled or forfeited', 'sponsor_id' => 'Only members enrolled by this member', 'updated_since' => 'ISO 8601 time'] + $paging, 'schema' => 'Member', 'list' => true],
+            ['path' => '/me', 'scope' => null, 'summary' => 'The key you are using: name, permissions, and expiry. Use it to check a connection.', 'filters' => [], 'schema' => null, 'list' => false],
+            ['path' => '/members', 'scope' => 'members.read', 'summary' => 'Members. Email and mobile are included only for keys with members.contact.', 'filters' => ['status' => 'pending, active, dormant, cancelled, or forfeited', 'sponsor_id' => 'Only members enrolled by this member', 'updated_since' => 'ISO 8601 time'] + $paging, 'schema' => 'Member', 'list' => true],
             ['path' => '/members/{id}', 'scope' => 'members.read', 'summary' => 'One member by ID.', 'filters' => [], 'schema' => 'Member', 'list' => false],
-            ['path' => '/orders', 'scope' => 'orders.read', 'summary' => 'Books orders (clothing orders stay in Shopify).', 'filters' => ['member_id' => 'One member\'s orders', 'status' => 'pending, paid, failed, voided, refunded or charged_back', 'since' => 'Created at or after (ISO 8601)'] + $paging, 'schema' => 'Order', 'list' => true],
+            ['path' => '/orders', 'scope' => 'orders.read', 'summary' => 'Books orders (clothing orders stay in Shopify).', 'filters' => ['member_id' => 'One member\'s orders', 'status' => 'pending, paid, failed, voided, refunded, or charged_back', 'since' => 'Created at or after (ISO 8601)'] + $paging, 'schema' => 'Order', 'list' => true],
             ['path' => '/commissions', 'scope' => 'commissions.read', 'summary' => 'Commission ledger lines. The ledger is append-only: corrections are new lines that reverse earlier ones (reverses_id).', 'filters' => ['member_id' => 'One member\'s lines', 'kind' => 'books, clothing, reversal, payout, payout_return, chargeback_fee…', 'since' => 'Earned at or after (ISO 8601)'] + $paging, 'schema' => 'Commission', 'list' => true],
             ['path' => '/cycles', 'scope' => 'cycles.read', 'summary' => 'Members\' 30-day cycles.', 'filters' => ['member_id' => 'One member\'s cycles', 'since' => 'Starting on or after (date)'] + $paging, 'schema' => 'Cycle', 'list' => true],
-            ['path' => '/payouts', 'scope' => 'payouts.read', 'summary' => 'Payouts to members.', 'filters' => ['member_id' => 'One member\'s payouts', 'status' => 'pending, sent, paid or failed', 'since' => 'Created at or after (ISO 8601)'] + $paging, 'schema' => 'Payout', 'list' => true],
+            ['path' => '/payouts', 'scope' => 'payouts.read', 'summary' => 'Payouts to members.', 'filters' => ['member_id' => 'One member\'s payouts', 'status' => 'pending, sent, paid, or failed', 'since' => 'Created at or after (ISO 8601)'] + $paging, 'schema' => 'Payout', 'list' => true],
             ['path' => '/events', 'scope' => 'events.read', 'summary' => 'Published and cancelled events (never meeting links or check-in codes).', 'filters' => ['member_id' => 'Events hosted by this member', 'status' => 'published or cancelled', 'since' => 'Starting at or after (ISO 8601)'] + $paging, 'schema' => 'Event', 'list' => true],
         ];
     }
@@ -76,7 +76,7 @@ final class ApiSpec
                 'parameters' => $params,
                 'responses' => [
                     '200' => ['description' => 'OK', 'content' => ['application/json' => ['schema' => $body]]],
-                    '401' => ['description' => 'Missing, wrong, expired or revoked key', 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/Error']]]],
+                    '401' => ['description' => 'Missing, wrong, expired, or revoked key', 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/Error']]]],
                     '403' => ['description' => 'The key lacks the permission', 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/Error']]]],
                     '429' => ['description' => 'More than 120 requests a minute; see Retry-After', 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/Error']]]],
                 ],

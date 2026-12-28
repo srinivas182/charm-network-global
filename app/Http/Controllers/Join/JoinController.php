@@ -270,7 +270,7 @@ final class JoinController
         $data = $request->validate(ShipTo::rules($request->input('ship_to.country'), null) + CardDetails::rules() + [
             'autoship' => ['required', 'boolean'],
             'checkout_key' => ['required', 'uuid'],
-        ] + AutoshipTerms::consentRule() + PurchaseAttestation::rule(), ['autoship_terms.accepted_if' => 'Please tick the box to agree to the auto-ship terms, or choose a one-time purchase.'] + PurchaseAttestation::messages());
+        ] + AutoshipTerms::consentRule() + PurchaseAttestation::rule(), ['autoship_terms.accepted_if' => 'Please check the box to agree to the auto-ship terms, or choose a one-time purchase.'] + PurchaseAttestation::messages());
 
         try {
             [$member, $result] = $checkout->pay(

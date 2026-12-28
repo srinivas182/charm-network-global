@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
+import { statusLabel as readable } from '@/lib/status-label';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { formatDateTime } from '@/types/commerce';
@@ -469,7 +470,7 @@ function Webhooks({ endpoints, events, deliveries }: Props) {
                                         {formatDateTime(d.at)} · {d.attempts} {d.attempts === 1 ? 'try' : 'tries'}
                                         {d.responseStatus !== null && ` · HTTP ${d.responseStatus}`}
                                     </span>
-                                    <Badge className={cn('ml-auto', STATUS[d.status])}>{d.status}</Badge>
+                                    <Badge className={cn('ml-auto', STATUS[d.status])}>{readable(d.status)}</Badge>
                                     {d.status === 'failed' && (
                                         <Button
                                             size="sm"

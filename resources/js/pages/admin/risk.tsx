@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
+import { statusLabel as readable } from '@/lib/status-label';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { formatDateTime } from '@/types/commerce';
@@ -49,7 +50,7 @@ export function RiskBadges({ c }: { c: Pick<RiskRow, 'severity' | 'status' | 'ho
     return (
         <span className="flex flex-wrap gap-1">
             <Badge className={c.severity === 'high' ? 'bg-red-700' : 'bg-amber-700'}>{c.severity}</Badge>
-            <Badge variant="outline">{c.status}</Badge>
+            <Badge variant="outline">{readable(c.status)}</Badge>
             {c.hold && <Badge className="bg-slate-700">payouts held</Badge>}
         </span>
     );
@@ -95,8 +96,8 @@ export default function Risk({ status, counts, cases, rules, settings, lastScan 
                     </div>
                 </div>
                 <p className="text-muted-foreground max-w-3xl text-sm">
-                    Accounts that look linked (same tax number, card, browser or address), self-referral in the same upline, and repeated chargebacks.
-                    Commissions are never changed here: holding cases only pause payouts until a person decides.
+                    Accounts that look linked (same tax number, card, browser, or address), self-referral in the same upline, and repeated
+                    chargebacks. Commissions are never changed here: holding cases only pause payouts until a person decides.
                 </p>
                 {flash.status && (
                     <p className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{flash.status}</p>

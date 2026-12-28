@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { formatCents } from '@/lib/money';
+import { statusLabel as readable } from '@/lib/status-label';
 import { type SharedData } from '@/types';
 import { formatDate, formatDateTime } from '@/types/commerce';
 import { Head, router, usePage } from '@inertiajs/react';
@@ -39,7 +40,7 @@ interface Props {
 const types: Record<OverrideType, { label: string; note: string }> = {
     extend_restart: { label: 'Extend restart window', note: 'Give a forfeiting member more time to buy back in.' },
     keep_position: { label: 'Keep position', note: 'Stop the forfeit of this position until the expiry date.' },
-    waive_instalment: { label: 'Waive an instalment', note: 'Mark one annual-fee instalment as waived.' },
+    waive_instalment: { label: 'Waive an installment', note: 'Mark one annual-fee installment as waived.' },
 };
 
 /** A9 · Member overrides. */
@@ -90,7 +91,7 @@ export default function Overrides({ member, search, overrides }: Props) {
                         <CardHeader>
                             <CardTitle>
                                 {member.name} <span className="text-muted-foreground font-normal">#{member.id}</span>{' '}
-                                <Badge variant="outline">{member.status}</Badge>
+                                <Badge variant="outline">{readable(member.status)}</Badge>
                             </CardTitle>
                             <CardDescription>
                                 Restart deadline: {member.restartDeadline ? formatDate(member.restartDeadline) : 'none'} · Fees due:{' '}
@@ -118,7 +119,7 @@ export default function Overrides({ member, search, overrides }: Props) {
                                 )}
                                 {type === 'waive_instalment' && (
                                     <>
-                                        <Label htmlFor="fee">Instalment</Label>
+                                        <Label htmlFor="fee">Installment</Label>
                                         <select
                                             id="fee"
                                             className="border-input bg-background h-10 rounded-md border px-3 text-sm"

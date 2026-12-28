@@ -113,7 +113,7 @@ export default function AutoPayoutsCard({ auto, errors }: { auto: AutoPayouts; e
                         <Wallet className="size-4" /> Record funding
                     </Button>
                     <Button variant="outline" onClick={() => setPanel(panel === 'settings' ? null : 'settings')}>
-                        {running ? <PauseCircle className="size-4" /> : <PlayCircle className="size-4" />} Schedule, limit or pause
+                        {running ? <PauseCircle className="size-4" /> : <PlayCircle className="size-4" />} Schedule, limit, or pause
                     </Button>
                 </div>
 

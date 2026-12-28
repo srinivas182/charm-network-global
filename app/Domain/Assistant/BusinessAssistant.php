@@ -46,9 +46,9 @@ final class BusinessAssistant
 
     /** How-to answers: [words, title, steps, screen url, capability]. */
     private const HOWTO = [
-        ['refund', 'Refund an order', 'Open Refunds & clawbacks, find the order, choose full or partial and give a reason. Commissions on it are reversed automatically.', '/admin/refunds', Capability::RefundOrders],
+        ['refund', 'Refund an order', 'Open Refunds & clawbacks, find the order, choose full or partial, and give a reason. Commissions on it are reversed automatically.', '/admin/refunds', Capability::RefundOrders],
         ['move', 'Move a member in the tree', 'Only the Owner can move members. Open the member in Members, choose Move, and give the reason; it is audited.', '/admin/members', Capability::MoveMembers],
-        ['override', 'Set a member override', 'Open Member overrides, pick the member and the rule to override, set dates and a reason.', '/admin/overrides', Capability::SetOverrides],
+        ['override', 'Set a member override', 'Open Member overrides, pick the member and the rule to override, and set dates and a reason.', '/admin/overrides', Capability::SetOverrides],
         ['comp plan', 'Change the comp plan', 'Open Comp plan settings, try the change in the simulator first, then save a new version with a start date.', '/admin/comp-plan', Capability::ChangeCompPlan],
         ['staff', 'Invite staff or change roles', 'Open Staff roles, invite by email, and choose a role. They set a password and sign in with an SMS code.', '/admin/staff', Capability::ManageStaff],
         ['key', 'Add provider keys (NMI, Avalara, Lulu, Shopify, Twilio, email)', 'Open Integrations health, choose the provider, follow the steps to get the keys, save and test them in Sandbox, then Go live.', '/admin/integrations', Capability::ManageIntegrations],

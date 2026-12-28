@@ -111,7 +111,7 @@ final class RunDaily extends Command
                 ['Cycles rolled / dormant', "{$closed['rolled']} / {$closed['dormant']}"],
                 ['Forfeited', (string) $forfeited],
                 ['Auto-ships approved / declined', "{$renewals['approved']} / {$renewals['declined']}"],
-                ['Instalments paid / failed', "{$feeRun['paid']} / {$feeRun['failed']}"],
+                ['Installments paid / failed', "{$feeRun['paid']} / {$feeRun['failed']}"],
                 ['Reminders sent', (string) $reminders],
                 ['Automatic payouts', $autoPayouts['ran'] ? "{$autoPayouts['paid']} sent, {$autoPayouts['leftForFinance']} left for Finance" : 'not a payout day'],
             ]);

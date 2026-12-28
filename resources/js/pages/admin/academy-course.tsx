@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
+import { statusLabel as readable } from '@/lib/status-label';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
@@ -238,7 +239,7 @@ export default function AdminAcademyCourse({ course, lessons, paths }: Props) {
             <div className="flex flex-1 flex-col gap-4 p-4 md:p-6">
                 <div className="flex flex-wrap items-center gap-3">
                     <h1 className="text-2xl font-semibold tracking-tight">{course.title.en}</h1>
-                    <Badge className={published ? 'bg-emerald-700' : 'bg-slate-600'}>{course.status}</Badge>
+                    <Badge className={published ? 'bg-emerald-700' : 'bg-slate-600'}>{readable(course.status)}</Badge>
                     {published && (
                         <a href={`/academy/${course.slug}`} target="_blank" rel="noreferrer" className="ml-auto text-sm underline underline-offset-4">
                             View as a member

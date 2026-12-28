@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { formatCents } from '@/lib/money';
+import { statusLabel as readable } from '@/lib/status-label';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { emptyAddress, formatDateTime, type Address } from '@/types/commerce';
@@ -171,7 +172,7 @@ export default function BooksOrders({ orders, filter, search, stats, product, ca
                                             <td className="py-2 whitespace-nowrap">{sourceLabel[o.source]}</td>
                                             <td className="py-2 text-right tabular-nums">{formatCents(o.totalCents)}</td>
                                             <td className={cn('py-2 pl-4 whitespace-nowrap', o.status === 'failed' && 'text-red-700')}>
-                                                {ORDER_STATUS[o.status] ?? o.status}
+                                                {ORDER_STATUS[o.status] ?? readable(o.status)}
                                             </td>
                                             <td className={cn('py-2 whitespace-nowrap capitalize', o.taxStatus === 'failed' && 'text-red-700')}>
                                                 {o.taxStatus}
@@ -267,7 +268,7 @@ function ProductCard({ product, canManage }: { product: Props['product']; canMan
                 </CardTitle>
                 <CardDescription>
                     Every paid Books order prints this book. Find the spec code (pod package ID) with Lulu&apos;s pricing calculator once you choose
-                    trim size, paper, binding and colour; upload the print-ready interior and cover PDFs. Lulu downloads them through a private link
+                    trim size, paper, binding, and color; upload the print-ready interior and cover PDFs. Lulu downloads them through a private link
                     that expires.
                 </CardDescription>
             </CardHeader>
