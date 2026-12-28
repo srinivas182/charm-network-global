@@ -104,7 +104,7 @@ final class Webhooks
         return $delivery;
     }
 
-    /** Sends a delivery again (same event id, so the receiver can recognise it). */
+    /** Sends a delivery again (same event id, so the receiver can recognize it). */
     public function resend(WebhookDelivery $delivery, User $actor): void
     {
         $delivery->forceFill(['status' => WebhookDelivery::PENDING])->save();

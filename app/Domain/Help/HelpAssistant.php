@@ -208,7 +208,7 @@ final class HelpAssistant
                     'in_production', 'created' => $t('It is being printed. Printing usually takes a few working days before it ships.'),
                     'queued' => $t('It is waiting to go to print.'),
                     'problem' => $t('There is a problem with it. Please talk to a person so we can fix it.'),
-                    'cancelled' => $t('It was cancelled.'),
+                    'cancelled' => $t('It was canceled.'),
                     default => $o['status'] === 'paid' ? $t('It is paid and on its way to print.') : $t('Its payment status is :status.', ['status' => $o['status']]),
                 };
 

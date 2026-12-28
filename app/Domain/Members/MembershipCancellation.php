@@ -68,7 +68,7 @@ final class MembershipCancellation
         }
 
         $member->loadMissing('user');
-        $result = $this->refunds->refund($order, 'Cancelled by the member within 3 business days of joining', $member->user, atGateway: true, cancelMembership: true);
+        $result = $this->refunds->refund($order, 'Canceled by the member within 3 business days of joining', $member->user, atGateway: true, cancelMembership: true);
 
         if (! $result->approved()) {
             throw new InvalidArgumentException('The refund could not be completed: '.$result->memberMessage().' Please contact Support.');

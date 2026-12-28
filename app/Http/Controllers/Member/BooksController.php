@@ -182,9 +182,9 @@ final class BooksController
     public function cancel(Request $request): RedirectResponse
     {
         $data = $request->validate(['reason' => ['nullable', 'string', 'max:500']]);
-        $this->autoship->cancel($this->subscription($request), (string) ($data['reason'] ?? 'Cancelled by member'));
+        $this->autoship->cancel($this->subscription($request), (string) ($data['reason'] ?? 'Canceled by member'));
 
-        return back()->with('status', __('Auto-ship cancelled. Buy one Books Package in each 30-day cycle to stay active and keep clothing earnings.'));
+        return back()->with('status', __('Auto-ship canceled. Buy one Books Package in each 30-day cycle to stay active and keep clothing earnings.'));
     }
 
     private function subscription(Request $request): Subscription

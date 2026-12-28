@@ -44,7 +44,7 @@ export default function Celebrations({ tab, mine, all, team, wall, wallEnabled, 
                 <div className="flex flex-wrap items-center gap-3">
                     <h1 className="text-2xl font-semibold tracking-tight">{__('Celebrations')}</h1>
                     <span className="text-muted-foreground text-sm">
-                        {__('Badges for buying, learning, serving customers and helping others. Never for income.')}
+                        {__('Badges for buying, learning, serving customers, and helping others. Never for income.')}
                     </span>
                     <nav aria-label={__('Celebration sections')} className="ml-auto flex gap-1 rounded-lg border p-1">
                         {tabs.map(([key, label]) => (

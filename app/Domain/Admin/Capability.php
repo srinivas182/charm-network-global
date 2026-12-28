@@ -68,11 +68,11 @@ enum Capability: string
             self::ReviewSites => 'Review and unpublish member websites',
             self::ManageAcademy => 'Write and publish Academy courses',
             self::ManageRecognition => 'Recognition settings and the company wall',
-            self::ManageComms => 'Announcements, broadcast and event review',
+            self::ManageComms => 'Announcements, broadcast, and event review',
             self::ManageHelp => 'Help center articles and assistant questions',
             self::ManageApi => 'API keys and webhooks (CNG\'s own tools)',
-            self::ManageMarkets => 'Countries: open, close and set up markets',
-            self::ManageWebsite => 'Edit the public website, blog and pictures',
+            self::ManageMarkets => 'Countries: open, close, and set up markets',
+            self::ManageWebsite => 'Edit the public website, blog, and pictures',
             self::AnswerSupport => 'Read and answer member support tickets',
         };
     }

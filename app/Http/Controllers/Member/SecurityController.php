@@ -118,7 +118,7 @@ final class SecurityController
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('home')->with('status', __('Your membership is cancelled and :amount is being refunded to your card. Your bank decides how soon it shows on your statement.', ['amount' => $refund->format()]));
+        return redirect()->route('home')->with('status', __('Your membership is canceled and :amount is being refunded to your card. Your bank decides how soon it shows on your statement.', ['amount' => $refund->format()]));
     }
 
     /**

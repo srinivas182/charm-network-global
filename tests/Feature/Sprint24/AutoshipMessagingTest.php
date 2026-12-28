@@ -41,7 +41,7 @@ it('records the terms version and sends a confirmation email the member can keep
             && $n->terms['cycleDays'] === 30
             && str_contains($mail, 'every 30 days')
             && str_contains($mail, 'one click any time before your next charge') // 25b wording
-            && str_contains($mail, 'not required to join, earn commissions or advance in rank')
+            && str_contains($mail, 'not required to join, earn commissions, or advance in rank')
             && str_contains($mail, 'We email you 3 days before every charge');
     });
 });

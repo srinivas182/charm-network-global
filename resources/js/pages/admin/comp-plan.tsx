@@ -114,7 +114,7 @@ export default function CompPlan({ versions, rules, timezone, timezones, canChan
                             </Card>
                             <Card>
                                 <CardHeader>
-                                    <CardTitle className="text-base">Cycles, status and deflation</CardTitle>
+                                    <CardTitle className="text-base">Cycles, status, and deflation</CardTitle>
                                 </CardHeader>
                                 <CardContent>
                                     <Row label="Cycle length" value={`${live.settings.cycle.days} days`} />
@@ -122,7 +122,7 @@ export default function CompPlan({ versions, rules, timezone, timezones, canChan
                                     <Row label="Commission hold" value={`${live.settings.payouts.hold_days} days`} />
                                     <Row
                                         label="Clothing qualification"
-                                        value={`Auto-ship + clothing ≥ ${formatCents(live.settings.clothing.qualifying_min_cents)}`}
+                                        value={`${rules.clothing_requires_autoship ? 'Books auto-ship' : 'A Books purchase this cycle'} + own clothing ≥ ${formatCents(live.settings.clothing.qualifying_min_cents)}`}
                                     />
                                     <Row label="Root sponsor" value={`ID ${live.settings.root_member_id}`} />
                                     <Row label="Deflation bracket (Levels 2–5)" value={formatCents(live.settings.deflation.bracket_cents)} />

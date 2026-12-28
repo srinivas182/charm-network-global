@@ -82,7 +82,7 @@ export default function Security({
                                 <CardTitle className="flex items-center gap-2 text-base">
                                     <Laptop className="size-4" /> {__("Where you're signed in")}
                                 </CardTitle>
-                                <CardDescription>{__("Don't recognise one? Sign it out, then change your password.")}</CardDescription>
+                                <CardDescription>{__("Don't recognize one? Sign it out, then change your password.")}</CardDescription>
                             </div>
                             <div className="flex shrink-0 flex-col items-end gap-1.5">
                                 <Button
@@ -167,7 +167,7 @@ export default function Security({
                         <CardTitle className="text-base">{__('Marketing messages')}</CardTitle>
                         <CardDescription>
                             {__(
-                                'Sign-in codes, receipts and account notices are not marketing and always arrive. You can change these choices at any time.',
+                                'Sign-in codes, receipts, and account notices are not marketing and always arrive. You can change these choices at any time.',
                             )}
                         </CardDescription>
                     </CardHeader>
@@ -254,7 +254,7 @@ function DataCard({
                             ) : (
                                 <p>
                                     {__(
-                                        'Our team reviews deletion requests and replies within 45 days. Once carried out you can no longer sign in, auto-ship stops and saved cards are removed. Any commissions still owed should be paid out first.',
+                                        'Our team reviews deletion requests and replies within 45 days. Once carried out you can no longer sign in, auto-ship stops, and saved cards are removed. Any commissions still owed should be paid out first.',
                                     )}
                                 </p>
                             )}

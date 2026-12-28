@@ -6,7 +6,7 @@ namespace App\Domain\Sites;
 
 /**
  * What a member website can be built from: eight designs (Minimal added in Sprint 24a; Elegant, Fresh,
- * Boutique and Spotlight in 25g), a curated colour palette, two type styles, the section types and
+ * Boutique and Spotlight in 25g), a curated color palette, two type styles, the section types and
  * their layouts, CNG-approved banners, and the FAQ answers CNG approves. Keeping choices curated is
  * what keeps every site professional, whoever builds it.
  */

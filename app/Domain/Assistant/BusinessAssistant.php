@@ -47,22 +47,22 @@ final class BusinessAssistant
     /** How-to answers: [words, title, steps, screen url, capability]. */
     private const HOWTO = [
         ['refund', 'Refund an order', 'Open Refunds & clawbacks, find the order, choose full or partial and give a reason. Commissions on it are reversed automatically.', '/admin/refunds', Capability::RefundOrders],
-        ['move', 'Move a member in the tree', 'Only the Owner can move members. Open the member in Members, choose Move and give the reason; it is audited.', '/admin/members', Capability::MoveMembers],
+        ['move', 'Move a member in the tree', 'Only the Owner can move members. Open the member in Members, choose Move, and give the reason; it is audited.', '/admin/members', Capability::MoveMembers],
         ['override', 'Set a member override', 'Open Member overrides, pick the member and the rule to override, set dates and a reason.', '/admin/overrides', Capability::SetOverrides],
         ['comp plan', 'Change the comp plan', 'Open Comp plan settings, try the change in the simulator first, then save a new version with a start date.', '/admin/comp-plan', Capability::ChangeCompPlan],
-        ['staff', 'Invite staff or change roles', 'Open Staff roles, invite by email and choose a role. They set a password and sign in with an SMS code.', '/admin/staff', Capability::ManageStaff],
+        ['staff', 'Invite staff or change roles', 'Open Staff roles, invite by email, and choose a role. They set a password and sign in with an SMS code.', '/admin/staff', Capability::ManageStaff],
         ['key', 'Add provider keys (NMI, Avalara, Lulu, Shopify, Twilio, email)', 'Open Integrations health, choose the provider, follow the steps to get the keys, save and test them in Sandbox, then Go live.', '/admin/integrations', Capability::ManageIntegrations],
         ['twilio', 'Turn on real SMS codes', 'Add the Twilio keys in Integrations health (or the TWILIO_* deploy secrets) and switch it live. Test mode (code 123456) ends.', '/admin/integrations', Capability::ManageIntegrations],
-        ['kyc', 'Approve KYC and tax forms', 'Open KYC & retail logs, review the documents and approve or reject with a reason.', '/admin/kyc', Capability::ReviewKyc],
-        ['privacy', 'Handle a privacy request', 'Open Privacy requests, check the identity, then complete, deny or extend within the legal deadline.', '/admin/privacy', Capability::ManagePrivacy],
+        ['kyc', 'Approve KYC and tax forms', 'Open KYC & retail logs, review the documents, and approve or reject with a reason.', '/admin/kyc', Capability::ReviewKyc],
+        ['privacy', 'Handle a privacy request', 'Open Privacy requests, check the identity, then complete, deny, or extend within the legal deadline.', '/admin/privacy', Capability::ManagePrivacy],
         ['disclosure', 'Publish the Income Disclosure Statement', 'Open Income disclosure, build this year\'s figures, have counsel approve the wording, then publish.', '/admin/income-disclosure', Capability::ManageDisclosure],
         ['website', 'Edit the website or write a blog post', 'Open Website & blog, edit a page with blocks (drag to reorder) or write a post, preview, then publish.', '/admin/website', Capability::ManageWebsite],
         ['page', 'Add a page to the website', 'Open Website & blog → New page, add blocks, choose the menu, then publish.', '/admin/website', Capability::ManageWebsite],
         ['country', 'Open a new country', 'Open Countries, check the duties notice and currency, then open it. Waiting-list people are told by email.', '/admin/countries', Capability::ManageMarkets],
-        ['announcement', 'Send an announcement', 'Open Communications → Announcements, write it, choose who gets it and schedule or send.', '/admin/comms', Capability::ManageComms],
+        ['announcement', 'Send an announcement', 'Open Communications → Announcements, write it, choose who gets it, and schedule or send.', '/admin/comms', Capability::ManageComms],
         ['course', 'Publish a training course', 'Open Academy, create the course and lessons, then publish.', '/admin/academy', Capability::ManageAcademy],
-        ['payout', 'Send payouts', 'Open Escrow & payouts, check the released balances, fund the batch and send it to the payout provider.', '/admin/payouts', Capability::ManagePayouts],
-        ['help article', 'Write a help article', 'Open Help center, add an article in English and Spanish, link a screen and publish.', '/admin/help', Capability::ManageHelp],
+        ['payout', 'Send payouts', 'Open Escrow & payouts, check the released balances, fund the batch, and send it to the payout provider.', '/admin/payouts', Capability::ManagePayouts],
+        ['help article', 'Write a help article', 'Open Help center, add an article in English and Spanish, link a screen, and publish.', '/admin/help', Capability::ManageHelp],
     ];
 
     /** Questions about what members will or could earn are never answered with a figure. */
@@ -127,7 +127,7 @@ final class BusinessAssistant
                 return $this->reply("{$title}: {$steps}", [], [['label' => 'Open the screen', 'url' => $url]]);
             }
 
-            return $this->reply('I can answer questions about members, joins, sales, commissions, money owed, problems and risk, or tell you where to do something. Try one of these:', [], [], $this->suggestions($staff));
+            return $this->reply('I can answer questions about members, joins, sales, commissions, money owed, problems, and risk, or tell you where to do something. Try one of these:', [], [], $this->suggestions($staff));
         }
 
         $facts = [];

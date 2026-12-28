@@ -24,7 +24,7 @@ final class Anonymizer
 {
     public const KEPT = [
         'Orders and sales-tax records (state and ZIP kept, name and street removed): tax law',
-        'Commission, payout and fee records under the member number: tax and accounting law',
+        'Commission, payout, and fee records under the member number: tax and accounting law',
         'Tax forms (W-9 / W-8BEN): IRS record-keeping rules',
         'Proof of marketing consent and the audit log: to show the law was followed',
     ];

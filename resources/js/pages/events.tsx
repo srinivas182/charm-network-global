@@ -45,7 +45,9 @@ function EventCard({ e }: { e: EventRow }) {
                                     <PlayCircle className="size-3" /> {__('Replay')}
                                 </Badge>
                             )}
-                            {e.language === 'es' && <Badge variant="outline">Español</Badge>}
+                            <Badge variant="outline" lang={e.language}>
+                                {e.language === 'es' ? 'Español' : 'English'}
+                            </Badge>
                         </div>
                     </div>
                 </CardContent>
@@ -68,9 +70,16 @@ export default function Events({
     canHost: boolean;
     inPerson: boolean;
 }) {
-    const { flash } = usePage<SharedData>().props;
+    const { flash, locale: language } = usePage<SharedData>().props;
     const [host, setHost] = useState(false);
     const locale = useLocaleTag();
+    // Test observation 27 Dec: Spanish events showed while English was chosen. The list follows the chosen
+    // language by default; "All languages" shows the rest, each card labeled with its language.
+    const [allLanguages, setAllLanguages] = useState(false);
+    const mine = (list: EventRow[]) => (allLanguages ? list : list.filter((e) => e.language === language));
+    const shownUpcoming = mine(upcoming);
+    const shownPast = mine(past);
+    const hidden = upcoming.length + past.length - shownUpcoming.length - shownPast.length;
 
     return (
         <AppLayout breadcrumbs={[{ title: __('Events'), href: '/events' }]}>
@@ -78,7 +87,7 @@ export default function Events({
             <div className="flex flex-1 flex-col gap-5 p-4 md:p-6">
                 <div className="flex flex-wrap items-center gap-3">
                     <h1 className="text-2xl font-semibold tracking-tight">{__('Events')}</h1>
-                    <span className="text-muted-foreground text-sm">{__('Trainings, launches and get-togethers from CNG and your leaders.')}</span>
+                    <span className="text-muted-foreground text-sm">{__('Trainings, launches, and get-togethers from CNG and your leaders.')}</span>
                     {canHost && (
                         <button
                             type="button"
@@ -106,15 +115,35 @@ export default function Events({
                     </Card>
                 )}
 
+                <div className="flex flex-wrap items-center gap-2 text-sm" role="group" aria-label={__('Event language')}>
+                    {[false, true].map((all) => (
+                        <button
+                            key={String(all)}
+                            type="button"
+                            aria-pressed={allLanguages === all}
+                            onClick={() => setAllLanguages(all)}
+                            className={cn(
+                                'rounded-full border px-3 py-1',
+                                allLanguages === all ? 'border-primary bg-primary text-primary-foreground' : 'hover:bg-muted',
+                            )}
+                        >
+                            {all ? __('All languages') : __('In my language')}
+                        </button>
+                    ))}
+                    {!allLanguages && hidden > 0 && (
+                        <span className="text-muted-foreground">{__(':count more in another language', { count: hidden })}</span>
+                    )}
+                </div>
+
                 <section className="grid gap-3">
                     <h2 className="text-lg font-semibold">{__('Coming up')}</h2>
-                    {upcoming.length === 0 ? (
+                    {shownUpcoming.length === 0 ? (
                         <p className="text-muted-foreground flex items-center gap-2 text-sm">
                             <CalendarDays className="size-4" aria-hidden /> {__('No events planned yet.')}
                         </p>
                     ) : (
                         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                            {upcoming.map((e) => (
+                            {shownUpcoming.map((e) => (
                                 <EventCard key={e.id} e={e} />
                             ))}
                         </div>
@@ -149,7 +178,7 @@ export default function Events({
                                                   ? __('Live')
                                                   : e.status === 'rejected'
                                                     ? __('Not approved')
-                                                    : __('Cancelled')}
+                                                    : __('Canceled')}
                                         </Badge>
                                     </Link>
                                 </li>
@@ -158,11 +187,11 @@ export default function Events({
                     </section>
                 )}
 
-                {past.length > 0 && (
+                {shownPast.length > 0 && (
                     <section className="grid gap-3">
                         <h2 className="text-lg font-semibold">{__('Past events')}</h2>
                         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                            {past.map((e) => (
+                            {shownPast.map((e) => (
                                 <EventCard key={e.id} e={e} />
                             ))}
                         </div>

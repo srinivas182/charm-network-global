@@ -23,7 +23,7 @@ use InvalidArgumentException;
  *
  * Who is credited, in order:
  *  1. The buyer's own member account: their own purchase, which counts for their clothing rank
- *     in the open cycle (mid-cycle upgrades never reset it). Recognised by a verified account
+ *     in the open cycle (mid-cycle upgrades never reset it). Recognized by a verified account
  *     email, or by the member's own link on the cart together with their account email (a member
  *     shopping from their back office before their email is verified).
  *  2. Otherwise the member whose link (?ref=) the buyer used, stored on the cart: a retail sale.
@@ -111,7 +111,7 @@ final class ShopifyOrderSync
         }
 
         if (! $member->canSponsor()) {
-            throw new InvalidArgumentException('That member is forfeited or cancelled and cannot be credited.');
+            throw new InvalidArgumentException('That member is forfeited or canceled and cannot be credited.');
         }
 
         $from = $order->credited_member_id;
@@ -160,7 +160,7 @@ final class ShopifyOrderSync
         $order->forceFill(['buyer_member_id' => null, 'credited_member_id' => null, 'attribution' => ShopifyOrder::NONE]);
     }
 
-    /** Only a member's own purchases count towards their clothing rank. */
+    /** Only a member's own purchases count toward their clothing rank. */
     private function cycleFor(ShopifyOrder $order): ?int
     {
         if ($order->buyer_member_id === null) {

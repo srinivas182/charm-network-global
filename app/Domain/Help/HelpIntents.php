@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Help;
 
 /**
- * Recognises questions about the member's own account (English and Spanish), so they are
+ * Recognizes questions about the member's own account (English and Spanish), so they are
  * answered from their records rather than guessed. Order matters: the first match wins.
  */
 final class HelpIntents

@@ -31,7 +31,7 @@ final class CompPlanController
     public function show(CompPlanRepository $plans, TimeZoneSetting $timezone): Response
     {
         return Inertia::render('admin/comp-plan', [
-            'screen' => ['route' => 'comp-plan', 'code' => 'A10', 'title' => 'Comp plan settings', 'purpose' => 'The versioned compensation plan, its business rules and the platform time zone.', 'week' => 2],
+            'screen' => ['route' => 'comp-plan', 'code' => 'A10', 'title' => 'Comp plan settings', 'purpose' => 'The versioned compensation plan, its business rules, and the platform time zone.', 'week' => 2],
             'versions' => CompPlanVersion::query()->orderByDesc('effective_at')->orderByDesc('id')
                 ->get(['id', 'version', 'status', 'effective_at', 'activated_at', 'notes', 'settings']),
             'rules' => $plans->current()->rules(),

@@ -86,7 +86,7 @@ final class AlertPreferences
 
     public const SMS_ALERTS = 'sms_alerts';
 
-    public const TEXTS_WORDING = 'Yes, Charm Network Global may text me account alerts (payments, payouts, my team and my cycle) at my mobile number. Message and data rates may apply; frequency varies. Reply STOP to opt out, HELP for help.';
+    public const TEXTS_WORDING = 'Yes, Charm Network Global may text me account alerts (payments, payouts, my team, and my cycle) at my mobile number. Message and data rates may apply; frequency varies. Reply STOP to opt out, HELP for help.';
 
     public function allowTexts(User $user, bool $on, ?string $ip): void
     {

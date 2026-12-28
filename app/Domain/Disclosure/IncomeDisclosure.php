@@ -76,7 +76,7 @@ final class IncomeDisclosure extends Model
     {
         return 'The figures below show what members of Charm Network Global actually earned in commissions during the period, '
             .'taken directly from our commission records. They include every member, including those who earned nothing. '
-            .'They are not a promise or a guarantee of what you will earn. Your results depend on your own effort, skills and many other factors. '
+            .'They are not a promise or a guarantee of what you will earn. Your results depend on your own effort, skills, and many other factors. '
             ."Earnings shown are before any business expenses, such as your Books Package and membership, which are shown separately.\n\n"
             .self::COUNSEL_MARKER.' Final legal wording to be supplied by CNG\'s counsel.';
     }

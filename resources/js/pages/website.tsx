@@ -113,7 +113,7 @@ const LAYOUT_NAMES: Record<string, string> = {
     auto: 'As the design',
     'photo-right': 'Photo on the right',
     'photo-left': 'Photo on the left',
-    centered: 'Centred',
+    centered: 'Centered',
     left: 'Left aligned',
     'image-left': 'Picture on the left',
     'image-right': 'Picture on the right',
@@ -124,16 +124,16 @@ const LAYOUT_NAMES: Record<string, string> = {
 
 const TEMPLATES: Record<string, { name: string; text: string }> = {
     modern: { name: 'Modern', text: 'Clean and bright, your photo beside your headline.' },
-    classic: { name: 'Classic', text: 'Warm and elegant, centred, with a round photo.' },
+    classic: { name: 'Classic', text: 'Warm and elegant, centered, with a round photo.' },
     bold: { name: 'Bold', text: 'Dark and striking, big type for a confident look.' },
     minimal: { name: 'Minimal', text: 'Quiet and simple: lots of white space, products first.' },
-    elegant: { name: 'Elegant', text: 'Cream and gold, an arched photo and fine lines.' },
+    elegant: { name: 'Elegant', text: 'Cream and gold, an arched photo, and fine lines.' },
     fresh: { name: 'Fresh', text: 'Light and friendly, a round photo on the left.' },
     boutique: { name: 'Boutique', text: 'Fashion style: a large photo and the clothing first.' },
-    spotlight: { name: 'Spotlight', text: 'A bold colour band with you in the centre.' },
+    spotlight: { name: 'Spotlight', text: 'A bold color band with you in the center.' },
 };
 
-/** Choosing a design also applies its colour and heading style; both can be changed afterwards. */
+/** Choosing a design also applies its color and heading style; both can be changed afterwards. */
 const TEMPLATE_THEME: Record<string, SiteContent['theme']> = {
     modern: { accent: 'crimson', font: 'sans' },
     classic: { accent: 'noir', font: 'serif' },
@@ -439,8 +439,15 @@ function Builder({ site, preview, library, link, canPublish, academyGate }: Prop
     const blocked = saving === 'saving' || saving === 'error';
 
     return (
-        <div className="grid gap-4 xl:grid-cols-[400px_minmax(0,1fr)]">
-            <div className="grid content-start gap-4">
+        // Test observation 27 Dec: separate scrolling. On wide screens the editor scrolls in its own column and
+        // the preview stays in view; on smaller screens the preview follows the editor.
+        <div className="grid gap-4 xl:grid-cols-[400px_minmax(0,1fr)] xl:items-start">
+            <div
+                className="grid content-start gap-4 xl:sticky xl:top-4 xl:max-h-[calc(100vh-2rem)] xl:overflow-y-auto xl:overscroll-contain xl:pr-2"
+                aria-label={__('Website editor')}
+                role="region"
+                tabIndex={-1}
+            >
                 <Card>
                     <CardContent className="grid gap-3 pt-6">
                         <div className="flex flex-wrap items-center gap-2">
@@ -478,7 +485,7 @@ function Builder({ site, preview, library, link, canPublish, academyGate }: Prop
                                     ))}
                                 </ul>
                                 <p className="mt-1 text-xs">
-                                    {__('Talk about the products and your story. Avoid promising income, results or a lifestyle.')}
+                                    {__('Talk about the products and your story. Avoid promising income, results, or a lifestyle.')}
                                 </p>
                             </div>
                         )}
@@ -584,7 +591,7 @@ function Builder({ site, preview, library, link, canPublish, academyGate }: Prop
                         ))}
                     </div>
                     <fieldset>
-                        <legend className="mb-2 text-sm font-medium">{__('Colour')}</legend>
+                        <legend className="mb-2 text-sm font-medium">{__('Color')}</legend>
                         <div className="flex flex-wrap gap-2">
                             {library.accents.map((a) => (
                                 <button
@@ -731,7 +738,7 @@ function Builder({ site, preview, library, link, canPublish, academyGate }: Prop
                 </Panel>
             </div>
 
-            <div className="grid content-start gap-2 xl:sticky xl:top-4">
+            <div className="grid content-start gap-2 xl:sticky xl:top-4 xl:self-start">
                 <div className="flex items-center gap-2">
                     <span className="text-muted-foreground text-sm">{__('Live preview')}</span>
                     <div className="ml-auto flex gap-1 rounded-lg border p-1">

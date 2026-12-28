@@ -76,7 +76,7 @@ final class ComplianceController
             'country.not_in' => 'US persons complete a W-9.',
             'certify.accepted' => 'Please confirm the certification to sign.',
             'country.regex' => 'Enter the two-letter country code, letters only (for example CA or GB).',
-            'address.postal_code.regex' => $w9 ? 'Enter a 5-digit ZIP code, for example 35209 or 35209-1234.' : 'Enter a valid postal code: letters, numbers, spaces and hyphens only.',
+            'address.postal_code.regex' => $w9 ? 'Enter a 5-digit ZIP code, for example 35209, or 35209-1234.' : 'Enter a valid postal code: letters, numbers, spaces, and hyphens only.',
         ], [
             // Plain names in messages instead of field keys like "address.line1" (test observation).
             'form' => __('form'), 'legal_name' => __('legal name'), 'business_name' => __('business name'), 'tax_classification' => __('tax classification'),

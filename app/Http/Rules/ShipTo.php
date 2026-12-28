@@ -46,7 +46,7 @@ final class ShipTo
         }
         // Formats where we know them (test observations: "----" or a South African province on a US address).
         $code = is_string($country) ? strtoupper($country) : '';
-        [$pattern, $hint] = self::POSTAL[$code] ?? ['/^[A-Za-z0-9][A-Za-z0-9 \-]{0,11}$/', 'Enter a valid postal code: letters, numbers, spaces and hyphens only.'];
+        [$pattern, $hint] = self::POSTAL[$code] ?? ['/^[A-Za-z0-9][A-Za-z0-9 \-]{0,11}$/', 'Enter a valid postal code: letters, numbers, spaces, and hyphens only.'];
         $rules[$prefix.'postal_code'][] = function (string $attribute, mixed $value, Closure $fail) use ($pattern, $hint): void {
             if (is_string($value) && trim($value) !== '' && preg_match($pattern, trim($value)) !== 1) {
                 $fail(__($hint));
@@ -56,7 +56,7 @@ final class ShipTo
             $regions = self::REGIONS[$code];
             $rules[$prefix.'region'][] = function (string $attribute, mixed $value, Closure $fail) use ($regions, $code): void {
                 if (is_string($value) && $value !== '' && ! in_array(strtoupper(trim($value)), $regions, true)) {
-                    $fail($code === 'US' ? __('Use the two-letter state code, for example AL, CA or NY.') : __('Use the two-letter province code, for example ON or BC.'));
+                    $fail($code === 'US' ? __('Use the two-letter state code, for example AL, CA, or NY.') : __('Use the two-letter province code, for example ON or BC.'));
                 }
             };
         }

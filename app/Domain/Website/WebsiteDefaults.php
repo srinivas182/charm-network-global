@@ -47,7 +47,7 @@ final class WebsiteDefaults
             'the-books' => ['kind' => 'page', 'nav' => 'header', 'order' => 20, 'content' => ['en' => $this->booksEn(), 'es' => null]],
             'opportunity' => ['kind' => 'page', 'nav' => 'header', 'order' => 30, 'content' => ['en' => $this->opportunityEn(), 'es' => null]],
             'contact' => ['kind' => 'page', 'nav' => 'header', 'order' => 40, 'content' => ['en' => $this->contactEn(), 'es' => null]],
-            'privacy' => $this->legal(10, 'Privacy Policy', 'How Charm Network Global collects, uses and protects personal information.', $this->privacy()),
+            'privacy' => $this->legal(10, 'Privacy Policy', 'How Charm Network Global collects, uses, and protects personal information.', $this->privacy()),
             'terms' => $this->legal(20, 'Terms of Use', 'The terms for using the Charm Network Global website and back office.', $this->terms()),
             'policies' => $this->legal(30, 'Policies & Procedures', 'The rules every Charm Network Global distributor agrees to follow.', $this->policies()),
             'refunds' => $this->legal(40, 'Refunds & Returns', 'How refunds and returns work for the Books Package and memberships.', $this->refunds()),
@@ -98,7 +98,7 @@ final class WebsiteDefaults
                 'items' => [
                     ['icon' => 'book', 'title' => 'A book that travels with you', 'text' => 'The Books Package is printed for you and delivered to your door, as a one-time purchase or on monthly auto-ship.'],
                     ['icon' => 'shirt', 'title' => 'The Billy Isaac collection', 'text' => 'Clothing designed with the same spirit, available through the official Billy Isaac store.'],
-                    ['icon' => 'users', 'title' => 'A community behind you', 'text' => 'Training, events and a team that helps you every step of the way, in English and Spanish.'],
+                    ['icon' => 'users', 'title' => 'A community behind you', 'text' => 'Training, events, and a team that helps you every step of the way, in English and Spanish.'],
                     ['icon' => 'shield', 'title' => 'Clear and fair', 'text' => 'Commissions come from product sales only, never from sign-ups. Every rule is written down.'],
                 ],
             ]],
@@ -109,7 +109,7 @@ final class WebsiteDefaults
             ['image_text', [
                 'eyebrow' => 'Billy Isaac',
                 'heading' => 'Wear the message',
-                'html' => '<p>The Billy Isaac clothing collection carries the same ideas as the books. Shop it through your sponsor\'s link so they are recognised for the sale.</p>',
+                'html' => '<p>The Billy Isaac clothing collection carries the same ideas as the books. Shop it through your sponsor\'s link so they are recognized for the sale.</p>',
                 'side' => 'right',
                 'button_label' => 'Shop the collection', 'button_url' => 'https://billyisaac.shop',
             ]],
@@ -130,7 +130,7 @@ final class WebsiteDefaults
                     ['question' => 'What is in the Books Package?', 'answer' => 'One book, printed and shipped to you. You can buy it once or receive it every month on auto-ship.'],
                     ['question' => 'Can I cancel auto-ship?', 'answer' => 'Yes. You can pause or cancel auto-ship at any time from your back office.'],
                     ['question' => 'How much can I earn?', 'answer' => 'Most members join to enjoy the products, and results vary widely. Read our Income Disclosure Statement for typical figures before you decide.'],
-                    ['question' => 'Is there support in Spanish?', 'answer' => 'Yes. The website, back office, emails and training are available in English and Spanish.'],
+                    ['question' => 'Is there support in Spanish?', 'answer' => 'Yes. The website, back office, emails, and training are available in English and Spanish.'],
                 ],
             ]],
             ['cta', [
@@ -211,7 +211,7 @@ final class WebsiteDefaults
             ['hero', ['eyebrow' => 'About us', 'heading' => 'Built on ideas, shared through people', 'text' => 'Charm Network Global connects the Billy Isaac books and clothing with people who want to share them.', 'style' => 'light']],
             ['image_text', [
                 'heading' => 'Our story',
-                'html' => '<p>Charm Network Global was founded to bring the ideas in the Billy Isaac books to more people, through the people who already love them. Members enjoy the products and, if they choose, share them with friends, family and their wider community.</p><p>Today, members across the United States and beyond read the books, wear the collection and help others discover them, supported by training, events and a team that answers in English and Spanish.</p>',
+                'html' => '<p>Charm Network Global was founded to bring the ideas in the Billy Isaac books to more people, through the people who already love them. Members enjoy the products and, if they choose, share them with friends, family, and their wider community.</p><p>Today, members across the United States and beyond read the books, wear the collection, and help others discover them, supported by training, events, and a team that answers in English and Spanish.</p>',
                 'side' => 'left',
             ]],
             ['features', [
@@ -219,7 +219,7 @@ final class WebsiteDefaults
                 'items' => [
                     ['icon' => 'heart', 'title' => 'People first', 'text' => 'Relationships come before results. We support every member, whatever their goals.'],
                     ['icon' => 'shield', 'title' => 'Honesty', 'text' => 'No hype and no income promises. We publish how our compensation plan really works.'],
-                    ['icon' => 'graduation', 'title' => 'Growth', 'text' => 'Training, mentoring and events help members learn and improve.'],
+                    ['icon' => 'graduation', 'title' => 'Growth', 'text' => 'Training, mentoring, and events help members learn and improve.'],
                     ['icon' => 'globe', 'title' => 'Open to all', 'text' => 'English and Spanish, and a growing list of countries.'],
                 ],
             ]],
@@ -230,7 +230,7 @@ final class WebsiteDefaults
     /** @return array<string, mixed> */
     private function booksEn(): array
     {
-        return self::page('The Books', 'The Billy Isaac Books Package: what it is, how it is delivered and how auto-ship works.', [
+        return self::page('The Books', 'The Billy Isaac Books Package: what it is, how it is delivered, and how auto-ship works.', [
             ['hero', ['eyebrow' => 'The Books Package', 'heading' => 'One book. Delivered to you.', 'text' => 'Printed for you and shipped to your door, as a one-time purchase or every month on auto-ship.', 'primary_label' => 'Become a member', 'primary_url' => '/join', 'style' => 'dark']],
             ['books', ['heading' => 'Prices', 'intro' => 'The Books Package is available to members only, on this website.']],
             ['steps', [
@@ -293,17 +293,17 @@ final class WebsiteDefaults
     private function privacy(): string
     {
         return <<<'HTML'
-<p>This Privacy Policy explains how Charm Network Global ("CNG", "we", "us") collects, uses, shares and protects personal information when you visit our website, join as a member, or buy our products.</p>
+<p>This Privacy Policy explains how Charm Network Global ("CNG", "we", "us") collects, uses, shares, and protects personal information when you visit our website, join as a member, or buy our products.</p>
 <h2>Information we collect</h2>
-<ul><li><strong>Account details:</strong> your name, email address, mobile phone number, mailing and shipping address, date of birth confirmation and language preference.</li><li><strong>Order and payment details:</strong> the products you buy and your order history. Card details are handled by our payment processor; we keep only a token and the last four digits.</li><li><strong>Tax details:</strong> where required by law for members who receive commissions, such as the information on a W-9 form.</li><li><strong>Usage details:</strong> pages you visit, the device and browser you use, and your IP address, used to keep the service secure and working.</li></ul>
+<ul><li><strong>Account details:</strong> your name, email address, mobile phone number, mailing and shipping address, date of birth confirmation, and language preference.</li><li><strong>Order and payment details:</strong> the products you buy and your order history. Card details are handled by our payment processor; we keep only a token and the last four digits.</li><li><strong>Tax details:</strong> where required by law for members who receive commissions, such as the information on a W-9 form.</li><li><strong>Usage details:</strong> pages you visit, the device and browser you use, and your IP address, used to keep the service secure and working.</li></ul>
 <h2>How we use it</h2>
 <ul><li>To create and secure your account, including sending sign-in codes by text message.</li><li>To process orders, print and ship your books, and handle refunds.</li><li>To calculate and pay commissions and meet tax reporting duties.</li><li>To send account messages and, with your consent, marketing messages.</li><li>To prevent fraud and abuse and to comply with the law.</li></ul>
 <h2>Who we share it with</h2>
-<p>We share personal information only with service providers who help us run the platform (for example payment processing, printing and shipping, sales tax, text messages and email), with your sponsor and upline to the extent the compensation plan requires, and where the law requires it. We do not sell your personal information.</p>
+<p>We share personal information only with service providers who help us run the platform (for example payment processing, printing and shipping, sales tax, text messages, and email), with your sponsor and upline to the extent the compensation plan requires, and where the law requires it. We do not sell your personal information.</p>
 <h2>Your choices and rights</h2>
-<p>You can see and update your details in your back office, download a copy of your data, and ask us to delete your account from Settings → Security &amp; privacy. Depending on where you live (for example California), you may have additional rights to know, correct and delete personal information and to opt out of certain sharing. We will not discriminate against you for using these rights.</p>
+<p>You can see and update your details in your back office, download a copy of your data, and ask us to delete your account from Settings → Security &amp; privacy. Depending on where you live (for example California), you may have additional rights to know, correct, and delete personal information and to opt out of certain sharing. We will not discriminate against you for using these rights.</p>
 <h2>How long we keep it</h2>
-<p>We keep personal information for as long as your account is open and afterwards only as long as needed for legal, tax and accounting purposes.</p>
+<p>We keep personal information for as long as your account is open and afterwards only as long as needed for legal, tax, and accounting purposes.</p>
 <h2>Security</h2>
 <p>We protect your account with two-step sign-in, encryption in transit and at rest, and strict staff access controls. No system is perfectly secure, so please keep your password private.</p>
 <h2>Children</h2>
@@ -339,11 +339,11 @@ HTML;
     private function policies(): string
     {
         return <<<'HTML'
-<p>These Policies &amp; Procedures form part of every Distributor Agreement. They keep the business fair, honest and compliant for everyone.</p>
+<p>These Policies &amp; Procedures form part of every Distributor Agreement. They keep the business fair, honest, and compliant for everyone.</p>
 <h2>Independent distributors</h2>
-<p>Distributors are independent business owners, not employees of CNG. You are responsible for your own taxes, expenses and compliance with local laws.</p>
+<p>Distributors are independent business owners, not employees of CNG. You are responsible for your own taxes, expenses, and compliance with local laws.</p>
 <h2>Honest representations</h2>
-<ul><li>Never make income, lifestyle or guaranteed-earnings claims. Share the Income Disclosure Statement instead.</li><li>Never make health or other claims about products that CNG has not approved.</li><li>Always identify yourself as an independent distributor.</li></ul>
+<ul><li>Never make income, lifestyle, or guaranteed-earnings claims. Share the Income Disclosure Statement instead.</li><li>Never make health or other claims about products that CNG has not approved.</li><li>Always identify yourself as an independent distributor.</li></ul>
 <h2>Sponsoring</h2>
 <p>A new member joins under the sponsor whose link they used. Placement cannot be changed except as these policies allow. Paying someone to join, or joining on behalf of others, is not allowed.</p>
 <h2>Compensation</h2>
@@ -351,11 +351,11 @@ HTML;
 <h2>Activity and cycles</h2>
 <p>Each member has a 30-day cycle. Members who do not stay active may lose their position as described in the compensation plan.</p>
 <h2>Online and social media</h2>
-<p>Use your personal link and the approved member website. Do not use CNG names or logos in domain names, paid ads or social handles without written approval.</p>
+<p>Use your personal link and the approved member website. Do not use CNG names or logos in domain names, paid ads, or social handles without written approval.</p>
 <h2>Cancellation</h2>
 <p>You may cancel your distributorship at any time from your back office or by contacting Support. Refunds follow the Refunds &amp; Returns policy and applicable law.</p>
 <h2>Enforcement</h2>
-<p>CNG may warn, suspend or terminate distributors who break these policies. Every action is recorded and can be appealed through Support.</p>
+<p>CNG may warn, suspend, or terminate distributors who break these policies. Every action is recorded and can be appealed through Support.</p>
 HTML;
     }
 
@@ -410,7 +410,7 @@ HTML;
         return <<<'HTML'
 <p>Cookies are small files a website stores in your browser. We keep them to a minimum.</p>
 <h2>Cookies we use</h2>
-<ul><li><strong>Essential cookies</strong> keep you signed in, protect forms against forgery and remember your language. The site does not work without them.</li><li><strong>Sponsor cookie:</strong> when you open a member's personal link, we remember that member for 30 days so they are credited if you join.</li><li><strong>Trusted device:</strong> if you choose "Trust this device", a cookie skips the sign-in code on that device for 30 days.</li></ul>
+<ul><li><strong>Essential cookies</strong> keep you signed in, protect forms against forgery, and remember your language. The site does not work without them.</li><li><strong>Sponsor cookie:</strong> when you open a member's personal link, we remember that member for 30 days so they are credited if you join.</li><li><strong>Trusted device:</strong> if you choose "Trust this device", a cookie skips the sign-in code on that device for 30 days.</li></ul>
 <p>We do not use advertising cookies. If analytics are added in future, this notice will be updated first.</p>
 <h2>Your choices</h2>
 <p>You can delete cookies in your browser settings at any time. Blocking essential cookies will stop you from signing in.</p>

@@ -30,7 +30,7 @@ final class HelpArticle extends Model
         'books' => 'Books and auto-ship',
         'money' => 'Commissions and payouts',
         'team' => 'Your team and sharing',
-        'account' => 'Account, privacy and security',
+        'account' => 'Account, privacy, and security',
     ];
 
     /** Screens an article (or answer) can link to: route name => label. */

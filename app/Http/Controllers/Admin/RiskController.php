@@ -38,7 +38,7 @@ final class RiskController
             ->paginate(25)->withQueryString();
 
         return Inertia::render('admin/risk', [
-            'screen' => ['route' => 'risk', 'code' => 'A17', 'title' => 'Risk review', 'purpose' => 'Linked accounts, self-referral and chargeback abuse, with payout holds until a person decides.', 'week' => 14],
+            'screen' => ['route' => 'risk', 'code' => 'A17', 'title' => 'Risk review', 'purpose' => 'Linked accounts, self-referral, and chargeback abuse, with payout holds until a person decides.', 'week' => 14],
             'status' => $status,
             'counts' => [
                 'open' => RiskCase::query()->where('status', RiskCase::OPEN)->count(),

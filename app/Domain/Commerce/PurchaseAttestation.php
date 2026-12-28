@@ -15,7 +15,7 @@ namespace App\Domain\Commerce;
  */
 final class PurchaseAttestation
 {
-    public const VERSION = '2026-12-23';
+    public const VERSION = '2026-12-28'; // 28 Dec: US spelling, Oxford comma, first person (meaning unchanged)
 
     public const FIELD = 'certify_retail_customer';
 

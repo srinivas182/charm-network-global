@@ -20,7 +20,7 @@ export default function Notifications({ items }: Props) {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <h1 className="text-2xl font-semibold tracking-tight">{__('Alerts')}</h1>
-                        <p className="text-muted-foreground text-sm">{__('Commissions, your team, payouts and your cycle.')}</p>
+                        <p className="text-muted-foreground text-sm">{__('Commissions, your team, payouts, and your cycle.')}</p>
                     </div>
                     <Button asChild variant="outline">
                         <Link href="/security#alerts">

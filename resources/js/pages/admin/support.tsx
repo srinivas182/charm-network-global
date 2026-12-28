@@ -121,7 +121,7 @@ export default function SupportTickets({ filter, search, counts, tickets, curren
                     >
                         <Input
                             className="h-9 w-64"
-                            placeholder="Ticket, member ID, name, email or order"
+                            placeholder="Ticket, member ID, name, email, or order"
                             value={q}
                             onChange={(e) => setQ(e.target.value)}
                             aria-label="Search tickets"

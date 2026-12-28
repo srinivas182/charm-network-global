@@ -6,7 +6,7 @@ namespace App\Domain\Members;
 
 /**
  * Turns a link reference ("3417" or "jane") into the sponsor a new member is placed under.
- * Unknown, forfeited or cancelled references quietly fall back to the root member (3333).
+ * Unknown, forfeited or canceled references quietly fall back to the root member (3333).
  */
 final class SponsorResolver
 {

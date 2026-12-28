@@ -77,7 +77,7 @@ final class LessonContent
     }
 
     /**
-     * Every text a member will read in a course, labelled for the claim checker.
+     * Every text a member will read in a course, labeled for the claim checker.
      *
      * @return array<string, string>
      */

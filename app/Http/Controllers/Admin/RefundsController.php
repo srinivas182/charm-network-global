@@ -89,7 +89,7 @@ final class RefundsController
             throw ValidationException::withMessages(['reason' => 'The gateway refused the refund: '.$result->message]);
         }
 
-        return back()->with('status', "Order {$order->reference} refunded. Commissions, tax and printing are being reversed.");
+        return back()->with('status', "Order {$order->reference} refunded. Commissions, tax, and printing are being reversed.");
     }
 
     public function chargeback(Request $request, Order $order, Refunds $refunds): RedirectResponse

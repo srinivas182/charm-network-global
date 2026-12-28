@@ -7,7 +7,7 @@ namespace App\Domain\Shopify;
 use Illuminate\Foundation\Events\Dispatchable;
 
 /**
- * A clothing order was created, changed or cancelled. The commission engine (Week 3)
+ * A clothing order was created, changed or canceled. The commission engine (Week 3)
  * posts or reverses clothing commissions from this.
  */
 final class ClothingOrderSynced

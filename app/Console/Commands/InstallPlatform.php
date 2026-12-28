@@ -24,7 +24,7 @@ final class InstallPlatform extends Command
 {
     protected $signature = 'cng:install {--name=} {--email=} {--phone=} {--print-link : Also print the one-time link to set the Owner password (first deploy, before email is set up)} {--if-missing : Do nothing when the platform is already installed (used by every deploy)}';
 
-    protected $description = 'Create staff roles, comp plan v30 and the root member (3333) owned by the Owner';
+    protected $description = 'Create staff roles, comp plan v30, and the root member (3333) owned by the Owner';
 
     public function handle(PlatformInstaller $installer): int
     {

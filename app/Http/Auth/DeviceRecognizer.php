@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Str;
 
 /**
- * Recognises browsers a user has signed in from before:
+ * Recognizes browsers a user has signed in from before:
  * - a new browser triggers a security email (not on a user's very first sign-in);
  * - "Trust this device for 30 days" skips the SMS code on that browser.
  * Only hashes of the cookie values are stored.

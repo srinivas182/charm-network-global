@@ -178,7 +178,7 @@ export default function JoinBooks({ sponsor, prices, annualPlan, name, payment, 
                         checked={agreed}
                         onChange={setAgreed}
                         error={errors.autoship_terms}
-                        firstCharge={__('on day 1 of your next cycle (in :days days)', { days: autoshipTerms.cycleDays })}
+                        firstCharge={__('on day 1 of my next cycle (in :days days)', { days: autoshipTerms.cycleDays })}
                     />
                 )}
 

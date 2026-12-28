@@ -72,7 +72,7 @@ final class MemberMover
         }
 
         if (! $newSponsor->canSponsor()) {
-            throw new InvalidArgumentException('The new sponsor is forfeited or cancelled.');
+            throw new InvalidArgumentException('The new sponsor is forfeited or canceled.');
         }
     }
 }

@@ -76,7 +76,7 @@ final class StaffController
         $ownerOnly = array_filter($requested, fn (string $c): bool => Capability::from($c)->isOwnerOnly());
 
         if ($ownerOnly !== []) {
-            throw ValidationException::withMessages(['capabilities' => 'Only the Owner can move members, set overrides, change the comp plan or manage staff.']);
+            throw ValidationException::withMessages(['capabilities' => 'Only the Owner can move members, set overrides, change the comp plan, or manage staff.']);
         }
 
         $before = $role->capabilities;

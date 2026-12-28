@@ -11,7 +11,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * A fresh SMS code to confirm a sensitive action: going live with payment keys, changing
- * plan rules or the time zone, cancelling auto-ship.
+ * plan rules or the time zone, canceling auto-ship.
  */
 final class StepUpCode
 {

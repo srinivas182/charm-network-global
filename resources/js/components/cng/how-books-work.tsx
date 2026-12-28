@@ -20,7 +20,7 @@ export interface AutoshipTerms {
 
 /**
  * Sprint 24c · "How Books & auto-ship work": the same four parts and timeline on join step 4,
- * the Books page and the help centre, so members read one consistent explanation.
+ * the Books page and the help center, so members read one consistent explanation.
  */
 export function HowBooksWork({ terms, className, compact = false }: { terms: AutoshipTerms; className?: string; compact?: boolean }) {
     const price = formatCents(terms.priceCents);
@@ -115,10 +115,10 @@ export function AutoshipConsent({
             <label className={cn('flex items-start gap-2 rounded-lg border p-3 text-sm', error && 'border-red-500')}>
                 <input type="checkbox" name="autoship_terms" className="mt-1" checked={checked} onChange={(e) => onChange(e.target.checked)} />
                 <span>
-                    <span className="font-medium">{__('Yes, enrol me in an optional recurring auto-ship.')}</span>
+                    <span className="font-medium">{__('Yes, enroll me in an optional recurring auto-ship.')}</span>
                     <span className="text-muted-foreground block">
                         {__(
-                            'I authorise Charm Network Global to charge my card :price (plus applicable taxes and shipping) every :days days, starting :first, for one Books Package. I understand that auto-ship is completely voluntary and not required to participate, earn commissions or advance in rank. It continues automatically until I cancel, and I can skip, change or cancel at any time before my next charge with one click in Books & auto-ship, or by contacting :support at least :notice business days before my scheduled charge. I will get an email :reminder days before each charge and a confirmation to keep.',
+                            'I authorize Charm Network Global to charge my card :price (plus applicable taxes and shipping) every :days days, starting :first, for one Books Package. I understand that auto-ship is completely voluntary and not required to participate, earn commissions, or advance in rank. It continues automatically until I cancel, and I can skip, change, or cancel at any time before my next charge with one click in Books & auto-ship, or by contacting :support at least :notice business days before my scheduled charge. I will get an email :reminder days before each charge and a confirmation to keep.',
                             {
                                 price: formatCents(terms.priceCents),
                                 days: terms.cycleDays,
@@ -161,13 +161,13 @@ export function PurchaseAttestation({ checked, onChange, error }: { checked: boo
                     <ol className="text-muted-foreground mt-1 list-decimal space-y-0.5 pl-5">
                         <li>
                             {__(
-                                'FTC guidelines prohibit buying inventory or enrolling in auto-ship solely to qualify for bonuses, rank advancement or commissions.',
+                                'FTC guidelines prohibit buying inventory or enrolling in auto-ship solely to qualify for bonuses, rank advancement, or commissions.',
                             )}
                         </li>
                         <li>{__('My eligibility for compensation on this transaction rests on this certification being true.')}</li>
                         <li>
                             {__(
-                                'If I choose auto-ship, I authorise the recurring charges described above until I cancel, and I may cancel or change it any time before the next billing date.',
+                                'If I choose auto-ship, I authorize the recurring charges described above until I cancel, and I may cancel or change it any time before my next billing date.',
                             )}
                         </li>
                     </ol>

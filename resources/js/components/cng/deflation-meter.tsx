@@ -28,8 +28,8 @@ export default function DeflationMeterBar({ meter }: { meter: DeflationMeter }) 
                 <div className="h-full rounded-full bg-[#990000]" style={{ width: `${percent}%` }} />
             </div>
             <p className="text-muted-foreground text-xs">
-                {__('Levels 2–5 this cycle. The first')} {formatCents(meter.bracketCents)} {__('pays 100%; each further')}{' '}
-                {formatCents(meter.bracketCents)} {__('pays half the rate before. Level 1 is never deflated. Resets with your cycle.')}
+                {__('Levels 2–5 this cycle. The first')} {formatCents(meter.bracketCents)} {__('pays 100%; each additional')}{' '}
+                {formatCents(meter.bracketCents)} {__('pays half the previous rate. Level 1 is never deflated. Resets with your cycle.')}
             </p>
         </div>
     );

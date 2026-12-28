@@ -48,7 +48,7 @@ type Panel = null | 'card' | 'address' | 'date' | 'cancel';
 const orderStatusLabel: Record<string, string> = {
     pending: 'Pending',
     failed: 'Declined',
-    voided: 'Cancelled',
+    voided: 'Canceled',
     refunded: 'Refunded',
     charged_back: 'Disputed (chargeback)',
 };
@@ -60,7 +60,7 @@ const printLabel: Record<string, string> = {
     in_production: 'Printing',
     shipped: 'Shipped',
     problem: 'Delayed — our team is on it',
-    cancelled: 'Cancelled',
+    cancelled: 'Canceled',
 };
 
 /** D6 · Books and auto-ship. */
@@ -399,7 +399,7 @@ function BuyBooks({
                                 if (v) setErrors((e) => withoutKey(e, 'autoship_terms'));
                             }}
                             error={errors.autoship_terms}
-                            firstCharge={covered ? __('on day 1 of your next cycle') : __('today')}
+                            firstCharge={covered ? __('on day 1 of my next cycle') : __('today')}
                         />
                     )}
                     <PurchaseAttestation
@@ -525,7 +525,7 @@ function CancelAutoship({ onDone }: { onDone: () => void }) {
                 )}{' '}
                 <em>{__('Skip a month')}</em> {__('instead.')}
             </p>
-            <Input placeholder={__('Why are you cancelling? (optional)')} value={reason} onChange={(e) => setReason(e.target.value)} />
+            <Input placeholder={__('Why are you canceling? (optional)')} value={reason} onChange={(e) => setReason(e.target.value)} />
             <div className="flex flex-wrap gap-2">
                 <Button
                     variant="destructive"

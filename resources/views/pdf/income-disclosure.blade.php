@@ -54,6 +54,6 @@
         @endforeach
     </table>
 @endforeach
-<p class="muted" style="margin-top:10px">Groups with fewer than {{ $f['min_group'] }} members are combined with the next group so no one's income can be identified. "Middle half" is the range from the 25th to the 75th percentile. Earnings are commissions before expenses, less refunds and chargebacks. Every member activated before the end of the period is included, whatever their status now; the company's own account is not.</p>
+<p class="muted" style="margin-top:10px">Groups with fewer than {{ $f['min_group'] }} members are combined with the next group so no one's income can be identified. "Middle half" is the range from the 25th to the 75th percentile. Earnings are commissions before expenses, less refunds, and chargebacks. Every member activated before the end of the period is included, whatever their status now; the company's own account is not.</p>
 </body>
 </html>

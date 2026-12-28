@@ -28,7 +28,7 @@ final class MediaLibrary
         $path = $file->getRealPath();
         $info = $path === false ? false : @getimagesize($path);
         if ($path === false || $info === false || ! in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP, IMAGETYPE_GIF], true)) {
-            throw new InvalidArgumentException('Use a JPG, PNG, WebP or GIF picture.');
+            throw new InvalidArgumentException('Use a JPG, PNG, WebP, or GIF picture.');
         }
         if ($info[0] < 200 || $info[1] < 120) {
             throw new InvalidArgumentException('That picture is too small. Use one at least 200 pixels wide.');
