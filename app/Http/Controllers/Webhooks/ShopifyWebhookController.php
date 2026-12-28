@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * Shopify order webhooks (orders/paid, orders/updated, orders/cancelled).
+ * Shopify order webhooks (orders/paid, orders/updated, orders/canceled).
  * Verified by HMAC with the app's client secret; each event is processed once.
  */
 final class ShopifyWebhookController

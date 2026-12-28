@@ -116,7 +116,7 @@ function Summary({ d }: { d: Data }) {
                             ['Email', `${d.contact.email}${d.contact.emailVerified ? ' · verified' : ''}`],
                             ['Phone', d.contact.phoneVerified ? 'Verified' : 'Not verified'],
                             ['Last sign-in', d.contact.lastLoginAt ? formatDateTime(d.contact.lastLoginAt) : 'Never'],
-                            ['Annual plan', d.annualPlan === 'instalments' ? 'Instalments' : d.annualPlan === 'lump_sum' ? 'Paid once' : '—'],
+                            ['Annual plan', d.annualPlan === 'instalments' ? 'Installments' : d.annualPlan === 'lump_sum' ? 'Paid once' : '—'],
                             ['Auto-ship', d.autoship ? `${d.autoship.status} · next ${formatDate(d.autoship.nextChargeOn)}` : 'None'],
                             ['Team', `${d.team.directs} personal · ${d.team.size} in total`],
                         ]}

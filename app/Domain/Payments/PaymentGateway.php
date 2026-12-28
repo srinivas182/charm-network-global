@@ -19,7 +19,7 @@ interface PaymentGateway
     /** Public key for the secure card fields, or null when the test card form is in use. */
     public function tokenizationKey(): ?string;
 
-    /** Charges a new card and saves it in the vault for auto-ship and instalments. */
+    /** Charges a new card and saves it in the vault for auto-ship and installments. */
     public function chargeNewCard(string $paymentToken, Money $amount, string $orderReference, Billing $billing): ChargeResult;
 
     /** Charges a card already saved in the vault. */

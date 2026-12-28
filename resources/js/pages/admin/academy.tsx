@@ -52,8 +52,8 @@ export default function AdminAcademy({ courses, members, paths, settings }: Prop
                     <Badge variant="secondary">Screen A20</Badge>
                 </div>
                 <p className="text-muted-foreground max-w-3xl text-sm">
-                    Short courses members take in the back office, in English and Spanish. Wording is checked for income, lifestyle and health claims,
-                    like member websites. The starter courses are draft wording for CNG to approve.
+                    Short courses members take in the back office, in English and Spanish. Wording is checked for income, lifestyle, and health
+                    claims, like member websites. The starter courses are draft wording for CNG to approve.
                 </p>
                 {flash.status && (
                     <p className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{flash.status}</p>

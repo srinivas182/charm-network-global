@@ -114,7 +114,7 @@ final class IntegrationCatalog
     {
         return match ($provider) {
             Provider::Nmi => [
-                'intro' => 'NMI is the card gateway behind your 1Merchant account. Members type their card into secure fields hosted by NMI, so card numbers never touch CNG\'s servers. The card is saved in NMI\'s Customer Vault for auto-ship and instalments.',
+                'intro' => 'NMI is the card gateway behind your 1Merchant account. Members type their card into secure fields hosted by NMI, so card numbers never touch CNG\'s servers. The card is saved in NMI\'s Customer Vault for auto-ship and installments.',
                 'steps' => [
                     ['title' => 'Get a test (sandbox) account', 'body' => ['Ask 1Merchant for an NMI test account, or request a free sandbox from NMI\'s developer site.', 'Test accounts never move real money, so you can try the whole join and auto-ship flow safely. The portal shows a red "Test Account" badge.']],
                     ['title' => 'Create the private key', 'body' => ['NMI portal → Options → Settings → Security Keys → Add a New Private Key.', 'Name it "CNG Platform", choose your user, and tick API only (untick Cart and V4 API). Then Create.', 'Copy the key into "Private security key" here straight away. NMI shows it in full only once.']],

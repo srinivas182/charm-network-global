@@ -114,7 +114,7 @@ export default function JoinBooks({ sponsor, prices, annualPlan, name, payment, 
                     <p className="text-muted-foreground text-xs">
                         {annualPlan === 'instalments'
                             ? __(
-                                  'Then :instalments membership instalments of :instalment_cents, one each month, taken from your commissions first.',
+                                  'Then :instalments membership installments of :instalment_cents, one each month, taken from your commissions first.',
                                   { instalments: prices.instalments, instalment_cents: formatCents(prices.instalment_cents) },
                               )
                             : __('Your membership is paid for the year.')}{' '}

@@ -17,7 +17,7 @@ use InvalidArgumentException;
  * carry an expiry.
  *  - extend_restart: moves a dormant member's restart deadline.
  *  - keep_position: the member is never forfeited before the expiry.
- *  - waive_instalment: an annual-fee instalment is waived.
+ *  - waive_instalment: an annual-fee installment is waived.
  */
 final class Overrides
 {
@@ -49,7 +49,7 @@ final class Overrides
 
                 case MemberOverride::WAIVE_INSTALMENT:
                     $fee = FeeSchedule::query()->where(['member_id' => $member->id, 'id' => (int) ($details['fee_id'] ?? 0)])->whereIn('status', [FeeSchedule::DUE, FeeSchedule::FAILED])->first()
-                        ?? throw new InvalidArgumentException('Choose an instalment that is still due.');
+                        ?? throw new InvalidArgumentException('Choose an installment that is still due.');
                     $fee->forceFill(['status' => FeeSchedule::WAIVED])->save();
                     $details = ['fee_id' => $fee->id, 'sequence' => $fee->sequence, 'amount_cents' => $fee->amount_cents];
                     $expiresAt = null;

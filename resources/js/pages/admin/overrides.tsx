@@ -39,7 +39,7 @@ interface Props {
 const types: Record<OverrideType, { label: string; note: string }> = {
     extend_restart: { label: 'Extend restart window', note: 'Give a forfeiting member more time to buy back in.' },
     keep_position: { label: 'Keep position', note: 'Stop the forfeit of this position until the expiry date.' },
-    waive_instalment: { label: 'Waive an instalment', note: 'Mark one annual-fee instalment as waived.' },
+    waive_instalment: { label: 'Waive an installment', note: 'Mark one annual-fee installment as waived.' },
 };
 
 /** A9 · Member overrides. */
@@ -118,7 +118,7 @@ export default function Overrides({ member, search, overrides }: Props) {
                                 )}
                                 {type === 'waive_instalment' && (
                                     <>
-                                        <Label htmlFor="fee">Instalment</Label>
+                                        <Label htmlFor="fee">Installment</Label>
                                         <select
                                             id="fee"
                                             className="border-input bg-background h-10 rounded-md border px-3 text-sm"

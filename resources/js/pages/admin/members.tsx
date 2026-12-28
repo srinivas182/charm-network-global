@@ -199,7 +199,7 @@ export default function Members({ filters, statuses, members, selected, otherAcc
                                             selected.annualPlan === 'lump_sum'
                                                 ? 'Lump sum'
                                                 : selected.annualPlan === 'instalments'
-                                                  ? 'Instalments'
+                                                  ? 'Installments'
                                                   : '—',
                                         ],
                                         ['Whole team', `${selected.teamSize} members`],

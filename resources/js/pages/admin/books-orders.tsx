@@ -267,7 +267,7 @@ function ProductCard({ product, canManage }: { product: Props['product']; canMan
                 </CardTitle>
                 <CardDescription>
                     Every paid Books order prints this book. Find the spec code (pod package ID) with Lulu&apos;s pricing calculator once you choose
-                    trim size, paper, binding and colour; upload the print-ready interior and cover PDFs. Lulu downloads them through a private link
+                    trim size, paper, binding, and color; upload the print-ready interior and cover PDFs. Lulu downloads them through a private link
                     that expires.
                 </CardDescription>
             </CardHeader>

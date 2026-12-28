@@ -60,7 +60,7 @@ export default function Refunds({ search, order, chargebacks, negativeBalances, 
                 <div>
                     <h1 className="text-2xl font-semibold tracking-tight">Refunds &amp; clawbacks</h1>
                     <p className="text-muted-foreground text-sm">
-                        One refund reverses the money, the sales tax, every level of commission and any print job still waiting.
+                        One refund reverses the money, the sales tax, every level of commission, and any print job still waiting.
                     </p>
                 </div>
                 {flash?.status && (

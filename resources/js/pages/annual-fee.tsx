@@ -23,7 +23,8 @@ interface Props {
     schedule: Row[];
 }
 
-const kindLabel = (r: Row) => (r.kind === 'join_fee' ? __('Join fee') : r.kind === 'lump_sum' ? __('Annual membership') : `Instalment ${r.sequence}`);
+const kindLabel = (r: Row) =>
+    r.kind === 'join_fee' ? __('Join fee') : r.kind === 'lump_sum' ? __('Annual membership') : `Installment ${r.sequence}`;
 const statusStyle = { paid: 'text-emerald-700', due: 'text-slate-600', failed: 'text-red-700', waived: 'text-slate-500' } as const;
 const viaLabel: Record<string, string> = { card: 'Card', commissions: 'Commissions', 'commissions+card': 'Commissions + card' };
 
@@ -36,7 +37,7 @@ export default function AnnualFee({ plan, paidCents, totalCents, renewsOn, sched
                 <h1 className="text-2xl font-semibold tracking-tight">{__('Annual fee')}</h1>
                 <div className="grid gap-4 sm:grid-cols-3">
                     {[
-                        { label: __('Plan'), value: plan === 'lump_sum' ? __('Paid once') : __('Instalments') },
+                        { label: __('Plan'), value: plan === 'lump_sum' ? __('Paid once') : __('Installments') },
                         { label: __('Paid so far'), value: `${formatCents(paidCents)} of ${formatCents(totalCents)}` },
                         { label: __('Renews on'), value: formatDate(renewsOn) },
                     ].map((s) => (
@@ -53,7 +54,7 @@ export default function AnnualFee({ plan, paidCents, totalCents, renewsOn, sched
                         <CardTitle className="text-base">{__('Schedule')}</CardTitle>
                         <CardDescription>
                             {__(
-                                'Instalments are taken from your available commissions first; anything left is charged to your saved card. Membership fees never earn commission for anyone.',
+                                'Installments are taken from your available commissions first; anything left is charged to your saved card. Membership fees never earn commission for anyone.',
                             )}
                         </CardDescription>
                     </CardHeader>

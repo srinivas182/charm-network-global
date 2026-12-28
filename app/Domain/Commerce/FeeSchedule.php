@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One annual-fee payment: the join fee or lump sum (paid at join), or an instalment.
+ * One annual-fee payment: the join fee or lump sum (paid at join), or an installment.
  * Fees never generate commissions.
  *
  * @property int $id
