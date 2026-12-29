@@ -12,6 +12,8 @@ use App\Domain\Compliance\TaxForm;
 use App\Domain\CompPlan\CompPlanRepository;
 use App\Domain\Markets\Markets;
 use App\Domain\Members\Member;
+use App\Domain\Payouts\Paymenture\PaymentureCompliance;
+use App\Domain\Payouts\Paymenture\PaymentureKyc;
 use App\Domain\Risk\RiskHolds;
 use App\Domain\Webhooks\WebhookEvent;
 use App\Domain\Webhooks\Webhooks;
@@ -69,6 +71,7 @@ final class PayoutService
         $provider = $this->accountProvider();
         $now = CarbonImmutable::now();
         $out = [];
+        $paymentureMode = $provider === 'paymenture' && app(PaymentureKyc::class)->inUse();
 
         foreach (array_chunk($memberIds, 1000) as $chunk) {
             $accounts = array_flip(PayoutAccount::query()->whereIn('member_id', $chunk)->where('provider', $provider)->whereNull('replaced_at')->pluck('member_id')->all());
@@ -76,6 +79,10 @@ final class PayoutService
             $kyc = $kycRequired ? array_flip(KycCheck::query()->whereIn('member_id', $chunk)->where('status', 'approved')->pluck('member_id')->all()) : [];
             $holds = app(RiskHolds::class)->for($chunk);
             $countries = Member::query()->whereIn('id', $chunk)->pluck('country', 'id')->all();
+            // Sprint 29c · with Paymenture, identity checks and tax forms happen in Paymenture.
+            $viaPaymenture = $paymentureMode
+                ? PaymentureCompliance::query()->whereIn('member_id', $chunk)->get(['member_id', 'kyc_status', 'w9_confirmed_at'])->keyBy('member_id')->all()
+                : null;
             $negative = array_flip(DB::table('commission_entries')->whereIn('member_id', $chunk)->where('release_at', '<=', $now)
                 ->groupBy('member_id')->havingRaw('SUM(net_cents) < 0')->pluck('member_id')->all());
 
@@ -86,12 +93,27 @@ final class PayoutService
                     $reasons[] = 'No payout account linked';
                 }
 
-                if (! isset($forms[$id])) {
-                    $reasons[] = 'W-9 / W-8BEN not approved';
-                }
+                if ($viaPaymenture !== null) {
+                    $record = $viaPaymenture[$id] ?? null;
+                    $us = strtoupper((string) ($countries[$id] ?? 'US')) === 'US';
 
-                if ($kycRequired && ! isset($kyc[$id])) {
-                    $reasons[] = 'ID check (KYC) not approved';
+                    // Paymenture holds e-wallet withdrawals until a US member's W-9 is done, but its API payouts
+                    // (including automatic bank withdrawal) are not held; so US members confirm it first.
+                    if ($us && ! isset($forms[$id]) && $record?->w9_confirmed_at === null) {
+                        $reasons[] = 'W-9 not confirmed in the Paymenture e-wallet';
+                    }
+
+                    if ($kycRequired && ! isset($kyc[$id]) && $record?->kyc_status !== PaymentureCompliance::VERIFIED) {
+                        $reasons[] = 'ID check with Paymenture not verified';
+                    }
+                } else {
+                    if (! isset($forms[$id])) {
+                        $reasons[] = 'W-9 / W-8BEN not approved';
+                    }
+
+                    if ($kycRequired && ! isset($kyc[$id])) {
+                        $reasons[] = 'ID check (KYC) not approved';
+                    }
                 }
 
                 if (isset($negative[$id])) {

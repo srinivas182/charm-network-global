@@ -34,10 +34,25 @@ interface Props {
     forms: { w9Approved: number; w8Approved: number; waiting: number };
     nec: { threshold: { cents: number; confirmed: boolean }; rows: NecRow[]; count: number; reportable: number; issues: number; dueNote: string };
     canExport: boolean;
+    paymenture: {
+        verified: number;
+        pending: number;
+        w9Confirmed: number;
+        lastMonth: string;
+        reconciliation: {
+            month: string;
+            ranAt: string;
+            ours: { count: number; cents: number };
+            theirs: { count: number; cents: number };
+            missingAtPaymenture: { payout: number; member: number; cents: number }[];
+            notInPlatform: { reference: string; cents: number }[];
+            amountMismatches: { payout: number; oursCents: number; theirsCents: number }[];
+        } | null;
+    } | null;
 }
 
 /** A12 · Tax: Avalara sales tax and the 1099-NEC. */
-export default function Tax({ year, years, salesTax, forms, nec, canExport }: Props) {
+export default function Tax({ year, years, salesTax, forms, nec, canExport, paymenture }: Props) {
     const { flash, errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const [exporting, setExporting] = useState(false);
     const [code, setCode] = useState('');
@@ -87,6 +102,8 @@ export default function Tax({ year, years, salesTax, forms, nec, canExport }: Pr
                         </Card>
                     ))}
                 </div>
+
+                {paymenture && <PaymentureTax p={paymenture} />}
 
                 <Card>
                     <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
@@ -238,5 +255,72 @@ export default function Tax({ year, years, salesTax, forms, nec, canExport }: Pr
                 </Card>
             </div>
         </AppLayout>
+    );
+}
+
+/** Sprint 29c · Tax forms and identity checks with Paymenture, and the monthly payout check. */
+function PaymentureTax({ p }: { p: NonNullable<Props['paymenture']> }) {
+    const [month, setMonth] = useState(p.lastMonth);
+    const r = p.reconciliation;
+    const issues = r ? r.missingAtPaymenture.length + r.notInPlatform.length + r.amountMismatches.length : 0;
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle className="text-base">Paymenture: tax forms, identity checks and 1099 totals</CardTitle>
+                <CardDescription>
+                    Members complete the W-9 or W-8BEN in their Paymenture e-wallet (Tax tab) and verify their identity on Paymenture’s own page; the
+                    platform keeps only the status. Paymenture records completed payouts to US members as 1099-NEC income. Identity verified:{' '}
+                    <b>{p.verified}</b> · checking: <b>{p.pending}</b> · US members who confirmed their W-9: <b>{p.w9Confirmed}</b>.
+                </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-3 text-sm">
+                <form
+                    className="flex flex-wrap items-center gap-2"
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        router.post('/admin/tax/paymenture-reconcile', { month }, { preserveScroll: true });
+                    }}
+                >
+                    <span>Check payouts for</span>
+                    <Input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="w-40" aria-label="Month" />
+                    <Button type="submit" variant="outline">
+                        Check with Paymenture
+                    </Button>
+                </form>
+                {r ? (
+                    <div
+                        className={cn(
+                            'rounded-md border p-3',
+                            issues > 0 ? 'border-amber-300 bg-amber-50 text-amber-950' : 'border-emerald-200 bg-emerald-50 text-emerald-950',
+                        )}
+                    >
+                        <p className="font-medium">
+                            {r.month}: platform {r.ours.count} payouts, {formatCents(r.ours.cents)} · Paymenture {r.theirs.count} payouts,{' '}
+                            {formatCents(r.theirs.cents)}
+                            {issues === 0 ? ' · everything matches' : ` · ${issues} to look at`}
+                        </p>
+                        {r.missingAtPaymenture.map((m) => (
+                            <p key={`m${m.payout}`}>
+                                Payout #{m.payout} to member {m.member} ({formatCents(m.cents)}) is not in Paymenture’s records.
+                            </p>
+                        ))}
+                        {r.amountMismatches.map((m) => (
+                            <p key={`a${m.payout}`}>
+                                Payout #{m.payout}: platform {formatCents(m.oursCents)}, Paymenture {formatCents(m.theirsCents)}.
+                            </p>
+                        ))}
+                        {r.notInPlatform.map((m) => (
+                            <p key={`n${m.reference}`}>
+                                Paymenture payout {m.reference} ({formatCents(m.cents)}) was not sent by the platform.
+                            </p>
+                        ))}
+                        <p className="text-muted-foreground mt-1 text-xs">Checked {new Date(r.ranAt).toLocaleString()}</p>
+                    </div>
+                ) : (
+                    <p className="text-muted-foreground">No month checked yet.</p>
+                )}
+            </CardContent>
+        </Card>
     );
 }

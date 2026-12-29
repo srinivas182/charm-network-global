@@ -7,6 +7,10 @@ namespace App\Http\Controllers\Member;
 use App\Domain\Compliance\Compliance;
 use App\Domain\Compliance\KycCheck;
 use App\Domain\Compliance\TaxForm;
+use App\Domain\Payouts\Paymenture\PaymentureCompliance;
+use App\Domain\Payouts\Paymenture\PaymentureKyc;
+use App\Domain\Payouts\Paymenture\RefreshPaymentureKyc;
+use App\Domain\Payouts\PayoutAccount;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -14,16 +18,21 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use InvalidArgumentException;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 /**
  * D11 · KYC and tax forms. Payouts need an approved W-9 (US) or W-8BEN (non-US) and an
  * approved ID check. The TIN is encrypted; only its last four digits are ever shown.
+ *
+ * Sprint 29c · When Paymenture sends payouts, the identity check is Paymenture's hosted verification
+ * and the tax form is completed in the Paymenture e-wallet; the platform no longer collects either.
  */
 final class ComplianceController
 {
     use CurrentMember;
 
-    public function show(Request $request): Response
+    public function show(Request $request, PaymentureKyc $paymenture): Response
     {
         $member = $this->member($request);
         $form = TaxForm::query()->where('member_id', $member->id)->where('status', '!=', TaxForm::REPLACED)->latest('id')->first();
@@ -40,11 +49,73 @@ final class ComplianceController
             ],
             'kyc' => $kyc === null ? null : ['status' => $kyc->status, 'document' => $kyc->document_type, 'at' => $kyc->created_at?->toIso8601String(), 'note' => $kyc->review_note],
             'name' => $member->user->name,
+            'paymenture' => $paymenture->inUse() ? $this->paymenture($request, $paymenture) : null,
         ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function paymenture(Request $request, PaymentureKyc $paymenture): array
+    {
+        $member = $this->member($request);
+        $record = PaymentureCompliance::query()->where('member_id', $member->id)->first();
+        $returned = $request->query('kyc') === 'returned';
+
+        // No webhook for this flow: read a pending check back when the member comes back or opens the page.
+        if ($record !== null && $record->kyc_status === PaymentureCompliance::PENDING
+            && ($returned || $record->kyc_checked_at === null || $record->kyc_checked_at->lessThan(now()->subMinutes(2)))) {
+            RefreshPaymentureKyc::dispatch($member->id);
+        }
+
+        return [
+            'ready' => $paymenture->ready(),
+            'accountLinked' => PayoutAccount::query()->where(['member_id' => $member->id, 'provider' => 'paymenture'])->whereNull('replaced_at')->exists(),
+            'kycStatus' => $record->kyc_status ?? PaymentureCompliance::NOT_STARTED,
+            'kycStartedAt' => $record?->kyc_started_at?->toIso8601String(),
+            'kycVerifiedAt' => $record?->kyc_verified_at?->toIso8601String(),
+            'canStart' => in_array($record->kyc_status ?? PaymentureCompliance::NOT_STARTED, [...PaymentureCompliance::CAN_RETRY, PaymentureCompliance::PENDING], true),
+            'checking' => $returned,
+            'us' => strtoupper((string) ($member->country ?? 'US')) === 'US',
+            'w9ConfirmedAt' => $record?->w9_confirmed_at?->toIso8601String(),
+            'walletUrl' => route('member.paymenture-wallet'),
+        ];
+    }
+
+    /** Sprint 29c · Opens Paymenture's hosted identity verification. */
+    public function startPaymentureKyc(Request $request, PaymentureKyc $paymenture): HttpResponse
+    {
+        try {
+            $url = $paymenture->start($this->member($request));
+        } catch (InvalidArgumentException|\RuntimeException $e) {
+            throw ValidationException::withMessages(['kyc' => $e instanceof InvalidArgumentException ? $e->getMessage() : __('Paymenture could not start the identity check. Please try again in a few minutes.')]);
+        }
+
+        return Inertia::location($url);
+    }
+
+    /** Sprint 29c · A US member confirms their W-9 is complete in the Paymenture e-wallet. */
+    public function confirmPaymentureW9(Request $request, PaymentureKyc $paymenture): RedirectResponse
+    {
+        $data = $request->validate([
+            'signed_name' => ['required', 'string', 'min:3', 'max:120'],
+            'certify' => ['accepted'],
+        ], ['certify.accepted' => __('Please check the box to confirm.')], ['signed_name' => __('signature (full name)')]);
+
+        $paymenture->confirmW9($this->member($request), (string) $data['signed_name'], $request->ip());
+
+        return back()->with('status', __('Thank you. Your W-9 confirmation is saved.'));
+    }
+
+    /** With Paymenture, tax forms and ID documents are no longer collected on the platform. */
+    private function refuseWithPaymenture(string $field): void
+    {
+        if (app(PaymentureKyc::class)->inUse()) {
+            throw ValidationException::withMessages([$field => __('This is now done with Paymenture: see the steps on this page.')]);
+        }
     }
 
     public function storeTaxForm(Request $request, Compliance $compliance): RedirectResponse
     {
+        $this->refuseWithPaymenture('form');
         $member = $this->member($request);
         $latest = TaxForm::query()->where('member_id', $member->id)->where('status', '!=', TaxForm::REPLACED)->latest('id')->first();
         if ($latest !== null && $latest->status === TaxForm::SUBMITTED) {
@@ -93,6 +164,7 @@ final class ComplianceController
 
     public function storeKyc(Request $request, Compliance $compliance): RedirectResponse
     {
+        $this->refuseWithPaymenture('front');
         $latest = KycCheck::query()->where('member_id', $this->member($request)->id)->latest('id')->first();
         if ($latest !== null && in_array($latest->status, ['submitted', 'approved'], true)) {
             throw ValidationException::withMessages(['front' => $latest->status === 'approved'

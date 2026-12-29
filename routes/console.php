@@ -11,6 +11,9 @@ Schedule::command('cng:daily')->hourly()->withoutOverlapping()->onOneServer();
 // Payout statuses from PayQuicker (paid, or failed and returned to the wallet).
 Schedule::command('cng:payouts-sync')->hourly()->withoutOverlapping()->onOneServer();
 
+// Sprint 29c · Paymenture identity checks have no webhook: read pending ones back hourly.
+Schedule::command('cng:paymenture-kyc-sync')->hourly()->withoutOverlapping()->onOneServer();
+
 // Scheduled announcements and event reminders (a day and an hour before).
 Schedule::command('cng:comms-tick')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 Schedule::command('cng:api-tick')->everyFifteenMinutes()->withoutOverlapping()->onOneServer();

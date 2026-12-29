@@ -8,8 +8,8 @@ import { __ } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { formatDateTime } from '@/types/commerce';
-import { Head, useForm, usePage } from '@inertiajs/react';
-import { FileText, IdCard, Lock } from 'lucide-react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { ExternalLink, FileText, IdCard, Lock } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 
 type Status = 'submitted' | 'approved' | 'rejected';
@@ -18,6 +18,22 @@ interface Props {
     taxForm: { form: 'w9' | 'w8ben'; status: Status; legalName: string; tin: string | null; signedAt: string; note: string | null } | null;
     kyc: { status: Status; document: string; at: string | null; note: string | null } | null;
     name: string;
+    paymenture: Paymenture | null;
+}
+
+type KycStatus = 'not_started' | 'pending' | 'verified' | 'rejected' | 'cancelled' | 'expired' | 'blacklisted';
+
+interface Paymenture {
+    ready: boolean;
+    accountLinked: boolean;
+    kycStatus: KycStatus;
+    kycStartedAt: string | null;
+    kycVerifiedAt: string | null;
+    canStart: boolean;
+    checking: boolean;
+    us: boolean;
+    w9ConfirmedAt: string | null;
+    walletUrl: string;
 }
 
 const statusBadge: Record<Status, { label: string; cls: string }> = {
@@ -37,7 +53,7 @@ const classifications = [
 ] as const;
 
 /** D11 · KYC and tax forms. */
-export default function KycTax({ taxForm, kyc, name }: Props) {
+export default function KycTax({ taxForm, kyc, name, paymenture }: Props) {
     const { flash } = usePage<SharedData>().props;
 
     return (
@@ -47,16 +63,27 @@ export default function KycTax({ taxForm, kyc, name }: Props) {
                 <div>
                     <h1 className="text-2xl font-semibold tracking-tight">{__('KYC & tax forms')}</h1>
                     <p className="text-muted-foreground text-sm">
-                        {__('We need these before we can pay your commissions. They are stored encrypted and seen only by our compliance team.')}
+                        {paymenture
+                            ? __(
+                                  'We need these before we can pay your commissions. Both are done securely with Paymenture, our payout partner; CNG never sees your ID or tax number.',
+                              )
+                            : __('We need these before we can pay your commissions. They are stored encrypted and seen only by our compliance team.')}
                     </p>
                 </div>
                 {flash?.status && (
                     <p className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{flash.status}</p>
                 )}
-                <div className="grid gap-4 xl:grid-cols-2">
-                    <TaxFormCard current={taxForm} name={name} />
-                    <KycCard current={kyc} />
-                </div>
+                {paymenture ? (
+                    <div className="grid gap-4 xl:grid-cols-2">
+                        <PaymentureKycCard p={paymenture} />
+                        <PaymentureTaxCard p={paymenture} name={name} />
+                    </div>
+                ) : (
+                    <div className="grid gap-4 xl:grid-cols-2">
+                        <TaxFormCard current={taxForm} name={name} />
+                        <KycCard current={kyc} />
+                    </div>
+                )}
             </div>
         </AppLayout>
     );
@@ -390,5 +417,160 @@ function Field({ label, error, children }: { label: string; error?: string; chil
             </label>
             <InputError message={error} />
         </div>
+    );
+}
+
+const kycLabel: Record<KycStatus, { label: string; cls: string }> = {
+    not_started: { label: 'Not started', cls: 'border-slate-300 text-slate-700' },
+    pending: { label: 'Checking', cls: 'border-sky-300 text-sky-800' },
+    verified: { label: 'Verified', cls: 'border-emerald-300 text-emerald-700' },
+    rejected: { label: 'Not verified', cls: 'border-red-300 text-red-700' },
+    cancelled: { label: 'Canceled', cls: 'border-amber-300 text-amber-800' },
+    expired: { label: 'Expired', cls: 'border-amber-300 text-amber-800' },
+    blacklisted: { label: 'Contact support', cls: 'border-red-300 text-red-700' },
+};
+
+/** Sprint 29c · Identity check on Paymenture's own page. */
+function PaymentureKycCard({ p }: { p: Paymenture }) {
+    const { errors } = usePage<{ errors: Record<string, string> }>().props;
+    const [busy, setBusy] = useState(false);
+    const start = () => {
+        setBusy(true);
+        router.post('/kyc-tax/verify', {}, { preserveScroll: true, onFinish: () => setBusy(false) });
+    };
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base">
+                    <IdCard className="size-4" /> {__('Identity check')}{' '}
+                    <Badge variant="outline" className={kycLabel[p.kycStatus].cls}>
+                        {__(kycLabel[p.kycStatus].label)}
+                    </Badge>
+                </CardTitle>
+                <CardDescription>
+                    {__('Paymenture checks your photo ID and a selfie on its own secure page. It takes about 5 minutes.')}
+                </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-3 text-sm">
+                {p.kycStatus === 'verified' ? (
+                    <p className="text-emerald-800">
+                        {__('Your identity is verified. Nothing else is needed.')} {p.kycVerifiedAt && `(${formatDateTime(p.kycVerifiedAt)})`}
+                    </p>
+                ) : !p.accountLinked ? (
+                    <p>
+                        {__('First link your Paymenture payout account, then start the check here.')}{' '}
+                        <Link href="/wallet" className="text-primary underline">
+                            {__('Wallet & payouts')}
+                        </Link>
+                    </p>
+                ) : (
+                    <>
+                        {p.kycStatus === 'pending' && (
+                            <p className="rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-sky-900">
+                                {p.checking
+                                    ? __('Welcome back. We are getting your result from Paymenture; this page updates within a few minutes.')
+                                    : __('Paymenture is checking your identity. If you did not finish, start again below.')}
+                            </p>
+                        )}
+                        {['rejected', 'cancelled', 'expired'].includes(p.kycStatus) && (
+                            <p className="text-red-700">{__('Paymenture could not complete your identity check. Please start it again.')}</p>
+                        )}
+                        {p.canStart && (
+                            <div>
+                                <Button onClick={start} disabled={busy || !p.ready}>
+                                    {p.kycStatus === 'not_started' ? __('Verify my identity') : __('Start the check again')}
+                                    <ExternalLink className="size-4" />
+                                </Button>
+                                {!p.ready && (
+                                    <p className="text-muted-foreground mt-1 text-xs">
+                                        {__('Identity checks are not available yet. Please try again later.')}
+                                    </p>
+                                )}
+                            </div>
+                        )}
+                        <InputError message={errors.kyc} />
+                    </>
+                )}
+            </CardContent>
+        </Card>
+    );
+}
+
+/** Sprint 29c · Tax form in the Paymenture e-wallet; US members confirm their W-9 here. */
+function PaymentureTaxCard({ p, name }: { p: Paymenture; name: string }) {
+    const form = useForm({ signed_name: '', certify: false });
+    const e = form.errors as Record<string, string>;
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base">
+                    <FileText className="size-4" /> {__('Tax form')}{' '}
+                    {p.us &&
+                        (p.w9ConfirmedAt ? (
+                            <Badge variant="outline" className="border-emerald-300 text-emerald-700">
+                                {__('W-9 confirmed')}
+                            </Badge>
+                        ) : (
+                            <Badge variant="outline" className="border-amber-300 text-amber-800">
+                                {__('Action needed')}
+                            </Badge>
+                        ))}
+                </CardTitle>
+                <CardDescription>
+                    {p.us
+                        ? __('US members complete a W-9 in the Paymenture e-wallet, Tax tab. Paymenture uses it for your 1099-NEC.')
+                        : __('Members outside the US complete a W-8BEN in the Paymenture e-wallet, Tax tab.')}
+                </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-3 text-sm">
+                <ol className="list-decimal space-y-1 pl-5">
+                    <li>{__('Open your Paymenture e-wallet.')}</li>
+                    <li>{__('Go to the Tax tab and complete the form. Your tax number goes only to Paymenture.')}</li>
+                    {p.us && <li>{__('Come back here and confirm, so your payouts can be sent.')}</li>}
+                </ol>
+                <div>
+                    <a href={p.walletUrl} className="text-primary inline-flex items-center gap-1 font-medium underline">
+                        {__('Open my Paymenture e-wallet')} <ExternalLink className="size-3.5" />
+                    </a>
+                </div>
+                {p.us &&
+                    (p.w9ConfirmedAt ? (
+                        <p className="text-emerald-800">{__('You confirmed your W-9 on :date.', { date: formatDateTime(p.w9ConfirmedAt) })}</p>
+                    ) : (
+                        <form
+                            className="grid gap-2 rounded-md border p-3"
+                            onSubmit={(ev) => {
+                                ev.preventDefault();
+                                form.post('/kyc-tax/w9', { preserveScroll: true });
+                            }}
+                        >
+                            <label className="flex items-start gap-2">
+                                <input
+                                    type="checkbox"
+                                    className="mt-1"
+                                    checked={form.data.certify}
+                                    onChange={(ev) => form.setData('certify', ev.target.checked)}
+                                />
+                                <span>{__('I completed and signed my W-9 in my Paymenture e-wallet (Tax tab), and the details are true.')}</span>
+                            </label>
+                            <InputError message={e.certify} />
+                            <Input
+                                value={form.data.signed_name}
+                                onChange={(ev) => form.setData('signed_name', ev.target.value)}
+                                placeholder={name}
+                                aria-label={__('Type your full name to sign')}
+                            />
+                            <InputError message={e.signed_name} />
+                            <div>
+                                <Button type="submit" disabled={form.processing}>
+                                    <Lock className="size-4" /> {__('Confirm my W-9')}
+                                </Button>
+                            </div>
+                        </form>
+                    ))}
+            </CardContent>
+        </Card>
     );
 }

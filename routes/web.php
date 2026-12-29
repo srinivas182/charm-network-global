@@ -177,6 +177,8 @@ Route::middleware(['auth', 'member'])->group(function () {
     Route::get('kyc-tax', [MemberComplianceController::class, 'show'])->name('kyc-tax');
     Route::post('kyc-tax/tax-form', [MemberComplianceController::class, 'storeTaxForm'])->name('kyc-tax.tax-form');
     Route::post('kyc-tax/kyc', [MemberComplianceController::class, 'storeKyc'])->middleware('throttle:10,1')->name('kyc-tax.kyc');
+    Route::post('kyc-tax/verify', [MemberComplianceController::class, 'startPaymentureKyc'])->middleware('throttle:10,1')->name('kyc-tax.verify');
+    Route::post('kyc-tax/w9', [MemberComplianceController::class, 'confirmPaymentureW9'])->middleware('throttle:10,1')->name('kyc-tax.w9');
     Route::get('retail-log', [RetailLogController::class, 'show'])->name('retail-log');
     Route::post('retail-log', [RetailLogController::class, 'store'])->middleware('throttle:30,60')->name('retail-log.store');
     Route::delete('retail-log/{sale}', [RetailLogController::class, 'destroy'])->name('retail-log.destroy');
@@ -347,6 +349,7 @@ Route::middleware(['auth', 'can:access-admin', 'admin.idle'])->prefix('admin')->
     Route::middleware('can:tax.view')->group(function () {
         Route::get('tax', [TaxController::class, 'index'])->name('tax');
         Route::put('tax/threshold', [TaxController::class, 'threshold'])->name('tax.threshold');
+        Route::post('tax/paymenture-reconcile', [TaxController::class, 'reconcilePaymenture'])->middleware('throttle:10,1')->name('tax.paymenture-reconcile');
         Route::post('tax/1099-export', [TaxController::class, 'export'])->middleware(['can:tax.export', 'throttle:10,1'])->name('tax.export');
     });
     Route::middleware('can:privacy.manage')->prefix('privacy')->name('privacy')->group(function () {
