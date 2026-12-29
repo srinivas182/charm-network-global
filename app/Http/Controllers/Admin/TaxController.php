@@ -6,9 +6,14 @@ namespace App\Http\Controllers\Admin;
 
 use App\Domain\Commerce\Order;
 use App\Domain\Compliance\TaxForm;
+use App\Domain\Payouts\Paymenture\PaymentureCompliance;
+use App\Domain\Payouts\Paymenture\PaymentureKyc;
+use App\Domain\Payouts\Paymenture\PaymentureReconciliation;
+use App\Domain\Payouts\Paymenture\ReconcilePaymentureMonth;
 use App\Domain\Tax\NecReport;
 use App\Http\Auth\StepUpCode;
 use App\Models\User;
+use App\Support\Audit\AuditLogger;
 use App\Support\Clock\PlatformClock;
 use App\Support\Money\Money;
 use Carbon\CarbonImmutable;
@@ -69,7 +74,28 @@ final class TaxController
                 'dueNote' => 'Recipient copies and the IRS filing for '.$year.' are due January 31, '.($year + 1).'.',
             ],
             'canExport' => Gate::allows('tax.export'),
+            // Sprint 29c · tax forms and identity checks happen in Paymenture; the platform keeps statuses only.
+            'paymenture' => app(PaymentureKyc::class)->inUse() ? [
+                'verified' => PaymentureCompliance::query()->where('kyc_status', PaymentureCompliance::VERIFIED)->count(),
+                'pending' => PaymentureCompliance::query()->where('kyc_status', PaymentureCompliance::PENDING)->count(),
+                'w9Confirmed' => PaymentureCompliance::query()->whereNotNull('w9_confirmed_at')->count(),
+                'reconciliation' => app(PaymentureReconciliation::class)->latest(),
+                'lastMonth' => $clock->today()->subMonthNoOverflow()->format('Y-m'),
+            ] : null,
         ]);
+    }
+
+    /** Sprint 29c · Queues the monthly check of our Paymenture payouts against Paymenture's records. */
+    public function reconcilePaymenture(Request $request, AuditLogger $audit): RedirectResponse
+    {
+        $data = $request->validate(['month' => ['required', 'date_format:Y-m', 'after_or_equal:2026-12']]);
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+
+        ReconcilePaymentureMonth::dispatch((string) $data['month']);
+        $audit->record('tax.paymenture_reconcile_requested', 'platform', 'Monthly payout check', ['month' => $data['month']], $user);
+
+        return back()->with('status', "Checking {$data['month']} with Paymenture. Refresh in a minute to see the result.");
     }
 
     public function threshold(Request $request, NecReport $nec): RedirectResponse

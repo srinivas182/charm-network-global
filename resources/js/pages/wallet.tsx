@@ -213,10 +213,20 @@ function PayoutSection({ payout, ready }: { payout: PayoutInfo; ready: boolean }
     const [account, setAccount] = useState('');
     const [code, setCode] = useState('');
     const name = providerName[payout.provider];
+    // Sprint 29c · with Paymenture, the tax form and ID check happen in Paymenture.
+    const viaPaymenture = payout.provider === 'paymenture';
     const checks: [string, boolean, string | null][] = [
         [__(':name account linked', { name: name }), payout.account !== null, null],
-        [__('Tax form (W-9 or W-8BEN) approved'), !payout.blockers.some((b) => b.startsWith('W-9')), '/kyc-tax'],
-        [__('ID check approved'), !payout.blockers.some((b) => b.startsWith(__('ID check'))), '/kyc-tax'],
+        [
+            viaPaymenture ? __('Tax form done in your e-wallet (US: W-9 confirmed)') : __('Tax form (W-9 or W-8BEN) approved'),
+            !payout.blockers.some((b) => b.startsWith('W-9')),
+            '/kyc-tax',
+        ],
+        [
+            viaPaymenture ? __('Identity verified with Paymenture') : __('ID check approved'),
+            !payout.blockers.some((b) => b.startsWith('ID check')),
+            '/kyc-tax',
+        ],
         [__('Balance not negative'), !payout.blockers.some((b) => b.startsWith(__('Negative'))), null],
     ];
 

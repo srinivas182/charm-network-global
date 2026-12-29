@@ -20,6 +20,9 @@ use RuntimeException;
  *    where apiPath leaves out the /api-{service} prefix and qs(body) is the body written as
  *    key=value pairs, unencoded, nested keys joined with dots (Node "qs", encode:false, allowDots:true).
  *  - Every call carries a millisecond timestamp (in the body, or in the query string on GET), valid 5 minutes.
+ *  - Sprint 29c (Paymenture's answers, 29 Dec 2026): POST /user/{userId}/kyc/session (Users) returns a
+ *    url for hosted identity verification; GET /user/{userId} (Users) has kycStatus; GET /transactions/tenant
+ *    (Reporting) with type=payout, startDate and endDate lists payouts, up to 30 days per request.
  *  - POST /payout credits the member's Paymenture e-wallet from CNG's Tenant Distribution Wallet,
  *    deduplicated by externalTransactionId (409 on a repeat); GET /payout/{id} reads its status.
  */
@@ -169,6 +172,52 @@ final class PaymentureClient
         }
 
         return $url;
+    }
+
+    /** Sprint 29c · Starts hosted identity verification for a Paymenture user; returns the address to send them to. */
+    public function kycSession(IntegrationConfig $config, string $userId): string
+    {
+        $response = $this->post($config, 'users', '/user/'.rawurlencode($userId).'/kyc/session', []);
+        $url = $response->json('url') ?? $response->json('sessionUrl') ?? $response->json('session.url');
+
+        if (! $response->successful() || ! is_string($url) || ! str_starts_with($url, 'https://')) {
+            throw new PaymentureRejected('Paymenture did not start the identity check: '.$this->error($response), $response->status());
+        }
+
+        return $url;
+    }
+
+    /** Sprint 29c · The user's identity check status (not_started, pending, verified, rejected, cancelled, expired, blacklisted). */
+    public function kycStatus(IntegrationConfig $config, string $userId): string
+    {
+        $response = $this->get($config, 'users', '/user/'.rawurlencode($userId));
+
+        if (! $response->successful()) {
+            throw new PaymentureRejected($this->error($response), $response->status());
+        }
+
+        $status = $response->json('kycStatus') ?? $response->json('user.kycStatus');
+
+        return is_string($status) && $status !== '' ? strtolower($status) : 'not_started';
+    }
+
+    /**
+     * Sprint 29c · Payouts Paymenture recorded for CNG's tenant between two dates (at most 30 days apart).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function tenantPayouts(IntegrationConfig $config, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $response = $this->get($config, 'reporting', '/transactions/tenant', ['type' => 'payout', 'startDate' => $from->toDateString(), 'endDate' => $to->toDateString()]);
+
+        if (! $response->successful()) {
+            throw new PaymentureRejected($this->error($response), $response->status());
+        }
+
+        $json = $response->json();
+        $rows = is_array($json) && array_is_list($json) ? $json : ($response->json('transactions') ?? $response->json('data') ?? []);
+
+        return array_values(array_filter(is_array($rows) ? $rows : [], 'is_array'));
     }
 
     /** "13333" cents → "133.33". */

@@ -333,7 +333,11 @@ export function PlanRulesCard({ rules, canChange }: { rules: PlanRules; canChang
                         />
                         <span>
                             {__('Require an approved ID check (KYC) before payouts')}
-                            <span className="text-muted-foreground block text-xs">{__('An approved W-9 or W-8BEN is always required.')}</span>
+                            <span className="text-muted-foreground block text-xs">
+                                {__(
+                                    'A tax form is always required. With Paymenture, members complete it in their e-wallet and US members confirm their W-9 in the back office.',
+                                )}
+                            </span>
                         </span>
                     </label>
                     <div className="grid gap-1.5">

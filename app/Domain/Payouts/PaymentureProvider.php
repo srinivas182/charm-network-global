@@ -11,6 +11,7 @@ use App\Domain\Integrations\Provider;
 use App\Domain\Integrations\TestResult;
 use App\Domain\Payouts\Paymenture\PaymentureClient;
 use App\Domain\Payouts\Paymenture\PaymentureRejected;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
 use RuntimeException;
 use Throwable;
@@ -166,6 +167,28 @@ final class PaymentureProvider extends PendingApiProvider
         $account->forceFill(['provider_token' => $id, 'provider_error' => null])->save();
 
         return $id;
+    }
+
+    /** Sprint 29c · Starts hosted identity verification for the member; returns Paymenture's address. */
+    public function startKyc(PayoutAccount $account): string
+    {
+        return $this->client->kycSession($this->config(), $this->ensureUser($account));
+    }
+
+    /** Sprint 29c · The member's identity check status at Paymenture. */
+    public function kycStatus(PayoutAccount $account): string
+    {
+        return $this->client->kycStatus($this->config(), $this->ensureUser($account));
+    }
+
+    /**
+     * Sprint 29c · Payouts Paymenture recorded for the tenant between two dates (at most 30 days).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function tenantPayouts(CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        return $this->client->tenantPayouts($this->config(), $from, $to);
     }
 
     /** One-time sign-in to the member's Paymenture wallet, when CNG has SSO switched on with Paymenture. */
