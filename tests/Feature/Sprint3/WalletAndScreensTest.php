@@ -54,7 +54,7 @@ it('shows the member wallet, history with explanations, and the dashboard money 
     [$sponsor, $buyer] = sponsorLine(2);
     $this->actingAs($sponsor->user);
 
-    $this->get('/wallet')->assertOk()->assertInertia(fn (Assert $p) => $p->component('wallet')->where('held', 13333)->has('releases', 1)->where('deflation.bracket', 1));
+    $this->get('/wallet')->assertOk()->assertInertia(fn (Assert $p) => $p->component('wallet')->where('held', 13333)->has('calendar.days', 14)->where('calendar.totalCents', 13333)->where('deflation.bracket', 1));
     $this->get('/commissions')->assertOk()->assertInertia(fn (Assert $p) => $p->component('commissions')
         ->has('entries.data', 1)->where('entries.data.0.rule', 'Books · Level 1 · $133.33')->where('entries.data.0.held', true)->where('totals.level1Cents', 13333));
     $this->get('/dashboard')->assertInertia(fn (Assert $p) => $p->where('money.heldCents', 13333)->has('money.recent', 1));

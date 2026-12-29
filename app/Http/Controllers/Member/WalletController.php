@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Member;
 
 use App\Domain\Commissions\CommissionEntry;
+use App\Domain\Commissions\ReleaseCalendar;
 use App\Domain\Commissions\Wallet;
 use App\Domain\Integrations\IntegrationVault;
 use App\Domain\Integrations\Provider;
@@ -35,13 +36,6 @@ final class WalletController
         $now = CarbonImmutable::now();
         $balances = $wallet->balances($member, $now);
 
-        // Upcoming releases by business day in the platform time zone.
-        $releases = CommissionEntry::query()->where('member_id', $member->id)->where('release_at', '>', $now)
-            ->orderBy('release_at')->get(['release_at', 'net_cents'])
-            ->groupBy(fn (CommissionEntry $e): string => $clock->local($e->release_at)->toDateString())
-            ->map(fn ($rows, string $day): array => ['day' => $day, 'cents' => (int) $rows->sum('net_cents')])
-            ->values()->take(14)->all();
-
         $mode = app(PayoutMode::class)->current();
 
         return Inertia::render('wallet', [
@@ -49,7 +43,8 @@ final class WalletController
             'held' => $balances['held']->cents,
             'earned' => $balances['earned']->cents,
             'nextRelease' => $balances['nextRelease'] === null ? null : ['at' => $balances['nextRelease']['at']->toIso8601String(), 'cents' => $balances['nextRelease']['amount']->cents],
-            'releases' => $releases,
+            // Sprint 29d · the next 14 days, day by day, with the running withdrawable total.
+            'calendar' => app(ReleaseCalendar::class)->for($member, $now),
             'deflation' => $wallet->deflationMeter($member),
             'paidOut' => $wallet->paidOut($member)->cents,
             'frozen' => $wallet->isFrozen($member),
