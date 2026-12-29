@@ -1,3 +1,4 @@
+import RetailBonusTracker, { type RetailTracker } from '@/components/cng/retail-bonus-tracker';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -25,10 +26,11 @@ interface Props {
     store: { account: string; email: string | null; ready: boolean };
     retailBonus: { percent: number; pendingCents: number; nextReleaseOn: string | null; paidCents: number };
     discount: { code: string | null; percent: number };
+    retailTracker: RetailTracker;
 }
 
 /** D7 · Shop clothing and share the collection. */
-export default function Shop({ me, brackets, ownOrders, retailOrders, store, retailBonus, discount }: Props) {
+export default function Shop({ me, brackets, ownOrders, retailOrders, store, retailBonus, discount, retailTracker }: Props) {
     const [copied, setCopied] = useState(false);
     const cycle = me.cycle;
     const spend = cycle?.clothingCents ?? 0;
@@ -251,6 +253,7 @@ export default function Shop({ me, brackets, ownOrders, retailOrders, store, ret
                         </Card>
                     ))}
                 </div>
+                <RetailBonusTracker data={retailTracker} />
             </div>
         </AppLayout>
     );

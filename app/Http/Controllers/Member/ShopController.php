@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Member;
 
 use App\Domain\Commissions\CommissionEntry;
+use App\Domain\Commissions\RetailBonusTracker;
 use App\Domain\CompPlan\CompPlanRepository;
 use App\Domain\Shopify\ShopifyCustomers;
 use App\Domain\Shopify\ShopifyOrder;
@@ -35,6 +36,8 @@ final class ShopController
             'ownOrders' => $cycle === null ? [] : ShopifyOrder::query()->where('cycle_id', $cycle->id)->latest('ordered_at')->get()
                 ->map(fn (ShopifyOrder $o): array => ['name' => $o->name, 'orderedAt' => $o->ordered_at->toIso8601String(), 'volumeCents' => $o->volume_cents, 'status' => $o->status])->all(),
             'retailBonus' => $this->retailBonus($member->id, $plans),
+            // Sprint 29d · customer sales through the member's link and the month-end bonus, month by month.
+            'retailTracker' => app(RetailBonusTracker::class)->for($member),
             'discount' => ['code' => $member->shopify_discount_active ? $member->shopify_discount_code : null, 'percent' => ShopifyCustomers::DISCOUNT_PERCENT],
             'retailOrders' => ShopifyOrder::query()->where('credited_member_id', $member->id)->where('attribution', '!=', ShopifyOrder::BY_MEMBER_EMAIL)->latest('ordered_at')->limit(20)->get()
                 ->map(fn (ShopifyOrder $o): array => ['name' => $o->name, 'orderedAt' => $o->ordered_at->toIso8601String(), 'volumeCents' => $o->volume_cents, 'status' => $o->status])->all(),

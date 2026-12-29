@@ -2,6 +2,7 @@ import CommissionLineRow from '@/components/cng/commission-line';
 import DeflationMeterBar from '@/components/cng/deflation-meter';
 import LocalAmount from '@/components/cng/local-amount';
 import PayoutModeBadge, { type PayoutMode } from '@/components/cng/payout-mode-badge';
+import ReleaseCalendar, { type ReleaseCalendarData } from '@/components/cng/release-calendar';
 import SmsConfirm from '@/components/cng/sms-confirm';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -37,7 +38,7 @@ interface Props {
     held: number;
     earned: number;
     nextRelease: { at: string; cents: number } | null;
-    releases: { day: string; cents: number }[];
+    calendar: ReleaseCalendarData;
     deflation: DeflationMeter;
     recent: CommissionLine[];
     paidOut: number;
@@ -47,7 +48,7 @@ interface Props {
 }
 
 /** D8 · Wallet & payouts. */
-export default function WalletPage({ available, held, earned, nextRelease, releases, deflation, recent, paidOut, payout, nextPayout }: Props) {
+export default function WalletPage({ available, held, earned, nextRelease, calendar, deflation, recent, paidOut, payout, nextPayout }: Props) {
     const { flash } = usePage<SharedData>().props;
     const ready = payout.blockers.length === 0;
 
@@ -153,29 +154,9 @@ export default function WalletPage({ available, held, earned, nextRelease, relea
                     </Card>
                 </div>
 
-                <div className="grid gap-4 lg:grid-cols-[1fr_2fr]">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2 text-base">
-                                <CalendarClock className="size-4" /> {__('Upcoming releases')}
-                            </CardTitle>
-                            <CardDescription>{__('Each commission is released exactly 13 days after the purchase.')}</CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            {releases.length === 0 ? (
-                                <p className="text-muted-foreground text-sm">{__('Nothing scheduled.')}</p>
-                            ) : (
-                                <ul className="divide-y text-sm">
-                                    {releases.map((r) => (
-                                        <li key={r.day} className="flex justify-between py-2">
-                                            <span>{formatDate(r.day)}</span>
-                                            <span className="font-medium tabular-nums">{formatCents(r.cents)}</span>
-                                        </li>
-                                    ))}
-                                </ul>
-                            )}
-                        </CardContent>
-                    </Card>
+                <ReleaseCalendar data={calendar} />
+
+                <div className="grid gap-4">
                     <Card>
                         <CardHeader className="flex-row items-center justify-between">
                             <div>
