@@ -2040,5 +2040,6 @@
     "Your clothing order was delivered": "Tu pedido de ropa fue entregado",
     "Your clothing order is on its way": "Tu pedido de ropa está en camino",
     "A package from order :order was delivered.": "Se entregó un paquete del pedido :order.",
-    "A package from order :order has shipped. Track it in My orders.": "Se envió un paquete del pedido :order. Rastréalo en Mis pedidos."
+    "A package from order :order has shipped. Track it in My orders.": "Se envió un paquete del pedido :order. Rastréalo en Mis pedidos.",
+    "1 item": "1 artículo"
 }

@@ -61,9 +61,9 @@ final class OrderTracking
 
         return match (true) {
             $states->contains(self::PROBLEM) => self::PROBLEM,
+            $order->fulfillment_status === 'partial' => self::PARTLY_SHIPPED, // each package shows its own progress
             $complete && $states->every(fn (string $s): bool => $s === self::DELIVERED) => self::DELIVERED,
             $states->contains(self::OUT_FOR_DELIVERY) => self::OUT_FOR_DELIVERY,
-            ! $complete && $order->fulfillment_status === 'partial' => self::PARTLY_SHIPPED,
             default => self::SHIPPED,
         };
     }

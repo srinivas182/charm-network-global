@@ -26,6 +26,7 @@ final class LateShipments
     {
         return ShopifyOrder::query()
             ->where('status', ShopifyOrder::PAID)
+            ->whereNotNull('vendors') // read with its line items (Sprint 29g sync or backfill); older rows have no shipping data
             ->where(fn (Builder $q) => $q->whereNull('financial_status')->orWhere('financial_status', '!=', 'refunded'))
             ->where(fn (Builder $q) => $q->whereNull('fulfillment_status')->orWhereIn('fulfillment_status', ['unfulfilled', 'partial']))
             ->where('ordered_at', '<', $this->clock->now()->subDays($this->days()));
