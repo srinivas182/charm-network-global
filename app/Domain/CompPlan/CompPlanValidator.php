@@ -92,6 +92,9 @@ final class CompPlanValidator
             }
         }
 
+        if (array_key_exists('monthly_fee_cents', $rules) && (! is_int($rules['monthly_fee_cents']) || $rules['monthly_fee_cents'] < 0 || $rules['monthly_fee_cents'] > 100000)) {
+            throw new InvalidArgumentException('rules.monthly_fee_cents must be between 0 and 100000 (0 = not offered).');
+        }
         if (array_key_exists('payout_minimum_cents', $rules) && (! is_int($rules['payout_minimum_cents']) || $rules['payout_minimum_cents'] < 1)) {
             throw new InvalidArgumentException('rules.payout_minimum_cents must be at least 1 cent.');
         }

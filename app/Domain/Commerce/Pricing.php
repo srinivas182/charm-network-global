@@ -25,9 +25,12 @@ final class Pricing
     public function join(string $annualPlan, Address $shipTo, string $customerCode): Quote
     {
         $plan = $this->plans->current();
-        $fee = $annualPlan === Member::PLAN_LUMP_SUM
-            ? $this->line(OrderItem::LUMP_SUM, 'Annual membership (one payment)', $plan->lumpSum())
-            : $this->line(OrderItem::JOIN_FEE, 'Annual membership: join fee', $plan->joinFee());
+        $fee = match ($annualPlan) {
+            Member::PLAN_LUMP_SUM => $this->line(OrderItem::LUMP_SUM, 'Annual membership (one payment)', $plan->lumpSum()),
+            Member::PLAN_MONTHLY => $this->line(OrderItem::MONTHLY_FEE, 'Monthly membership: first month',
+                $plan->monthlyFee() ?? throw new \InvalidArgumentException('Monthly membership is not offered at the moment.')),
+            default => $this->line(OrderItem::JOIN_FEE, 'Annual membership: join fee', $plan->joinFee()),
+        };
 
         return $this->books($plan, $shipTo, $customerCode, [$fee]);
     }
@@ -35,6 +38,12 @@ final class Pricing
     public function booksOnly(Address $shipTo, string $customerCode): Quote
     {
         return $this->books($this->plans->current(), $shipTo, $customerCode);
+    }
+
+    /** Sprint 29e · One month of monthly membership. */
+    public function monthlyFee(int $sequence, Money $amount): Quote
+    {
+        return new Quote([$this->line(OrderItem::MONTHLY_FEE, "Monthly membership: month {$sequence}", $amount)], 0, Money::zero());
     }
 
     public function instalment(int $sequence, Money $amount): Quote

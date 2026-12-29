@@ -60,6 +60,7 @@ export interface Prices {
     lump_sum_cents: number;
     join_fee_cents: number;
     instalment_cents: number;
+    monthly_cents?: number | null;
     instalments: number;
 }
 

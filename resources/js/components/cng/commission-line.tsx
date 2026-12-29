@@ -11,7 +11,7 @@ const kindMeta = {
     clothing: { icon: Shirt, label: 'Clothing' },
     skipped: { icon: SkipForward, label: 'Not paid' },
     reversal: { icon: RotateCcw, label: 'Reversed' },
-    fee: { icon: Wallet, label: 'Annual fee' },
+    fee: { icon: Wallet, label: 'Membership fee' },
     chargeback_fee: { icon: CircleDollarSign, label: 'Chargeback fee' },
     payout: { icon: ArrowUpFromLine, label: 'Payout' },
     payout_return: { icon: ArrowDownToLine, label: 'Payout returned' },

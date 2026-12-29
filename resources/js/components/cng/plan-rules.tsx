@@ -26,6 +26,7 @@ export interface PlanRules {
     retail_bonus_bps: number;
     retail_bonus_first_month_cutoff_day: number;
     retail_orders_pay_upline: boolean;
+    monthly_fee_cents: number;
 }
 
 export interface TimezoneInfo {
@@ -112,6 +113,7 @@ export function PlanRulesCard({ rules, canChange }: { rules: PlanRules; canChang
                 retail_bonus_bps: form.retail_bonus_bps,
                 retail_bonus_first_month_cutoff_day: form.retail_bonus_first_month_cutoff_day,
                 retail_orders_pay_upline: form.retail_orders_pay_upline,
+                monthly_fee_cents: form.monthly_fee_cents,
                 effective_at: effective || null,
                 reason,
                 code,
@@ -256,6 +258,21 @@ export function PlanRulesCard({ rules, canChange }: { rules: PlanRules; canChang
                             onChange={(e) => set('payout_minimum_cents', Number(e.target.value))}
                         />
                         <p className="text-muted-foreground text-xs">{__('100 = $1.00. Smaller released balances wait for the next batch.')}</p>
+                    </div>
+                    <div className="grid gap-1.5">
+                        <Label htmlFor="monthly-fee">{__('Monthly membership fee ($)')}</Label>
+                        <Input
+                            id="monthly-fee"
+                            type="number"
+                            min={0}
+                            step={0.01}
+                            value={(form.monthly_fee_cents ?? 0) / 100}
+                            disabled={!canChange}
+                            onChange={(e) => set('monthly_fee_cents', Math.round(Number(e.target.value) * 100))}
+                        />
+                        <p className="text-muted-foreground text-xs">
+                            {__('For members who do not pay the annual fee up front. 0 = not offered. The amount is to be confirmed by William.')}
+                        </p>
                     </div>
                     <fieldset className="grid gap-3 rounded-lg border p-3">
                         <legend className="px-1 text-sm font-medium">{__('Retail and auto-ship (Sprint 25)')}</legend>

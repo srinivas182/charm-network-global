@@ -17,6 +17,8 @@ use Carbon\CarbonImmutable;
  * Option 1 (installments): join fee at sign-up, then an installment in each of the next
  * three months, taken from commissions first and then the saved card.
  * Option 2 (lump sum): one payment at sign-up.
+ * Option 3 (monthly, Sprint 29e): the first month at sign-up, then one month on the same day each month,
+ * taken from commissions first and then the saved card. Offered once CNG sets the monthly amount.
  */
 final class AnnualFees
 {
@@ -37,6 +39,14 @@ final class AnnualFees
 
         if ($member->annual_plan === Member::PLAN_LUMP_SUM) {
             $this->paidRow($member, OrderItem::LUMP_SUM, 0, $today, $plan->lumpSum(), $joinOrder);
+
+            return;
+        }
+
+        if ($member->annual_plan === Member::PLAN_MONTHLY) {
+            $fee = $plan->monthlyFee() ?? throw new \InvalidArgumentException('Monthly membership is not offered at the moment.');
+            $this->paidRow($member, OrderItem::MONTHLY_FEE, 1, $today, $fee, $joinOrder);
+            $this->scheduleMonth($member, 2, $today->addMonthNoOverflow(), $fee);
 
             return;
         }
@@ -77,18 +87,21 @@ final class AnnualFees
     {
         $member = $fee->member;
         $amount = Money::cents($fee->amount_cents);
-        $fromWallet = $this->wallet->take($member, $amount, "Annual fee instalment {$fee->sequence}");
+        $monthly = $fee->kind === OrderItem::MONTHLY_FEE;
+        $fromWallet = $this->wallet->take($member, $amount, $monthly ? "Monthly membership, month {$fee->sequence}" : "Annual fee instalment {$fee->sequence}");
         $remainder = $amount->minus($fromWallet);
 
         if (! $remainder->isPositive()) {
             $fee->forceFill(['status' => FeeSchedule::PAID, 'paid_via' => 'commissions', 'paid_at' => now()])->save();
+            $this->nextMonth($fee);
 
             return true;
         }
 
         $method = $member->defaultPaymentMethod();
         $key = self::uuidFrom("fee:{$fee->id}:".$this->clock->today()->toDateString());
-        $order = $this->payments->open($this->pricing->instalment($fee->sequence, $remainder), $key, Order::SOURCE_FEE, $member, $member->user->email);
+        $quote = $monthly ? $this->pricing->monthlyFee($fee->sequence, $remainder) : $this->pricing->instalment($fee->sequence, $remainder);
+        $order = $this->payments->open($quote, $key, Order::SOURCE_FEE, $member, $member->user->email);
 
         if (! $order->wasRecentlyCreated) {
             return $order->isPaid(); // already attempted today
@@ -102,6 +115,7 @@ final class AnnualFees
                 'order_id' => $order->id,
                 'paid_at' => now(),
             ])->save();
+            $this->nextMonth($fee);
 
             return true;
         }
@@ -112,10 +126,28 @@ final class AnnualFees
             'status' => $attempts >= self::MAX_ATTEMPTS ? FeeSchedule::FAILED : FeeSchedule::DUE,
         ])->save();
 
-        $member->user->notify(new PaymentDeclined('annual fee installment', $amount->format(), $attempts < self::MAX_ATTEMPTS ? 'We will try again tomorrow.' : 'Please update your card under Books & auto-ship, then contact support.'));
+        $member->user->notify(new PaymentDeclined($monthly ? 'monthly membership fee' : 'annual fee installment', $amount->format(), $attempts < self::MAX_ATTEMPTS ? 'We will try again tomorrow.' : 'Please update your card under Books & auto-ship, then contact support.'));
 
         // TO BE CONFIRMED by William: what happens to membership when a fee cannot be collected.
         return false;
+    }
+
+    /** Sprint 29e · Once a month is paid, the next one is scheduled (same day next month, same amount). */
+    private function nextMonth(FeeSchedule $paid): void
+    {
+        if ($paid->kind !== OrderItem::MONTHLY_FEE) {
+            return;
+        }
+
+        $this->scheduleMonth($paid->member, $paid->sequence + 1, $paid->due_on->addMonthNoOverflow(), Money::cents($paid->amount_cents));
+    }
+
+    private function scheduleMonth(Member $member, int $sequence, CarbonImmutable $due, Money $amount): void
+    {
+        FeeSchedule::query()->firstOrCreate(
+            ['member_id' => $member->id, 'kind' => OrderItem::MONTHLY_FEE, 'sequence' => $sequence],
+            ['due_on' => $due->toDateString(), 'amount_cents' => $amount->cents],
+        );
     }
 
     private function paidRow(Member $member, string $kind, int $sequence, CarbonImmutable $on, Money $amount, Order $order): void

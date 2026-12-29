@@ -11,7 +11,7 @@ import { LoaderCircle } from 'lucide-react';
 import { type FormEventHandler } from 'react';
 
 type PlanForm = {
-    annual_plan: 'lump_sum' | 'instalments';
+    annual_plan: 'lump_sum' | 'instalments' | 'monthly';
     distributor_agreement: boolean;
     cancellation_right: boolean;
     income_disclosure: boolean;
@@ -88,6 +88,17 @@ export default function JoinPlan({
                 instalment_cents: formatCents(prices.instalment_cents),
             }),
         },
+        // Sprint 29e · monthly membership, once CNG has set the amount.
+        ...(prices.monthly_cents
+            ? [
+                  {
+                      value: 'monthly' as const,
+                      title: __('Pay monthly'),
+                      price: formatCents(prices.monthly_cents),
+                      note: __('per month · taken from your commissions first, then your card'),
+                  },
+              ]
+            : []),
     ];
 
     return (
@@ -107,7 +118,7 @@ export default function JoinPlan({
             }
         >
             <form onSubmit={submit} className="grid gap-6">
-                <fieldset className="grid gap-3 sm:grid-cols-2">
+                <fieldset className={cn('grid gap-3', options.length > 2 ? 'sm:grid-cols-3' : 'sm:grid-cols-2')}>
                     <legend className="sr-only">{__('Annual membership plan')}</legend>
                     {options.map((o) => (
                         <label
