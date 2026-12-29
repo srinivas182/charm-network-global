@@ -30,7 +30,7 @@ use InvalidArgumentException;
  *  3. Otherwise nobody yet; staff can assign the order on A5 within the plan's limit.
  *
  * Clothing volume = the order's current subtotal (after discounts, edits and refunds,
- * excluding tax and shipping). Applying the same payload twice changes nothing.
+ * excluding tax and shipping), less shipping protection such as Seel (Sprint 29g). Applying the same payload twice changes nothing.
  */
 final class ShopifyOrderSync
 {
@@ -42,6 +42,7 @@ final class ShopifyOrderSync
         private readonly PlatformClock $clock,
         private readonly CompPlanRepository $plans,
         private readonly AuditLogger $audit,
+        private readonly ShopifyShipments $shipments,
     ) {}
 
     /** @param array<string, mixed> $payload */
@@ -64,7 +65,10 @@ final class ShopifyOrderSync
             $previousVolume = $order->volume_cents ?? 0;
             $previousStatus = $order->status ?? ShopifyOrder::PAID;
             $status = ($payload['cancelled_at'] ?? null) !== null ? ShopifyOrder::CANCELLED : ShopifyOrder::PAID;
-            $volume = Money::of((string) ($payload['current_subtotal_price'] ?? '0'))->cents;
+            // Sprint 29g · shipping protection (Seel) and other non-clothing lines never count as clothing volume.
+            // A payload without line items (older shape) keeps what was read before.
+            $lines = array_key_exists('line_items', $payload) ? OrderLines::read($payload) : ['excludedCents' => $order->excluded_cents ?? 0, 'vendors' => []];
+            $volume = Money::of((string) ($payload['current_subtotal_price'] ?? '0'))->cents - $lines['excludedCents'];
             $orderedAt = CarbonImmutable::parse((string) ($payload['created_at'] ?? 'now'));
 
             $order ??= new ShopifyOrder(['shopify_order_id' => $id]);
@@ -75,7 +79,15 @@ final class ShopifyOrderSync
                 'volume_cents' => max(0, $volume),
                 'ordered_at' => $orderedAt,
                 'ref' => $this->ref($payload),
+                'financial_status' => $financial === '' ? null : mb_substr($financial, 0, 24),
+                'fulfillment_status' => array_key_exists('fulfillment_status', $payload)
+                    ? (is_string($payload['fulfillment_status']) ? mb_substr(strtolower($payload['fulfillment_status']), 0, 16) : null)
+                    : $order->fulfillment_status,
+                'excluded_cents' => $lines['excludedCents'],
             ]);
+            if ($lines['vendors'] !== [] || ! $order->exists) {
+                $order->vendors = $lines['vendors'];
+            }
 
             if ($order->attribution !== ShopifyOrder::BY_ASSIGNMENT) {
                 $this->attribute($order, $this->emails($payload));
@@ -92,6 +104,8 @@ final class ShopifyOrderSync
                     $this->cycles->refreshClothing($cycle);
                 }
             }
+
+            $this->shipments->syncFromOrder($order, array_values((array) ($payload['fulfillments'] ?? [])));
 
             if ($order->wasRecentlyCreated || $order->volume_cents !== $previousVolume || $order->status !== $previousStatus) {
                 ClothingOrderSynced::dispatch($order, $previousVolume, $previousStatus);

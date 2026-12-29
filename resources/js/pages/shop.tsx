@@ -221,7 +221,12 @@ export default function Shop({ me, brackets, ownOrders, retailOrders, store, ret
                     ].map((block) => (
                         <Card key={__(block.title)}>
                             <CardHeader>
-                                <CardTitle className="text-base">{__(block.title)}</CardTitle>
+                                <CardTitle className="flex items-center justify-between gap-2 text-base">
+                                    {__(block.title)}
+                                    <Link href="/orders" className="text-primary text-sm font-normal underline">
+                                        {__('Track orders')}
+                                    </Link>
+                                </CardTitle>
                             </CardHeader>
                             <CardContent>
                                 {block.rows.length === 0 ? (

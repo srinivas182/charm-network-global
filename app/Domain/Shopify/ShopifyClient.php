@@ -30,6 +30,9 @@ final class ShopifyClient implements ConnectionTester
 
     public const TOPICS = ['ORDERS_PAID', 'ORDERS_UPDATED', 'ORDERS_CANCELLED'];
 
+    /** Sprint 29g · Package tracking. Needs the read_fulfillments access scope on the app. */
+    public const TRACKING_TOPICS = ['FULFILLMENTS_CREATE', 'FULFILLMENTS_UPDATE'];
+
     public function __construct(
         private readonly Http $http,
         private readonly IntegrationVault $vault,
@@ -50,29 +53,54 @@ final class ShopifyClient implements ConnectionTester
         return TestResult::ok('Connected to '.($shop['shop']['name'] ?? 'the store').'. Next, select Register webhooks.');
     }
 
-    /** @return list<string> topics registered */
+    /**
+     * Registers the order webhooks, then the package-tracking webhooks. Order webhooks are required;
+     * if the app lacks the read_fulfillments scope the tracking topics are reported as missing
+     * instead of failing, so order sync keeps working while CNG adds the scope.
+     *
+     * @return array{registered: list<string>, missing: list<string>}
+     */
     public function registerWebhooks(string $url): array
     {
         $config = $this->config();
         $done = [];
+        $missing = [];
 
-        foreach (self::TOPICS as $topic) {
-            $data = $this->graphql($config, 'mutation ($topic: WebhookSubscriptionTopic!, $sub: WebhookSubscriptionInput!) { webhookSubscriptionCreate(topic: $topic, webhookSubscription: $sub) { userErrors { field message } webhookSubscription { id } } }', [
-                'topic' => $topic,
-                'sub' => ['uri' => $url, 'format' => 'JSON'],
-            ]);
+        foreach ([...self::TOPICS, ...self::TRACKING_TOPICS] as $topic) {
+            $tracking = in_array($topic, self::TRACKING_TOPICS, true);
+
+            try {
+                $data = $this->graphql($config, 'mutation ($topic: WebhookSubscriptionTopic!, $sub: WebhookSubscriptionInput!) { webhookSubscriptionCreate(topic: $topic, webhookSubscription: $sub) { userErrors { field message } webhookSubscription { id } } }', [
+                    'topic' => $topic,
+                    'sub' => ['uri' => $url, 'format' => 'JSON'],
+                ]);
+            } catch (RuntimeException $e) {
+                if ($tracking) {
+                    $missing[] = $topic;
+
+                    continue;
+                }
+
+                throw $e;
+            }
 
             $errors = $data['webhookSubscriptionCreate']['userErrors'] ?? [];
 
             // "Address for this topic has already been taken" means it is already registered.
             if ($errors !== [] && ! str_contains(strtolower((string) ($errors[0]['message'] ?? '')), 'already been taken')) {
+                if ($tracking) {
+                    $missing[] = $topic;
+
+                    continue;
+                }
+
                 throw new RuntimeException("Shopify refused the {$topic} webhook: ".($errors[0]['message'] ?? 'unknown error'));
             }
 
             $done[] = $topic;
         }
 
-        return $done;
+        return ['registered' => $done, 'missing' => $missing];
     }
 
     /**
@@ -85,12 +113,19 @@ final class ShopifyClient implements ConnectionTester
         $config = $this->config();
         $orders = [];
         $cursor = null;
+        $withPackages = true;
 
         do {
-            $data = $this->graphql($config, 'query ($q: String!, $after: String) { orders(first: 100, after: $after, query: $q) { pageInfo { hasNextPage endCursor } nodes { legacyResourceId name email createdAt cancelledAt displayFinancialStatus customAttributes { key value } currentSubtotalPriceSet { shopMoney { amount } } customer { email } } } }', [
-                'q' => 'updated_at:>='.$since->toIso8601String(),
-                'after' => $cursor,
-            ]);
+            try {
+                $data = $this->graphql($config, $this->ordersQuery($withPackages), ['q' => 'updated_at:>='.$since->toIso8601String(), 'after' => $cursor]);
+            } catch (RuntimeException $e) {
+                // Sprint 29g · without the read_fulfillments scope, still repair orders (packages come by webhook).
+                if (! $withPackages) {
+                    throw $e;
+                }
+                $withPackages = false;
+                $data = $this->graphql($config, $this->ordersQuery(false), ['q' => 'updated_at:>='.$since->toIso8601String(), 'after' => $cursor]);
+            }
 
             foreach ($data['orders']['nodes'] ?? [] as $node) {
                 $orders[] = [
@@ -102,13 +137,69 @@ final class ShopifyClient implements ConnectionTester
                     'financial_status' => strtolower((string) $node['displayFinancialStatus']),
                     'note_attributes' => array_map(fn (array $a): array => ['name' => $a['key'], 'value' => $a['value']], $node['customAttributes'] ?? []),
                     'current_subtotal_price' => $node['currentSubtotalPriceSet']['shopMoney']['amount'] ?? '0',
-                ];
+                    'fulfillment_status' => $this->fulfillmentStatus((string) ($node['displayFulfillmentStatus'] ?? '')),
+                    'line_items' => array_map(fn (array $l): array => [
+                        'title' => $l['title'] ?? '',
+                        'vendor' => $l['vendor'] ?? null,
+                        'quantity' => $l['currentQuantity'] ?? 0,
+                        'current_quantity' => $l['currentQuantity'] ?? 0,
+                        'price' => $l['originalUnitPriceSet']['shopMoney']['amount'] ?? '0',
+                        'total_discount' => $l['totalDiscountSet']['shopMoney']['amount'] ?? '0',
+                    ], $node['lineItems']['nodes'] ?? []),
+                ] + (array_key_exists('fulfillments', $node) ? ['fulfillments' => array_map(fn (array $f): array => $this->fulfillment($f), (array) $node['fulfillments'])] : []);
             }
 
             $cursor = ($data['orders']['pageInfo']['hasNextPage'] ?? false) ? $data['orders']['pageInfo']['endCursor'] : null;
         } while ($cursor !== null);
 
         return $orders;
+    }
+
+    private function ordersQuery(bool $withPackages): string
+    {
+        $packages = $withPackages
+            ? ' fulfillments(first: 20) { legacyResourceId status displayStatus createdAt updatedAt deliveredAt service { handle } trackingInfo(first: 1) { company number url } fulfillmentLineItems(first: 50) { nodes { quantity lineItem { vendor } } } }'
+            : '';
+
+        return 'query ($q: String!, $after: String) { orders(first: 100, after: $after, query: $q) { pageInfo { hasNextPage endCursor } nodes { legacyResourceId name email createdAt cancelledAt displayFinancialStatus displayFulfillmentStatus customAttributes { key value } currentSubtotalPriceSet { shopMoney { amount } } customer { email } lineItems(first: 100) { nodes { title vendor currentQuantity originalUnitPriceSet { shopMoney { amount } } totalDiscountSet { shopMoney { amount } } } }'.$packages.' } } }';
+    }
+
+    /** GraphQL order fulfillment status to the webhook's fulfillment_status. */
+    private function fulfillmentStatus(string $display): ?string
+    {
+        return match (strtoupper($display)) {
+            'FULFILLED' => 'fulfilled',
+            'PARTIALLY_FULFILLED' => 'partial',
+            'RESTOCKED' => 'restocked',
+            default => null,
+        };
+    }
+
+    /**
+     * One GraphQL fulfillment in the webhook's shape.
+     *
+     * @param  array<string, mixed>  $f
+     * @return array<string, mixed>
+     */
+    private function fulfillment(array $f): array
+    {
+        $display = strtolower((string) ($f['displayStatus'] ?? ''));
+        $tracking = is_array($f['trackingInfo'][0] ?? null) ? $f['trackingInfo'][0] : [];
+        $lines = is_array($f['fulfillmentLineItems']['nodes'] ?? null) ? $f['fulfillmentLineItems']['nodes'] : [];
+
+        return [
+            'id' => (int) ($f['legacyResourceId'] ?? 0),
+            'status' => strtolower((string) ($f['status'] ?? 'success')),
+            'shipment_status' => in_array($display, ['label_printed', 'confirmed', 'in_transit', 'out_for_delivery', 'attempted_delivery', 'delivered', 'failure'], true) ? $display : null,
+            'created_at' => $f['createdAt'] ?? null,
+            'updated_at' => $f['updatedAt'] ?? null,
+            'delivered_at' => $f['deliveredAt'] ?? null,
+            'service' => is_array($f['service'] ?? null) ? ($f['service']['handle'] ?? null) : null,
+            'tracking_company' => $tracking['company'] ?? null,
+            'tracking_number' => $tracking['number'] ?? null,
+            'tracking_url' => $tracking['url'] ?? null,
+            'line_items' => array_map(fn ($l): array => ['quantity' => is_array($l) ? ($l['quantity'] ?? 0) : 0, 'vendor' => is_array($l) ? ($l['lineItem']['vendor'] ?? null) : null], $lines),
+        ];
     }
 
     /**

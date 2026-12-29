@@ -144,9 +144,11 @@ final class IntegrationsController
     {
         [$provider] = $this->resolve($provider, Mode::Sandbox->value);
 
+        $missing = [];
+
         try {
             match ($provider) {
-                Provider::Shopify => app(ShopifyClient::class)->registerWebhooks(route('webhooks.shopify')),
+                Provider::Shopify => $missing = app(ShopifyClient::class)->registerWebhooks(route('webhooks.shopify'))['missing'],
                 Provider::Lulu => app(LuluClient::class)->registerWebhook(route('webhooks.lulu')),
                 default => throw new RuntimeException('This provider does not use webhooks.'),
             };
@@ -154,7 +156,11 @@ final class IntegrationsController
             throw ValidationException::withMessages(['webhooks' => $e->getMessage()]);
         }
 
-        $this->audit->record('integration.webhooks_registered', $provider->value, null, [], $this->user($request));
+        $this->audit->record('integration.webhooks_registered', $provider->value, null, ['missing' => $missing], $this->user($request));
+
+        if ($missing !== []) {
+            return back()->with('status', 'Order updates registered. Package tracking is not on yet: add the read_fulfillments access scope to the app in dev.shopify.com (step 2), release, approve the update in Shopify admin, then select Register webhooks again.');
+        }
 
         return back()->with('status', 'Webhooks registered. '.$provider->label().' will now send updates.');
     }
