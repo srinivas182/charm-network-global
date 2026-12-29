@@ -47,7 +47,8 @@ final class HelpEditor
             $article = HelpArticle::query()->create($values + ['slug' => $slug, 'published' => false, 'sort' => (int) HelpArticle::query()->max('sort') + 1]);
             $this->audit->record('help.article_created', $article, 'New help article (unpublished)', ['slug' => $slug], $actor);
         } else {
-            $article->fill($values)->save();
+            // Sprint 29f · an imported Zendesk article edited here is no longer overwritten by imports.
+            $article->fill($values)->forceFill($article->source === 'zendesk' ? ['edited_locally' => true, 'changed_in_zendesk' => false] : [])->save();
             $this->audit->record('help.article_updated', $article, 'Help article edited', ['slug' => $article->slug], $actor);
         }
 

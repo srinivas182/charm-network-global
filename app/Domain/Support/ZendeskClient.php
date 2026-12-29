@@ -83,6 +83,30 @@ final class ZendeskClient implements ConnectionTester
         return $out;
     }
 
+    /**
+     * Sprint 29f · One page of Help Center articles in a locale (cursor pagination, 100 per page).
+     *
+     * @return array{articles: list<array<string, mixed>>, next: string|null}
+     */
+    public function helpCenterArticles(string $locale, ?string $after = null): array
+    {
+        $query = ['page[size]' => 100] + ($after === null ? [] : ['page[after]' => $after]);
+        $response = $this->client()->get('/help_center/'.rawurlencode($locale).'/articles.json', $query);
+
+        if ($response->status() === 404) {
+            return ['articles' => [], 'next' => null]; // no Help Center, or no articles in this language
+        }
+
+        if (! $response->successful()) {
+            throw new RuntimeException('Zendesk refused the Help Center articles ('.$response->status().').');
+        }
+
+        $articles = array_values(array_filter((array) $response->json('articles', []), 'is_array'));
+        $next = $response->json('meta.has_more') === true ? $response->json('meta.after_cursor') : null;
+
+        return ['articles' => $articles, 'next' => is_string($next) && $next !== '' ? $next : null];
+    }
+
     public function test(IntegrationConfig $config): TestResult
     {
         try {

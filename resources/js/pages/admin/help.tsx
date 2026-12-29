@@ -24,6 +24,9 @@ interface Article {
     views: number;
     helpful: number;
     unhelpful: number;
+    source?: 'cng' | 'zendesk';
+    externalUrl?: string | null;
+    changedInZendesk?: boolean;
 }
 interface Props {
     tab: 'articles' | 'questions';
@@ -32,6 +35,10 @@ interface Props {
     screens: Record<string, string>;
     stats: Record<string, number | boolean>;
     unanswered: { id: number; question: string; why: string; times: number; at: string | null }[];
+    zendesk: {
+        connected: boolean;
+        last: { at: string; found: number; created: number; updated: number; unpublished: number; changedInZendesk: number } | null;
+    };
     company: { returns_address: string; support_email: string | null; support_phone: string | null; billing_descriptor: string | null };
 }
 
@@ -142,9 +149,25 @@ export default function AdminHelp(p: Props) {
                     </Card>
                 ) : (
                     <div className="grid gap-3">
-                        <Button className="w-fit" onClick={() => setEditing('new')}>
-                            <Plus className="size-4" /> New article
-                        </Button>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <Button className="w-fit" onClick={() => setEditing('new')}>
+                                <Plus className="size-4" /> New article
+                            </Button>
+                            <Button
+                                variant="outline"
+                                disabled={!p.zendesk.connected}
+                                onClick={() => router.post('/admin/help/zendesk-import', {}, { preserveScroll: true })}
+                            >
+                                Import from Zendesk
+                            </Button>
+                            <span className="text-muted-foreground text-xs">
+                                {!p.zendesk.connected
+                                    ? 'Connect Zendesk under Integrations to import its Help Center articles.'
+                                    : p.zendesk.last
+                                      ? `Last import ${formatDateTime(p.zendesk.last.at)}: ${p.zendesk.last.found} articles, ${p.zendesk.last.created} new, ${p.zendesk.last.updated} updated${p.zendesk.last.changedInZendesk ? `, ${p.zendesk.last.changedInZendesk} changed in Zendesk after your edits` : ''}. Imports run every night; new articles stay hidden until you publish them.`
+                                      : 'Imports run every night. New articles stay hidden until you publish them.'}
+                            </span>
+                        </div>
                         {editing === 'new' && <Editor {...p} article={null} onClose={() => setEditing(null)} />}
                         {p.articles.map((a) =>
                             editing === a.id ? (
@@ -276,6 +299,18 @@ function ArticleRow({ a, topic, onEdit }: { a: Article; topic: string | undefine
                             {a.title.es === '' && ' · no Spanish yet'}
                         </p>
                     </div>
+                    {a.source === 'zendesk' && (
+                        <Badge variant="outline">
+                            {a.externalUrl ? (
+                                <a href={a.externalUrl} target="_blank" rel="noreferrer noopener" className="underline">
+                                    From Zendesk
+                                </a>
+                            ) : (
+                                'From Zendesk'
+                            )}
+                        </Badge>
+                    )}
+                    {a.changedInZendesk && <Badge className="bg-amber-600">Changed in Zendesk since your edit</Badge>}
                     <Badge className={a.published ? 'bg-emerald-700' : 'bg-slate-600'}>{a.published ? 'Published' : 'Hidden'}</Badge>
                     <Button size="sm" variant="outline" onClick={onEdit}>
                         Edit
