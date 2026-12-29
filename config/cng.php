@@ -55,6 +55,17 @@ return [
     // The client's Shopify store (clothing). Member links append ?ref=<id or name>.
     'shop_url' => env('CNG_SHOP_URL', 'https://billyisaac.shop'),
 
+    // Sprint 29g · Order lines that are not clothing and never count as clothing volume or commission:
+    // shipping protection added at checkout (Seel Worry-Free Purchase, Route). Matched by vendor, or by
+    // a word in the line's title, ignoring case.
+    'shopify_not_clothing' => [
+        'vendors' => ['Seel', 'Route'],
+        'titles' => ['Worry-Free Purchase', 'Shipping Protection', 'Package Protection'],
+    ],
+
+    // Sprint 29g · A paid clothing order with no package shipped after this many days is listed as late on A5.
+    'shopify_late_after_days' => (int) env('CNG_SHOPIFY_LATE_AFTER_DAYS', 5),
+
     // How long a sponsor link is remembered for a visitor (days).
     'sponsor_cookie_days' => 30,
 

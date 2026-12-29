@@ -27,6 +27,8 @@ final class AlertType
 
     public const BOOK_SHIPPED = 'book_shipped';
 
+    public const CLOTHING_SHIPPED = 'clothing_shipped';
+
     public const RESTART_REMINDER = 'restart_reminder';
 
     public const TEAM_NOTE = 'team_note';
@@ -67,6 +69,7 @@ final class AlertType
         self::ACCOUNT_REVIEW => ['label' => 'ID and tax form review', 'hint' => 'When staff approve your ID or tax form, or say what to fix.', 'email' => true, 'sms' => false, 'push' => true, 'required' => true],
         self::PAYMENT_DECLINED => ['label' => 'Payment declined', 'hint' => 'When a card payment fails.', 'email' => true, 'sms' => true, 'push' => true, 'required' => true],
         self::BOOK_SHIPPED => ['label' => 'Book shipped', 'hint' => 'With the tracking link.', 'email' => true, 'sms' => false, 'push' => true, 'required' => false],
+        self::CLOTHING_SHIPPED => ['label' => 'Clothing order shipped', 'hint' => 'When a package of your own clothing order ships and when it is delivered.', 'email' => false, 'sms' => false, 'push' => true, 'required' => false],
         self::RETAIL_RECEIPT => ['label' => 'Honesty Receipt reminders', 'hint' => 'When a month has no retail sale recorded, and urgently before month end.', 'email' => true, 'sms' => false, 'push' => true, 'required' => false],
         self::SUPPORT_REPLY => ['label' => 'Support replies', 'hint' => 'When CNG support answers one of your tickets.', 'email' => true, 'sms' => false, 'push' => true, 'required' => true],
         self::RESTART_REMINDER => ['label' => 'Keep your place (dormant)', 'hint' => 'Reminders before your restart deadline.', 'email' => true, 'sms' => true, 'push' => true, 'required' => true],

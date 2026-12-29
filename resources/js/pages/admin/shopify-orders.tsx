@@ -7,10 +7,11 @@ import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import { formatCents } from '@/lib/money';
 import { cn } from '@/lib/utils';
+import { type TrackingState } from '@/pages/orders';
 import { type SharedData } from '@/types';
 import { formatDateTime } from '@/types/commerce';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Search, X } from 'lucide-react';
+import { ExternalLink, Search, Truck, X } from 'lucide-react';
 import { useState } from 'react';
 
 interface OrderRow {
@@ -25,11 +26,23 @@ interface OrderRow {
     volumeCents: number;
     status: 'paid' | 'cancelled';
     rankAfter: number | null;
+    excludedCents: number;
+    vendors: string[];
+    tracking: TrackingState;
+    packages: {
+        id: number;
+        state: TrackingState;
+        shipper: string | null;
+        carrier: string | null;
+        trackingNumber: string | null;
+        trackingUrl: string | null;
+        shippedAt: string | null;
+    }[];
 }
 
 interface Props {
     orders: Paginated<OrderRow>;
-    filter: 'all' | 'unlinked';
+    filter: 'all' | 'unlinked' | 'late';
     search: string;
     connected: boolean;
     stats: {
@@ -38,6 +51,8 @@ interface Props {
         unlinked: number;
         lastReconciliation: { at: string; checked: number; applied: number } | null;
     };
+    late: { late: number; problems: number; days: number; bySupplier: { supplier: string; late: number }[] };
+    labels: Record<TrackingState, string>;
 }
 
 const how: Record<OrderRow['attribution'], string> = {
@@ -48,7 +63,7 @@ const how: Record<OrderRow['attribution'], string> = {
 };
 
 /** A5 · Shopify clothing orders. */
-export default function ShopifyOrders({ orders, filter, search, connected, stats }: Props) {
+export default function ShopifyOrders({ orders, filter, search, connected, stats, late, labels }: Props) {
     const { flash, auth } = usePage<SharedData>().props;
     const [q, setQ] = useState(search);
     const [assigning, setAssigning] = useState<number | null>(null);
@@ -107,6 +122,24 @@ export default function ShopifyOrders({ orders, filter, search, connected, stats
                     ))}
                 </div>
 
+                {(late.late > 0 || late.problems > 0) && (
+                    <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">
+                        <p className="flex items-center gap-2 font-semibold">
+                            <Truck className="size-4" aria-hidden /> Late shipments: {late.late} paid order{late.late === 1 ? '' : 's'} not fully
+                            shipped after {late.days} days
+                            {late.problems > 0 ? ` · ${late.problems} package${late.problems === 1 ? '' : 's'} with a delivery problem` : ''}
+                        </p>
+                        {late.bySupplier.length > 0 && (
+                            <p className="mt-1">
+                                By supplier: {late.bySupplier.map((s) => `${s.supplier} ${s.late}`).join(' · ')}.{' '}
+                                <button className="underline" onClick={() => go({ filter: 'late' })}>
+                                    Show late orders
+                                </button>
+                            </p>
+                        )}
+                    </div>
+                )}
+
                 <Card>
                     <CardHeader className="gap-3">
                         <div className="flex flex-wrap gap-2">
@@ -115,6 +148,9 @@ export default function ShopifyOrders({ orders, filter, search, connected, stats
                             </Button>
                             <Button size="sm" variant={filter === 'unlinked' ? 'default' : 'outline'} onClick={() => go({ filter: 'unlinked' })}>
                                 Needs member link ({stats.unlinked})
+                            </Button>
+                            <Button size="sm" variant={filter === 'late' ? 'default' : 'outline'} onClick={() => go({ filter: 'late' })}>
+                                Late shipments ({late.late})
                             </Button>
                         </div>
                         <form
@@ -143,7 +179,7 @@ export default function ShopifyOrders({ orders, filter, search, connected, stats
                         </form>
                     </CardHeader>
                     <CardContent className="overflow-x-auto">
-                        <table className="w-full min-w-[1040px] text-sm [&_td]:pr-4 [&_th]:pr-4">
+                        <table className="w-full min-w-[1240px] text-sm [&_td]:pr-4 [&_th]:pr-4">
                             <thead className="text-muted-foreground text-left text-xs uppercase">
                                 <tr>
                                     <th className="w-10 py-2 font-semibold">#</th>
@@ -154,13 +190,14 @@ export default function ShopifyOrders({ orders, filter, search, connected, stats
                                     <th className="py-2 font-semibold">How</th>
                                     <th className="py-2 text-right font-semibold">Clothing volume</th>
                                     <th className="py-2 pl-4 font-semibold">Buyer rank</th>
+                                    <th className="py-2 font-semibold">Shipping</th>
                                     <th className="py-2 text-right font-semibold">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {orders.data.length === 0 && (
                                     <tr>
-                                        <td colSpan={9} className="text-muted-foreground py-6 text-center">
+                                        <td colSpan={10} className="text-muted-foreground py-6 text-center">
                                             No orders yet.
                                         </td>
                                     </tr>
@@ -191,8 +228,34 @@ export default function ShopifyOrders({ orders, filter, search, connected, stats
                                             )}
                                         >
                                             {formatCents(o.volumeCents)}
+                                            {o.excludedCents > 0 && (
+                                                <span className="text-muted-foreground block text-xs">
+                                                    +{formatCents(o.excludedCents)} protection, not counted
+                                                </span>
+                                            )}
                                         </td>
                                         <td className="py-2 pl-4">{o.rankAfter ? `CP${o.rankAfter}` : '—'}</td>
+                                        <td className="py-2">
+                                            <span className="font-medium">{labels[o.tracking]}</span>
+                                            {o.packages.map((p, n) => (
+                                                <span key={p.id} className="text-muted-foreground block text-xs">
+                                                    {n + 1}. {[p.shipper, p.carrier, p.trackingNumber].filter(Boolean).join(' · ') || labels[p.state]}{' '}
+                                                    {p.trackingUrl && (
+                                                        <a
+                                                            href={p.trackingUrl}
+                                                            target="_blank"
+                                                            rel="noreferrer noopener"
+                                                            className="text-primary inline-flex items-center underline"
+                                                        >
+                                                            track <ExternalLink className="ml-0.5 size-3" aria-hidden />
+                                                        </a>
+                                                    )}
+                                                </span>
+                                            ))}
+                                            {o.packages.length === 0 && o.vendors.length > 0 && (
+                                                <span className="text-muted-foreground block text-xs">{o.vendors.join(', ')}</span>
+                                            )}
+                                        </td>
                                         <td className="py-2 text-right">
                                             {canAssign && !o.buyer && (
                                                 <Button size="sm" variant="outline" onClick={() => setAssigning(assigning === o.id ? null : o.id)}>

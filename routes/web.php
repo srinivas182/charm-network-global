@@ -50,6 +50,7 @@ use App\Http\Controllers\Member\DashboardController;
 use App\Http\Controllers\Member\EventsController;
 use App\Http\Controllers\Member\HelpController;
 use App\Http\Controllers\Member\MessagesController;
+use App\Http\Controllers\Member\OrdersController;
 use App\Http\Controllers\Member\PaymentureWalletController;
 use App\Http\Controllers\Member\PayoutAccountController;
 use App\Http\Controllers\Member\PushSubscriptionController;
@@ -166,6 +167,7 @@ Route::middleware(['auth', 'member'])->group(function () {
         Route::post('cancel', [BooksController::class, 'cancel'])->name('.cancel');
     });
     Route::get('shop', ShopController::class)->name('member.shop');
+    Route::get('orders', OrdersController::class)->name('member.orders');
     Route::get('wallet', WalletController::class)->name('member.wallet');
     Route::get('commissions', CommissionsController::class)->name('member.commissions');
     Route::get('commissions/statement/{month}', StatementController::class)->where('month', '\d{4}-\d{2}')->middleware('throttle:20,1')->name('member.statement');

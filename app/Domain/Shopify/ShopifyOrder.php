@@ -7,8 +7,10 @@ namespace App\Domain\Shopify;
 use App\Domain\Cycles\MemberCycle;
 use App\Domain\Members\Member;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A clothing order synced from billyisaac.shop (A5).
@@ -23,12 +25,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $volume_cents
  * @property int $refunded_cents
  * @property string $status
+ * @property string|null $financial_status
+ * @property string|null $fulfillment_status
+ * @property int $excluded_cents
+ * @property list<string>|null $vendors
  * @property string|null $ref
  * @property int|null $cycle_id
  * @property CarbonImmutable $ordered_at
  * @property-read Member|null $buyer
  * @property-read Member|null $credited
  * @property-read MemberCycle|null $cycle
+ * @property-read Collection<int, ShopifyShipment> $shipments
  */
 final class ShopifyOrder extends Model
 {
@@ -52,7 +59,7 @@ final class ShopifyOrder extends Model
 
     protected function casts(): array
     {
-        return ['ordered_at' => 'immutable_datetime', 'volume_cents' => 'integer', 'refunded_cents' => 'integer'];
+        return ['ordered_at' => 'immutable_datetime', 'volume_cents' => 'integer', 'refunded_cents' => 'integer', 'excluded_cents' => 'integer', 'vendors' => 'array'];
     }
 
     /** @return BelongsTo<Member, $this> */
@@ -65,6 +72,18 @@ final class ShopifyOrder extends Model
     public function credited(): BelongsTo
     {
         return $this->belongsTo(Member::class, 'credited_member_id');
+    }
+
+    /** @return HasMany<ShopifyShipment, $this> */
+    public function shipments(): HasMany
+    {
+        return $this->hasMany(ShopifyShipment::class, 'shopify_order_id')->orderBy('shipped_at');
+    }
+
+    /** Sprint 29g · Delivery state worked out from the packages (needs `shipments` loaded). */
+    public function trackingState(): string
+    {
+        return OrderTracking::state($this, $this->shipments);
     }
 
     /** @return BelongsTo<MemberCycle, $this> */

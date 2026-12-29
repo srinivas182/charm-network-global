@@ -6,17 +6,19 @@ namespace App\Http\Controllers\Webhooks;
 
 use App\Domain\Shopify\ShopifyClient;
 use App\Domain\Shopify\ShopifyOrderSync;
+use App\Domain\Shopify\ShopifyShipments;
 use App\Support\Idempotency\InboundEventProcessor;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * Shopify order webhooks (orders/paid, orders/updated, orders/canceled).
+ * Shopify order webhooks (orders/paid, orders/updated, orders/canceled) and, from Sprint 29g,
+ * package webhooks (fulfillments/create, fulfillments/update).
  * Verified by HMAC with the app's client secret; each event is processed once.
  */
 final class ShopifyWebhookController
 {
-    public function __invoke(Request $request, ShopifyClient $shopify, ShopifyOrderSync $sync, InboundEventProcessor $events): Response
+    public function __invoke(Request $request, ShopifyClient $shopify, ShopifyOrderSync $sync, ShopifyShipments $shipments, InboundEventProcessor $events): Response
     {
         $body = $request->getContent();
 
@@ -31,9 +33,11 @@ final class ShopifyWebhookController
             return response('Invalid body', 400);
         }
 
-        $events->process('shopify', $eventId, $body, function () use ($sync, $payload): void {
-            $sync->apply($payload);
-        }, (string) $request->header('X-Shopify-Topic'));
+        $topic = strtolower((string) $request->header('X-Shopify-Topic'));
+
+        $events->process('shopify', $eventId, $body, function () use ($sync, $shipments, $payload, $topic): void {
+            str_starts_with($topic, 'fulfillments/') ? $shipments->applyFulfillment($payload) : $sync->apply($payload);
+        }, $topic);
 
         return response('OK');
     }
