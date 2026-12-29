@@ -22,6 +22,9 @@ Schedule::command('cng:fx-refresh')->dailyAt('05:10')->onOneServer();
 // Support ticket statuses from Zendesk.
 Schedule::command('cng:support-sync')->hourly()->withoutOverlapping()->onOneServer();
 
+// Sprint 29f · New and changed Zendesk Help Center articles for the help assistant.
+Schedule::command('cng:zendesk-help-import')->dailyAt('04:20')->timezone('America/New_York')->withoutOverlapping()->onOneServer();
+
 // Personal data past its keeping period (config/cng-retention.php), at 03:15 New York time.
 Schedule::command('cng:retention')->dailyAt('03:15')->timezone('America/New_York')->withoutOverlapping()->onOneServer();
 

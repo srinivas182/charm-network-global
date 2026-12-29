@@ -9,9 +9,13 @@ use App\Domain\Help\HelpArticle;
 use App\Domain\Help\HelpEditor;
 use App\Domain\Help\HelpMessage;
 use App\Domain\Help\HelpText;
+use App\Domain\Help\ImportZendeskHelp;
+use App\Domain\Help\ZendeskHelpImport;
 use App\Domain\Settings\CompanyDetails;
 use App\Domain\Sites\ClaimChecker;
+use App\Domain\Support\ZendeskClient;
 use App\Models\User;
+use App\Support\Audit\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -35,7 +39,10 @@ final class HelpController
                 'id' => $a->id, 'slug' => $a->slug, 'topic' => $a->topic, 'title' => $a->title, 'body' => $a->body,
                 'keywords' => ['en' => implode(', ', $a->keywords['en'] ?? []), 'es' => implode(', ', $a->keywords['es'] ?? [])],
                 'screen' => $a->screen, 'published' => $a->published, 'views' => $a->views, 'helpful' => $a->helpful, 'unhelpful' => $a->unhelpful,
+                'source' => $a->source, 'externalUrl' => $a->external_url, 'changedInZendesk' => $a->changed_in_zendesk,
             ])->all(),
+            // Sprint 29f · Zendesk Help Center import.
+            'zendesk' => ['connected' => app(ZendeskClient::class)->isConfigured(), 'last' => app(ZendeskHelpImport::class)->latest()],
             'topics' => HelpArticle::TOPICS,
             'screens' => HelpArticle::SCREENS,
             'stats' => [
@@ -73,6 +80,22 @@ final class HelpController
         ], (string) $data['reason'], $this->user($request));
 
         return back()->with('status', 'Company contact and returns details saved.');
+    }
+
+    /** Sprint 29f · Imports the Zendesk Help Center now (queued); new articles arrive hidden for review. */
+    public function importZendesk(Request $request, AuditLogger $audit): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+
+        if (! app(ZendeskClient::class)->isConfigured()) {
+            return back()->withErrors(['zendesk' => 'Connect Zendesk first under Integrations.']);
+        }
+
+        ImportZendeskHelp::dispatch($user->id);
+        $audit->record('help.zendesk_import_requested', 'platform', 'Import from Zendesk', [], $user);
+
+        return back()->with('status', 'Importing from Zendesk. New articles appear here, hidden until you publish them. Refresh in a minute.');
     }
 
     public function store(Request $request): RedirectResponse

@@ -404,6 +404,7 @@ Route::middleware(['auth', 'can:access-admin', 'admin.idle'])->prefix('admin')->
         Route::put('company', [AdminHelpController::class, 'company'])->name('.company');
         Route::put('articles/{article}', [AdminHelpController::class, 'update'])->name('.update');
         Route::put('articles/{article}/publish', [AdminHelpController::class, 'publish'])->name('.publish');
+        Route::post('zendesk-import', [AdminHelpController::class, 'importZendesk'])->middleware('throttle:5,1')->name('.zendesk-import');
     });
 
     // A21 · Recognition (Sprint 18).

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Help;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -21,6 +22,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $views
  * @property int $helpful
  * @property int $unhelpful
+ * @property string $source
+ * @property int|null $external_id
+ * @property string|null $external_url
+ * @property CarbonImmutable|null $external_updated_at
+ * @property bool $edited_locally
+ * @property bool $changed_in_zendesk
  */
 final class HelpArticle extends Model
 {
@@ -55,7 +62,7 @@ final class HelpArticle extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['title' => 'array', 'body' => 'array', 'keywords' => 'array', 'published' => 'boolean'];
+        return ['title' => 'array', 'body' => 'array', 'keywords' => 'array', 'published' => 'boolean', 'external_updated_at' => 'immutable_datetime', 'edited_locally' => 'boolean', 'changed_in_zendesk' => 'boolean', 'external_id' => 'integer'];
     }
 
     /** The article's title in a language, falling back to English then Spanish. */
