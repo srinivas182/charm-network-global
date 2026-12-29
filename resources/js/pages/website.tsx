@@ -59,6 +59,7 @@ interface SiteState {
     savedAt: string | null;
     reviewFirst: boolean;
     heldByStaff: boolean;
+    customTexts: string[];
 }
 
 interface Question {
@@ -88,6 +89,7 @@ interface Props {
         ctas: string[];
         layouts: Partial<Record<SectionType, string[]>>;
         banners: SiteBanner[];
+        messages: Record<string, string[]>;
     };
     questions: Question[];
     newQuestions: number;
@@ -518,6 +520,11 @@ function Builder({ site, preview, library, link, canPublish, academyGate }: Prop
                                 </a>
                             </Button>
                         </div>
+                        {server.status === 'in_review' && server.customTexts.length > 0 && (
+                            <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                                {__('CNG is reviewing the wording you wrote yourself. Your website goes live once it is approved.')}
+                            </p>
+                        )}
                         {server.reviewFirst || server.heldByStaff ? (
                             <p className="text-muted-foreground text-xs">
                                 {__('CNG checks this website before it goes live, usually within one business day.')}
@@ -728,7 +735,9 @@ function Builder({ site, preview, library, link, canPublish, academyGate }: Prop
                 </Panel>
 
                 <Panel title={__('Search & sharing')} id="seo" open={open} setOpen={setOpen}>
-                    <TextField
+                    <MessageField
+                        slot="description"
+                        messages={library.messages}
                         label={__('Short description')}
                         hint={__('Shown in search results and when your link is shared.')}
                         value={draft.description}
@@ -858,6 +867,70 @@ function TextField({
     );
 }
 
+/** Sprint 29b · Choose CNG-approved wording, or write your own (reviewed by CNG before it goes live). */
+function MessageField({
+    slot,
+    messages,
+    label,
+    value,
+    max,
+    multiline,
+    hint,
+    onChange,
+}: {
+    slot: string;
+    messages: Record<string, string[]>;
+    label: string;
+    value: string;
+    max: number;
+    multiline?: boolean;
+    hint?: string;
+    onChange: (v: string) => void;
+}) {
+    const options = messages[slot] ?? [];
+    const approved = options.includes(value);
+    const [own, setOwn] = useState(!approved && value !== '');
+    const selected = own ? '__own' : approved ? value : '';
+
+    return (
+        <div className="grid gap-1">
+            <label className="grid gap-1 text-sm font-medium">
+                {label}
+                <select
+                    className="rounded-md border px-3 py-2 text-sm font-normal"
+                    value={selected}
+                    onChange={(e) => {
+                        if (e.target.value === '__own') {
+                            setOwn(true);
+                            return;
+                        }
+                        setOwn(false);
+                        onChange(e.target.value);
+                    }}
+                >
+                    <option value="" disabled>
+                        {__('Choose approved wording…')}
+                    </option>
+                    {options.map((o) => (
+                        <option key={o} value={o}>
+                            {o.length > 110 ? `${o.slice(0, 107)}…` : o}
+                        </option>
+                    ))}
+                    <option value="__own">{__('Write my own (CNG reviews it before it goes live)')}</option>
+                </select>
+            </label>
+            {own ? (
+                <>
+                    <TextField label={__('Your own wording')} value={value} max={max} onChange={onChange} multiline={multiline} hint={hint} />
+                    <p className="text-xs text-amber-800">{__('Your own wording is checked by CNG before your website goes live.')}</p>
+                </>
+            ) : (
+                approved && value.length > 110 && <p className="text-muted-foreground text-xs">{value}</p>
+            )}
+        </div>
+    );
+}
+
 function SectionFields({
     section,
     library,
@@ -869,14 +942,32 @@ function SectionFields({
 }) {
     const d = section.data;
     const set = (key: string) => (v: string) => onChange({ ...d, [key]: v });
-    const title = <TextField label={__('Title')} value={d.title ?? ''} max={60} onChange={set('title')} />;
+    // Sprint 29b · visible wording is chosen from CNG's approved messages; own wording is reviewed first.
+    const msg = (field: string, label: string, max: number, multiline?: boolean, hint?: string) => (
+        <MessageField
+            slot={`${section.type}.${field}`}
+            messages={library.messages}
+            label={label}
+            value={String(d[field as keyof typeof d] ?? '')}
+            max={max}
+            multiline={multiline}
+            hint={hint}
+            onChange={set(field)}
+        />
+    );
+    const title =
+        section.type === 'video' ? (
+            <TextField label={__('Title')} value={d.title ?? ''} max={60} onChange={set('title')} />
+        ) : (
+            msg('title', __('Title'), 60)
+        );
 
     switch (section.type) {
         case 'hero':
             return (
                 <>
-                    <TextField label={__('Headline')} value={d.headline ?? ''} max={80} onChange={set('headline')} />
-                    <TextField label={__('Introduction')} value={d.subheadline ?? ''} max={240} onChange={set('subheadline')} multiline />
+                    {msg('headline', __('Headline'), 80)}
+                    {msg('subheadline', __('Introduction'), 240, true)}
                     <label className="grid gap-1 text-sm font-medium">
                         {__('Main button')}
                         <select className="rounded-md border px-3 py-2" value={d.cta} onChange={(e) => set('cta')(e.target.value)}>
@@ -892,14 +983,13 @@ function SectionFields({
             return (
                 <>
                     {title}
-                    <TextField
-                        label={__('Your story')}
-                        value={d.body ?? ''}
-                        max={1500}
-                        onChange={set('body')}
-                        multiline
-                        hint={__('Why you joined and what you enjoy about the books and clothing. Keep it personal and honest.')}
-                    />
+                    {msg(
+                        'body',
+                        __('Your story'),
+                        1500,
+                        true,
+                        __('Why you joined and what you enjoy about the books and clothing. Keep it personal and honest.'),
+                    )}
                 </>
             );
         case 'books':
@@ -907,7 +997,7 @@ function SectionFields({
             return (
                 <>
                     {title}
-                    <TextField label={__('Short note')} value={d.note ?? ''} max={240} onChange={set('note')} multiline />
+                    {msg('note', __('Short note'), 240, true)}
                     {section.type === 'books' && (
                         <p className="text-muted-foreground text-xs">{__('The price is shown automatically and always stays up to date.')}</p>
                     )}
@@ -977,7 +1067,7 @@ function SectionFields({
             return (
                 <>
                     {title}
-                    <TextField label={__('Introduction')} value={d.intro ?? ''} max={240} onChange={set('intro')} multiline />
+                    {msg('intro', __('Introduction'), 240, true)}
                     <p className="text-muted-foreground text-xs">
                         {__('Questions arrive under Questions and as an alert. The visitor gets a thank-you email.')}
                     </p>
@@ -987,7 +1077,7 @@ function SectionFields({
             return (
                 <>
                     {title}
-                    <TextField label={__('Text')} value={d.text ?? ''} max={300} onChange={set('text')} multiline />
+                    {msg('text', __('Text'), 300, true)}
                 </>
             );
         case 'banner':

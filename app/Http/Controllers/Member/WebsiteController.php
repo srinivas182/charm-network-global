@@ -15,6 +15,7 @@ use App\Domain\Sites\SiteContent;
 use App\Domain\Sites\SiteEditor;
 use App\Domain\Sites\SiteLeads;
 use App\Domain\Sites\SiteLibrary;
+use App\Domain\Sites\SiteMessages;
 use App\Http\Presenters\SitePresenter;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -49,7 +50,9 @@ final class WebsiteController
             'preview' => $site === null ? null : $this->presenter->props($member, $site->draft, $this->photoUrl($member->id, $site->draft_photo), 'preview'),
             'library' => ['templates' => SiteLibrary::TEMPLATES, 'accents' => SiteLibrary::ACCENTS, 'fonts' => SiteLibrary::FONTS,
                 'faq' => array_map(fn (array $f): string => __($f['q']), SiteLibrary::FAQ), 'ctas' => SiteLibrary::CTAS, 'layouts' => SiteLibrary::LAYOUTS,
-                'banners' => array_values(app(SiteBanners::class)->showing($site === null ? app()->getLocale() : (string) ($site->draft['language'] ?? 'en')))],
+                'banners' => array_values(app(SiteBanners::class)->showing($site === null ? app()->getLocale() : (string) ($site->draft['language'] ?? 'en'))),
+                // Sprint 29b · approved wording to choose from, in the site's language, with the member's first name.
+                'messages' => app(SiteMessages::class)->forMember($site === null ? app()->getLocale() : (string) ($site->draft['language'] ?? 'en'), $site === null ? '' : SiteEditor::firstName($site))],
             'questions' => $tab === 'questions' ? DB::table('site_leads')->where('member_id', $member->id)->latest('id')->limit(100)
                 ->get(['id', 'name', 'email', 'phone', 'message', 'consent_email', 'consent_sms', 'status', 'created_at'])
                 ->map(fn ($l): array => (array) $l + ['at' => CarbonImmutable::parse((string) $l->created_at, 'UTC')->toIso8601String()])->all() : [],
@@ -162,6 +165,7 @@ final class WebsiteController
             'reviewFirst' => ! $site->approved_once && app(MemberSiteSettings::class)->reviewFirstSite(),
             'heldByStaff' => $site->held_by_staff,
             'isLive' => $site->isLive(), 'hasChanges' => $site->hasUnpublishedChanges(), 'approvedOnce' => $site->approved_once,
+            'customTexts' => array_keys(is_array($site->custom_texts) ? $site->custom_texts : []),
             'reviewNote' => $site->review_note, 'publishedAt' => $site->published_at?->toIso8601String(), 'savedAt' => $site->updated_at?->toIso8601String(),
         ];
     }

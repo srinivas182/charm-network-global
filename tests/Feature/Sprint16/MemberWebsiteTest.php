@@ -7,6 +7,7 @@ use App\Domain\Sites\MemberSite;
 use App\Domain\Sites\MemberSiteSettings;
 use App\Domain\Sites\SiteContent;
 use App\Domain\Sites\SiteLibrary;
+use App\Domain\Sites\SiteMessage;
 use App\Domain\Sites\SitePhoto;
 use App\Notifications\SiteLeadAutoReply;
 use App\Notifications\SiteLeadReceived;
@@ -123,6 +124,8 @@ it('with first-site review switched on, sends a first website to review, publish
 
     // A clean edit goes live immediately; the live copy changes only on publish.
     $draft = $site->fresh()->draft;
+    // Sprint 29b · wording chosen from CNG's approved messages publishes straight away.
+    SiteMessage::query()->create(['slot' => 'hero.headline', 'language' => 'en', 'text' => 'Welcome to my book club']);
     $draft['sections'][0]['data']['headline'] = 'Welcome to my book club';
     $this->actingAs($m->user)->putJson('/website/draft', ['draft' => $draft])->assertOk()->assertJsonPath('site.flags', []);
     expect($site->fresh()->live['sections'][0]['data']['headline'])->not->toBe('Welcome to my book club');

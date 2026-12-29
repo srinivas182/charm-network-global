@@ -21,6 +21,7 @@ interface Props {
         newPhoto: boolean;
         flags: { field: string; category: string; phrase: string; label: string }[];
         reviewNote: string | null;
+        customTexts: { place: string; text: string }[];
         reviewer: string | null;
         link: string;
     };
@@ -88,6 +89,20 @@ export default function SiteReview({ site, draft, hasLive }: Props) {
                             <CardContent className="grid gap-2 text-sm">
                                 {site.firstTime && <p>• First website for this member</p>}
                                 {site.newPhoto && <p>• New photo: check it is a real, appropriate photo of the member</p>}
+                                {site.customTexts.length > 0 && (
+                                    <div className="grid gap-1">
+                                        <p className="font-medium">• Wording the member wrote themselves (not from the approved messages):</p>
+                                        {site.customTexts.map((c) => (
+                                            <div key={c.place} className="rounded-md border border-amber-300 bg-amber-50 p-2 text-amber-950">
+                                                <span className="text-xs font-semibold uppercase">{c.place}</span>
+                                                <p className="whitespace-pre-line">{c.text}</p>
+                                            </div>
+                                        ))}
+                                        <p className="text-muted-foreground text-xs">
+                                            Approving makes this exact wording approved for this member’s website.
+                                        </p>
+                                    </div>
+                                )}
                                 {site.flags.length === 0 ? (
                                     <p className="text-emerald-700">• The checker found no risky wording</p>
                                 ) : (
