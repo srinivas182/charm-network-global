@@ -61,6 +61,9 @@ final class Member extends Model
 
     public const PLAN_INSTALMENTS = 'instalments';
 
+    /** Sprint 29e · Monthly membership instead of the annual fee (offered once CNG sets the amount). */
+    public const PLAN_MONTHLY = 'monthly';
+
     protected $table = 'members';
 
     protected $guarded = ['id'];

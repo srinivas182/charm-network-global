@@ -2108,5 +2108,21 @@
     "Bonus": "Bono",
     "Retail bonus": "Bono minorista",
     "Reversal (refund or cancellation)": "Reversión (reembolso o cancelación)",
-    "Wallet adjustment": "Ajuste de billetera"
+    "Wallet adjustment": "Ajuste de billetera",
+    "Membership fees": "Cuotas de membresía",
+    "Month :n": "Mes :n",
+    "Installment :n": "Cuota :n",
+    "Next monthly charge": "Próximo cargo mensual",
+    "Paid this membership year": "Pagado este año de membresía",
+    "Since :date": "Desde el :date",
+    "Next installment :amount on :date": "Próxima cuota de :amount el :date",
+    "Each month is taken from your available commissions first; anything left is charged to your saved card on the same day each month. Membership fees never earn commission for anyone.": "Cada mes se toma primero de tus comisiones disponibles; lo que falte se cobra a tu tarjeta guardada el mismo día de cada mes. Las cuotas de membresía nunca generan comisión para nadie.",
+    "Pay monthly": "Pagar mensualmente",
+    "per month · taken from your commissions first, then your card": "al mes · se toma primero de tus comisiones y luego de tu tarjeta",
+    "Monthly membership fee ($)": "Cuota mensual de membresía ($)",
+    "For members who do not pay the annual fee up front. 0 = not offered. The amount is to be confirmed by William.": "Para miembros que no pagan la cuota anual por adelantado. 0 = no se ofrece. William debe confirmar el monto.",
+    "Annual, paid once": "Anual, en un solo pago",
+    "Annual, in installments": "Anual, en cuotas",
+    "Monthly membership": "Membresía mensual",
+    "Membership fee": "Cuota de membresía"
 }

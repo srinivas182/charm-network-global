@@ -43,6 +43,9 @@ final class CompPlan
         // Whether customer (non-member) orders also pay the usual clothing commissions up the tree.
         // Off until William confirms his margin (MCS recommends on).
         'retail_orders_pay_upline' => false,
+        // Sprint 29e · Monthly membership, for members who do not pay the annual fee up front (William, 27 Dec 2026).
+        // The amount is TO BE CONFIRMED by William: 0 = monthly membership not offered.
+        'monthly_fee_cents' => 0,
     ];
 
     /**
@@ -160,6 +163,14 @@ final class CompPlan
         return Money::cents((int) $this->settings['fees']['instalment_cents']);
     }
 
+    /** Sprint 29e · The monthly membership fee, or null while CNG has not set one (not offered). */
+    public function monthlyFee(): ?Money
+    {
+        $cents = (int) $this->rule('monthly_fee_cents');
+
+        return $cents > 0 ? Money::cents($cents) : null;
+    }
+
     public function instalmentCount(): int
     {
         return (int) $this->settings['fees']['instalments'];
@@ -191,7 +202,7 @@ final class CompPlan
     /**
      * Prices shown to visitors and joiners (D0, D1), all integer cents.
      *
-     * @return array{books_cents: int, shipping_us_cents: int, shipping_international_cents: int, lump_sum_cents: int, join_fee_cents: int, instalment_cents: int, instalments: int}
+     * @return array{books_cents: int, shipping_us_cents: int, shipping_international_cents: int, lump_sum_cents: int, join_fee_cents: int, instalment_cents: int, instalments: int, monthly_cents: int|null}
      */
     public function publicPrices(): array
     {
@@ -203,6 +214,7 @@ final class CompPlan
             'join_fee_cents' => (int) $this->settings['fees']['join_fee_cents'],
             'instalment_cents' => (int) $this->settings['fees']['instalment_cents'],
             'instalments' => (int) $this->settings['fees']['instalments'],
+            'monthly_cents' => $this->monthlyFee()?->cents,
         ];
     }
 

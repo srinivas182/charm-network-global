@@ -27,7 +27,7 @@ const filters = [
     ['clothing', 'Clothing'],
     ['skipped', 'Not paid'],
     ['reversal', 'Reversed'],
-    ['fee', 'Annual fee'],
+    ['fee', 'Membership fee'],
 ] as const;
 
 /** D9 · Commission history. */

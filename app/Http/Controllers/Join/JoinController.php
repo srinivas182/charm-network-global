@@ -205,7 +205,9 @@ final class JoinController
         }
 
         $data = $request->validate([
-            'annual_plan' => ['required', Rule::in([Member::PLAN_LUMP_SUM, Member::PLAN_INSTALMENTS])],
+            'annual_plan' => ['required', Rule::in(app(CompPlanRepository::class)->current()->monthlyFee() !== null
+                ? [Member::PLAN_LUMP_SUM, Member::PLAN_INSTALMENTS, Member::PLAN_MONTHLY]
+                : [Member::PLAN_LUMP_SUM, Member::PLAN_INSTALMENTS])],
             'distributor_agreement' => ['accepted'],
             'cancellation_right' => ['accepted'],
             'income_disclosure' => ['accepted'],

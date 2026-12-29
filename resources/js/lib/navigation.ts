@@ -64,7 +64,7 @@ export const memberNav: NavItem[] = [
     { title: 'Commission history', url: '/commissions', icon: History, code: 'D9' },
     { title: 'Retail sales log', url: '/retail-log', icon: ClipboardList, code: 'D10' },
     { title: 'KYC & tax forms', url: '/kyc-tax', icon: IdCard, code: 'D11' },
-    { title: 'Annual fee', url: '/annual-fee', icon: Receipt, code: 'D12' },
+    { title: 'Membership fees', url: '/annual-fee', icon: Receipt, code: 'D12' },
     { title: 'Security & privacy', url: '/security', icon: ShieldCheck, code: 'D13' },
     { title: 'Help center', url: '/help', icon: MessageCircleQuestion, code: 'D23' },
     { title: 'Support', url: '/support', icon: CircleHelp, code: 'D14' },

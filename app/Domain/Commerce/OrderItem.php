@@ -28,6 +28,9 @@ final class OrderItem extends Model
 
     public const INSTALMENT = 'instalment';
 
+    /** Sprint 29e · One month of monthly membership. */
+    public const MONTHLY_FEE = 'monthly_fee';
+
     protected $guarded = ['id'];
 
     protected function casts(): array
