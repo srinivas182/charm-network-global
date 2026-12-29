@@ -21,7 +21,10 @@ final class SiteReviews
             throw new InvalidArgumentException('Only websites waiting for review can be approved.');
         }
 
+        // Sprint 29b · the member's own wording on this draft is now approved for their site.
+        $approved = array_merge(is_array($site->approved_texts) ? $site->approved_texts : [], is_array($site->custom_texts) ? $site->custom_texts : []);
         $site->forceFill(['live' => $site->draft, 'live_photo' => $site->draft_photo, 'status' => MemberSite::PUBLISHED, 'approved_once' => true, 'held_by_staff' => false,
+            'approved_texts' => $approved === [] ? null : $approved, 'custom_texts' => null,
             'published_at' => now(), 'reviewed_by' => $actor->id, 'reviewed_at' => now(), 'review_note' => $reason, 'submitted_at' => null])->save();
         $this->audit->record('site.approved', $site, $reason, ['member_id' => $site->member_id, 'flags' => count($site->flags ?? [])], $actor);
         $site->member->user->notify(new SiteReviewed(true, $reason));

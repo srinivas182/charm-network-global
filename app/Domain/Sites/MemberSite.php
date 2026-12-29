@@ -33,6 +33,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property CarbonImmutable|null $blocked_at
  * @property list<array{field: string, category: string, phrase: string}>|null $blocked_flags
  * @property bool $held_by_staff
+ * @property array<string, string>|null $approved_texts
+ * @property array<string, string>|null $custom_texts
  * @property-read Member $member
  * @property-read User|null $reviewer
  */
@@ -53,7 +55,7 @@ final class MemberSite extends Model
     protected function casts(): array
     {
         return [
-            'draft' => 'array', 'live' => 'array', 'flags' => 'array', 'approved_once' => 'boolean', 'blocked_flags' => 'array', 'held_by_staff' => 'boolean', 'blocked_at' => 'immutable_datetime',
+            'draft' => 'array', 'live' => 'array', 'flags' => 'array', 'approved_once' => 'boolean', 'blocked_flags' => 'array', 'held_by_staff' => 'boolean', 'approved_texts' => 'array', 'custom_texts' => 'array', 'blocked_at' => 'immutable_datetime',
             'submitted_at' => 'immutable_datetime', 'reviewed_at' => 'immutable_datetime', 'published_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

@@ -432,6 +432,8 @@ Route::middleware(['auth', 'can:access-admin', 'admin.idle'])->prefix('admin')->
         Route::post('settings', [SiteReviewController::class, 'settings'])->middleware('throttle:10,1')->name('.settings');
         Route::post('banners', [SiteReviewController::class, 'saveBanner'])->middleware('throttle:30,1')->name('.banners.store');
         Route::put('banners/{banner}', [SiteReviewController::class, 'saveBanner'])->whereNumber('banner')->middleware('throttle:30,1')->name('.banners.update');
+        Route::post('messages', [SiteReviewController::class, 'saveMessage'])->middleware('throttle:60,1')->name('.messages.store');
+        Route::put('messages/{message}', [SiteReviewController::class, 'saveMessage'])->whereNumber('message')->middleware('throttle:60,1')->name('.messages.update');
         Route::get('{site}', [SiteReviewController::class, 'show'])->whereNumber('site')->name('.show');
         Route::get('{site}/preview', [SiteReviewController::class, 'preview'])->whereNumber('site')->name('.preview');
         Route::post('{site}/decide', [SiteReviewController::class, 'decide'])->middleware('throttle:30,1')->name('.decide');

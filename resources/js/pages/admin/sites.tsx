@@ -58,12 +58,16 @@ export default function Sites({
     sites,
     reviewFirstSite,
     banners,
+    messages,
+    slots,
 }: {
     status: string;
     counts: Record<string, number>;
     sites: Paginated<Row>;
     reviewFirstSite: boolean;
     banners: Banner[];
+    messages: Message[];
+    slots: Record<string, string>;
 }) {
     const { flash, errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const [reason, setReason] = useState('');
@@ -213,6 +217,7 @@ export default function Sites({
                     </CardContent>
                 </Card>
 
+                <MessageLibrary messages={messages} slots={slots} errors={errors} />
                 <BannerLibrary banners={banners} errors={errors} />
             </div>
         </AppLayout>
@@ -360,6 +365,120 @@ function BannerForm({ banner, onClose, errors }: { banner?: Banner; onClose: () 
                     Save
                 </Button>
                 <Button variant="ghost" onClick={onClose}>
+                    Cancel
+                </Button>
+            </div>
+        </div>
+    );
+}
+
+interface Message {
+    id: number;
+    slot: string;
+    language: 'en' | 'es';
+    text: string;
+    active: boolean;
+}
+
+/** Sprint 29b · Approved wording members choose from on their websites. */
+function MessageLibrary({ messages, slots, errors }: { messages: Message[]; slots: Record<string, string>; errors: Record<string, string> }) {
+    const [slot, setSlot] = useState(Object.keys(slots)[0] ?? 'hero.headline');
+    const [editing, setEditing] = useState<number | 'new' | null>(null);
+    const shown = messages.filter((m) => m.slot === slot);
+
+    return (
+        <Card>
+            <CardHeader className="gap-2">
+                <CardTitle className="text-base">Approved website messages</CardTitle>
+                <p className="text-muted-foreground text-sm">
+                    Members choose each piece of website text from these messages and publish straight away. Text a member writes themselves waits for
+                    review here before it goes live. Use {'{first_name}'} for the member’s first name.
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                    <select
+                        className="rounded-md border px-3 py-2 text-sm"
+                        value={slot}
+                        onChange={(e) => setSlot(e.target.value)}
+                        aria-label="Place on the website"
+                    >
+                        {Object.entries(slots).map(([k, label]) => (
+                            <option key={k} value={k}>
+                                {label} ({messages.filter((m) => m.slot === k && m.active).length})
+                            </option>
+                        ))}
+                    </select>
+                    <Button size="sm" variant="outline" onClick={() => setEditing('new')}>
+                        Add a message
+                    </Button>
+                </div>
+            </CardHeader>
+            <CardContent className="grid gap-2 text-sm">
+                {editing === 'new' && <MessageForm slot={slot} onClose={() => setEditing(null)} errors={errors} />}
+                {shown.length === 0 && <p className="text-muted-foreground">No messages for this place yet.</p>}
+                {shown.map((m) =>
+                    editing === m.id ? (
+                        <MessageForm key={m.id} slot={slot} message={m} onClose={() => setEditing(null)} errors={errors} />
+                    ) : (
+                        <div key={m.id} className="flex items-start gap-3 rounded-md border p-2">
+                            <Badge variant="outline">{m.language.toUpperCase()}</Badge>
+                            <p className={m.active ? 'flex-1' : 'text-muted-foreground flex-1 line-through'}>{m.text}</p>
+                            <Button size="sm" variant="ghost" onClick={() => setEditing(m.id)}>
+                                Edit
+                            </Button>
+                        </div>
+                    ),
+                )}
+            </CardContent>
+        </Card>
+    );
+}
+
+function MessageForm({ slot, message, onClose, errors }: { slot: string; message?: Message; onClose: () => void; errors: Record<string, string> }) {
+    const [language, setLanguage] = useState<'en' | 'es'>(message?.language ?? 'en');
+    const [text, setText] = useState(message?.text ?? '');
+    const [active, setActive] = useState(message?.active ?? true);
+    const [reason, setReason] = useState('');
+    const save = () => {
+        const data = { slot, language, text, active, reason };
+        const options = { preserveScroll: true, onSuccess: onClose };
+        if (message) {
+            router.put(`/admin/sites/messages/${message.id}`, data, options);
+        } else {
+            router.post('/admin/sites/messages', data, options);
+        }
+    };
+
+    return (
+        <div className="grid gap-2 rounded-md border p-3">
+            <div className="flex flex-wrap gap-2">
+                <select
+                    className="rounded-md border px-3 py-2 text-sm"
+                    value={language}
+                    onChange={(e) => setLanguage(e.target.value as 'en' | 'es')}
+                    aria-label="Language"
+                >
+                    <option value="en">English</option>
+                    <option value="es">Spanish</option>
+                </select>
+                <label className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /> Members can choose it
+                </label>
+            </div>
+            <textarea
+                className="rounded-md border px-3 py-2 text-sm"
+                rows={3}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                aria-label="Message"
+            />
+            <InputError message={errors.text} />
+            <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason (kept in the audit log)" />
+            <InputError message={errors.reason} />
+            <div className="flex gap-2">
+                <Button size="sm" onClick={save}>
+                    Save
+                </Button>
+                <Button size="sm" variant="ghost" onClick={onClose}>
                     Cancel
                 </Button>
             </div>

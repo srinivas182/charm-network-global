@@ -11,7 +11,7 @@ use Illuminate\Http\UploadedFile;
 /** What a member does in the builder: start from a design, save drafts, add a photo, publish instantly (24a). */
 final class SiteEditor
 {
-    public function __construct(private readonly ClaimChecker $checker, private readonly SitePhoto $photos, private readonly MemberSiteSettings $settings) {}
+    public function __construct(private readonly ClaimChecker $checker, private readonly SitePhoto $photos, private readonly MemberSiteSettings $settings, private readonly SiteMessages $messages) {}
 
     public function for(Member $member): ?MemberSite
     {
@@ -58,7 +58,8 @@ final class SiteEditor
      * Sprint 24a · Publishes the draft straight away. Wording the claim checker flags blocks the
      * publish (the attempt is kept for A19's "Blocked at publish" list) and the member is told what
      * to change. A site staff took offline, or a first site while CNG has first-site review on,
-     * goes to staff review instead.
+     * goes to staff review instead. Sprint 29b: so does any text the member wrote themselves instead
+     * of choosing an approved message.
      *
      * @return 'published'|'in_review'|'blocked'
      */
@@ -72,17 +73,27 @@ final class SiteEditor
             return 'blocked';
         }
 
-        if ($site->held_by_staff || (! $site->approved_once && $this->settings->reviewFirstSite())) {
-            $site->forceFill(['flags' => [], 'status' => MemberSite::IN_REVIEW, 'submitted_at' => now(), 'review_note' => null])->save();
+        $custom = $this->messages->custom($site, self::firstName($site));
+
+        if ($custom !== [] || $site->held_by_staff || (! $site->approved_once && $this->settings->reviewFirstSite())) {
+            $site->forceFill(['flags' => [], 'status' => MemberSite::IN_REVIEW, 'submitted_at' => now(), 'review_note' => null, 'custom_texts' => $custom === [] ? null : $custom])->save();
 
             return 'in_review';
         }
 
-        $site->forceFill(['live' => $site->draft, 'live_photo' => $site->draft_photo, 'flags' => [], 'status' => MemberSite::PUBLISHED,
+        $site->forceFill(['live' => $site->draft, 'live_photo' => $site->draft_photo, 'flags' => [], 'status' => MemberSite::PUBLISHED, 'custom_texts' => null,
             'published_at' => now(), 'submitted_at' => null, 'review_note' => null, 'blocked_at' => null, 'blocked_flags' => null])->save();
         EvaluateBadges::dispatch($site->member_id)->afterCommit();
 
         return 'published';
+    }
+
+    /** The member's first name, as approved messages use it ({first_name}). */
+    public static function firstName(MemberSite $site): string
+    {
+        $name = trim((string) $site->member()->with('user:id,name')->first()?->user->name);
+
+        return explode(' ', $name)[0] ?: $name;
     }
 
     /** The member's own choice: the link shows the company page. Approval is kept, so publishing again goes straight live. */

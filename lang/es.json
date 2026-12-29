@@ -2078,5 +2078,10 @@
     "Checking": "Verificando",
     "Verified": "Verificado",
     "Not verified": "No verificado",
-    "Contact support": "Contactar a soporte"
+    "Contact support": "Contactar a soporte",
+    "CNG is reviewing the wording you wrote yourself. Your website goes live once it is approved.": "CNG está revisando el texto que escribiste tú. Tu sitio web se publica cuando se apruebe.",
+    "Choose approved wording…": "Elige un texto aprobado…",
+    "Write my own (CNG reviews it before it goes live)": "Escribir el mío (CNG lo revisa antes de publicarlo)",
+    "Your own wording": "Tu propio texto",
+    "Your own wording is checked by CNG before your website goes live.": "CNG revisa tu propio texto antes de que tu sitio web se publique."
 }

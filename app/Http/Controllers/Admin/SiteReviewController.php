@@ -10,6 +10,8 @@ use App\Domain\Sites\MemberSiteSettings;
 use App\Domain\Sites\SiteBanner;
 use App\Domain\Sites\SiteBanners;
 use App\Domain\Sites\SiteLibrary;
+use App\Domain\Sites\SiteMessage;
+use App\Domain\Sites\SiteMessages;
 use App\Domain\Sites\SiteReviews;
 use App\Http\Presenters\SitePresenter;
 use App\Models\User;
@@ -52,6 +54,10 @@ final class SiteReviewController
                 'startsOn' => $b->starts_on?->toDateString(), 'endsOn' => $b->ends_on?->toDateString(),
                 'showing' => $b->showing(app(PlatformClock::class)->today()),
             ])->all(),
+            // Sprint 29b · the approved wording members choose from.
+            'messages' => SiteMessage::query()->orderBy('slot')->orderBy('language')->orderBy('sort')->get()
+                ->map(fn (SiteMessage $m): array => ['id' => $m->id, 'slot' => $m->slot, 'language' => $m->language, 'text' => $m->text, 'active' => $m->active])->all(),
+            'slots' => SiteMessages::SLOTS,
             'counts' => MemberSite::query()->groupBy('status')->pluck(DB::raw('COUNT(*)'), 'status')->map(fn ($n): int => (int) $n)->all()
                 + [
                     'all' => MemberSite::query()->count(),
@@ -99,6 +105,33 @@ final class SiteReviewController
         return back()->with('status', $banner === null ? 'Banner added to the library.' : 'Banner saved.');
     }
 
+    /** Sprint 29b · Add or change an approved message (wording checked, audited). */
+    public function saveMessage(Request $request, SiteMessages $messages, ?SiteMessage $message = null): RedirectResponse
+    {
+        $data = $request->validate([
+            'slot' => ['required', Rule::in(array_keys(SiteMessages::SLOTS))],
+            'language' => ['required', Rule::in(SiteLibrary::LANGUAGES)],
+            'text' => ['required', 'string', 'max:1500'],
+            'active' => ['required', 'boolean'],
+            'reason' => ['required', 'string', 'min:5', 'max:300'],
+        ]);
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+
+        [$section, $field] = array_pad(explode('.', (string) $data['slot'], 2), 2, null);
+        $max = $field === null ? 160 : (SiteLibrary::SECTIONS[$section][$field] ?? 240);
+        if (mb_strlen(trim((string) $data['text'])) > $max) {
+            throw ValidationException::withMessages(['text' => "This place allows at most {$max} characters."]);
+        }
+
+        $flags = $messages->save($message, ['slot' => (string) $data['slot'], 'language' => (string) $data['language'], 'text' => trim((string) $data['text']), 'active' => (bool) $data['active']], (string) $data['reason'], $user);
+        if ($flags !== []) {
+            throw ValidationException::withMessages(['text' => implode(' ', ClaimChecker::explain($flags))]);
+        }
+
+        return back()->with('status', $message === null ? 'Message added to the library.' : 'Message saved.');
+    }
+
     /** 24a · "Review a member's first website before it goes live" (default off). */
     public function settings(Request $request, MemberSiteSettings $settings): RedirectResponse
     {
@@ -119,7 +152,10 @@ final class SiteReviewController
             'site' => ['id' => $site->id, 'memberId' => $site->member_id, 'name' => $site->member->user->name, 'status' => $site->status,
                 'firstTime' => ! $site->approved_once, 'newPhoto' => $site->draft_photo !== null && $site->draft_photo !== $site->live_photo,
                 'flags' => array_map(fn (array $f): array => $f + ['label' => ClaimChecker::LABELS[$f['category']] ?? $f['category']], $site->flags ?? []),
-                'reviewNote' => $site->review_note, 'reviewer' => $site->reviewer?->name, 'link' => url('/'.$site->member->linkSlug())],
+                'reviewNote' => $site->review_note, 'reviewer' => $site->reviewer?->name, 'link' => url('/'.$site->member->linkSlug()),
+                // Sprint 29b · wording the member wrote themselves, to approve or send back.
+                'customTexts' => array_map(fn (string $slot, string $text): array => ['place' => SiteMessages::SLOTS[$slot] ?? $slot, 'text' => $text],
+                    array_keys($site->custom_texts ?? []), array_values($site->custom_texts ?? []))],
             'draft' => $presenter->props($site->member, $site->draft, $photo($site->draft_photo), 'review'),
             'hasLive' => $site->live !== null,
         ]);
