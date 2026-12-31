@@ -33,6 +33,20 @@ final class ShopifyClient implements ConnectionTester
     /** Sprint 29g · Package tracking. Needs the read_fulfillments access scope on the app. */
     public const TRACKING_TOPICS = ['FULFILLMENTS_CREATE', 'FULFILLMENTS_UPDATE'];
 
+    /**
+     * Sprint 29h · The access scopes the platform needs from the store, and what each one is for.
+     * Test connection compares them with the scopes the store actually granted to the app.
+     */
+    public const REQUIRED_SCOPES = [
+        'read_orders' => 'order updates',
+        'read_fulfillments' => 'package tracking',
+        'read_customers' => 'linking store customers to members',
+        'write_customers' => 'creating store accounts for members',
+        'read_discounts' => 'checking the member discount code',
+        'write_discounts' => 'creating the member discount code',
+        'read_products' => 'product names on orders',
+    ];
+
     public function __construct(
         private readonly Http $http,
         private readonly IntegrationVault $vault,
@@ -43,14 +57,49 @@ final class ShopifyClient implements ConnectionTester
     {
         try {
             $this->token($config, fresh: true);
-            $shop = $this->graphql($config, '{ shop { name myshopifyDomain } }');
+            $shop = $this->graphql($config, '{ shop { name myshopifyDomain } currentAppInstallation { accessScopes { handle } } }');
         } catch (ConnectionException) {
             return TestResult::failed('Could not reach Shopify. Check the store address and the server\'s internet connection.');
         } catch (RuntimeException $e) {
             return TestResult::failed($e->getMessage());
         }
 
-        return TestResult::ok('Connected to '.($shop['shop']['name'] ?? 'the store').'. Next, select Register webhooks.');
+        $name = (string) ($shop['shop']['name'] ?? 'the store');
+        $missing = self::missingScopes($shop);
+
+        if ($missing === []) {
+            return TestResult::ok('Connected to '.$name.'. Next, select Register webhooks.');
+        }
+
+        // Connected, so order sync can still work, but some features will not until the store grants the scopes.
+        $list = implode(', ', array_map(fn (string $scope): string => $scope.' ('.self::REQUIRED_SCOPES[$scope].')', $missing));
+
+        return TestResult::ok('Connected to '.$name.', but the store has not granted the app: '.$list.'. '
+            .'Add them to the active app version in dev.shopify.com, then in Shopify admin open Settings → Apps → CNG Platform and approve the update. Then select Test connection again.');
+    }
+
+    /**
+     * Sprint 29h · Required scopes the store has not granted. Empty when Shopify did not report scopes,
+     * so an older store or API answer never blocks the connection.
+     *
+     * @param  array<string, mixed>  $data
+     * @return list<string>
+     */
+    public static function missingScopes(array $data): array
+    {
+        $nodes = data_get($data, 'currentAppInstallation.accessScopes');
+
+        if (! is_array($nodes)) {
+            return [];
+        }
+
+        $granted = array_map(fn (mixed $node): string => is_array($node) ? (string) ($node['handle'] ?? '') : '', $nodes);
+
+        // A write scope includes its read scope (write_orders covers read_orders).
+        $covers = fn (string $scope): bool => in_array($scope, $granted, true)
+            || (str_starts_with($scope, 'read_') && in_array('write_'.substr($scope, 5), $granted, true));
+
+        return array_values(array_filter(array_keys(self::REQUIRED_SCOPES), fn (string $scope): bool => ! $covers($scope)));
     }
 
     /**
@@ -58,13 +107,17 @@ final class ShopifyClient implements ConnectionTester
      * if the app lacks the read_fulfillments scope the tracking topics are reported as missing
      * instead of failing, so order sync keeps working while CNG adds the scope.
      *
-     * @return array{registered: list<string>, missing: list<string>}
+     * Sprint 29h · Shopify's own reason for each refused tracking topic is returned in "reasons",
+     * so the admin screen shows what Shopify said instead of a guess.
+     *
+     * @return array{registered: list<string>, missing: list<string>, reasons: array<string, string>}
      */
     public function registerWebhooks(string $url): array
     {
         $config = $this->config();
         $done = [];
         $missing = [];
+        $reasons = [];
 
         foreach ([...self::TOPICS, ...self::TRACKING_TOPICS] as $topic) {
             $tracking = in_array($topic, self::TRACKING_TOPICS, true);
@@ -77,6 +130,7 @@ final class ShopifyClient implements ConnectionTester
             } catch (RuntimeException $e) {
                 if ($tracking) {
                     $missing[] = $topic;
+                    $reasons[$topic] = self::shopifySaid($e->getMessage());
 
                     continue;
                 }
@@ -90,6 +144,7 @@ final class ShopifyClient implements ConnectionTester
             if ($errors !== [] && ! str_contains(strtolower((string) ($errors[0]['message'] ?? '')), 'already been taken')) {
                 if ($tracking) {
                     $missing[] = $topic;
+                    $reasons[$topic] = mb_substr((string) ($errors[0]['message'] ?? 'unknown error'), 0, 200);
 
                     continue;
                 }
@@ -100,7 +155,16 @@ final class ShopifyClient implements ConnectionTester
             $done[] = $topic;
         }
 
-        return ['registered' => $done, 'missing' => $missing];
+        return ['registered' => $done, 'missing' => $missing, 'reasons' => $reasons];
+    }
+
+    /** Sprint 29h · The first GraphQL error message inside "Shopify returned an error: {...}", or the text itself. */
+    private static function shopifySaid(string $error): string
+    {
+        $json = json_decode((string) strstr($error, '{'), true);
+        $message = is_array($json) ? data_get($json, 'errors.0.message', data_get($json, 'errors')) : null;
+
+        return mb_substr(is_string($message) ? $message : $error, 0, 200);
     }
 
     /**

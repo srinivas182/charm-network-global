@@ -191,5 +191,6 @@ it('registers the package webhooks, and keeps order sync working when the app la
     $result = app(ShopifyClient::class)->registerWebhooks('https://charmnetworkglobal.com/webhooks/shopify');
 
     expect($result['registered'])->toBe(ShopifyClient::TOPICS)
-        ->and($result['missing'])->toBe(ShopifyClient::TRACKING_TOPICS);
+        ->and($result['missing'])->toBe(ShopifyClient::TRACKING_TOPICS)
+        ->and($result['reasons']['FULFILLMENTS_CREATE'])->toBe('Access denied for webhookSubscriptionCreate field.');
 });
