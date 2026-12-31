@@ -145,18 +145,23 @@ final class IntegrationsController
         [$provider] = $this->resolve($provider, Mode::Sandbox->value);
 
         $missing = [];
+        $reasons = [];
 
         try {
-            match ($provider) {
-                Provider::Shopify => $missing = app(ShopifyClient::class)->registerWebhooks(route('webhooks.shopify'))['missing'],
-                Provider::Lulu => app(LuluClient::class)->registerWebhook(route('webhooks.lulu')),
-                default => throw new RuntimeException('This provider does not use webhooks.'),
-            };
+            if ($provider === Provider::Shopify) {
+                $result = app(ShopifyClient::class)->registerWebhooks(route('webhooks.shopify'));
+                $missing = $result['missing'];
+                $reasons = $result['reasons'];
+            } elseif ($provider === Provider::Lulu) {
+                app(LuluClient::class)->registerWebhook(route('webhooks.lulu'));
+            } else {
+                throw new RuntimeException('This provider does not use webhooks.');
+            }
         } catch (Throwable $e) {
             throw ValidationException::withMessages(['webhooks' => $e->getMessage()]);
         }
 
-        $this->audit->record('integration.webhooks_registered', $provider->value, null, ['missing' => $missing], $this->user($request));
+        $this->audit->record('integration.webhooks_registered', $provider->value, null, ['missing' => $missing, 'reasons' => $reasons], $this->user($request));
 
         // Sprint 29g · fill in packages for recent orders synced before tracking was switched on (queued).
         if ($provider === Provider::Shopify && $missing === []) {
@@ -164,7 +169,9 @@ final class IntegrationsController
         }
 
         if ($missing !== []) {
-            return back()->with('status', 'Order updates registered. Package tracking is not on yet: add the read_fulfillments access scope to the app in dev.shopify.com (step 2), release, approve the update in Shopify admin, then select Register webhooks again.');
+            $said = $reasons === [] ? '' : ' Shopify said: “'.array_values($reasons)[0].'”.';
+
+            return back()->with('status', 'Order updates registered. Package tracking is not on yet.'.$said.' Select Test connection to see which access scopes the store has granted. If read_fulfillments is missing, add it to the app in dev.shopify.com (step 2), release, approve the update in Shopify admin (Settings → Apps → CNG Platform), then select Register webhooks again.');
         }
 
         return back()->with('status', 'Webhooks registered. '.$provider->label().' will now send updates.'.($provider === Provider::Shopify ? ' Packages for the last 60 days are being filled in.' : ''));
