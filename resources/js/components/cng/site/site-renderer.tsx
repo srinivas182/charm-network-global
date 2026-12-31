@@ -24,7 +24,7 @@ export default function SiteRenderer(props: SiteProps) {
             style={style}
             lang={site.language}
             className={cn(
-                '@container min-h-full font-sans text-[#231F20] antialiased',
+                'cng-site @container min-h-full font-sans text-[#231F20] antialiased',
                 site.template === 'classic' ? 'bg-[#FBF8F3]' : site.template === 'elegant' ? 'bg-[#FBF7EF]' : 'bg-white',
             )}
         >

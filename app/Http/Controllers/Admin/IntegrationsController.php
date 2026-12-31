@@ -16,6 +16,7 @@ use App\Domain\Payments\PaymentGateways;
 use App\Domain\Payouts\PayoutProviders;
 use App\Domain\Printing\LuluClient;
 use App\Domain\Shopify\ShopifyClient;
+use App\Domain\Shopify\ShopifyCustomers;
 use App\Http\Auth\StepUpCode;
 use App\Jobs\CommitOrderTax;
 use App\Jobs\SendOrderToPrinter;
@@ -152,6 +153,8 @@ final class IntegrationsController
                 $result = app(ShopifyClient::class)->registerWebhooks(route('webhooks.shopify'));
                 $missing = $result['missing'];
                 $reasons = $result['reasons'];
+                // 29i: with the connection confirmed, set up members' store accounts and codes now, not at the next hourly run.
+                app(ShopifyCustomers::class)->queueDue();
             } elseif ($provider === Provider::Lulu) {
                 app(LuluClient::class)->registerWebhook(route('webhooks.lulu'));
             } else {

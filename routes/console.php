@@ -14,6 +14,9 @@ Schedule::command('cng:payouts-sync')->hourly()->withoutOverlapping()->onOneServ
 // Sprint 29c · Paymenture identity checks have no webhook: read pending ones back hourly.
 Schedule::command('cng:paymenture-kyc-sync')->hourly()->withoutOverlapping()->onOneServer();
 
+// Sprint 29i · Members' store accounts and 20% codes: missing or out of date ones, every hour.
+Schedule::command('cng:shopify-members-sync')->hourly()->withoutOverlapping()->onOneServer();
+
 // Scheduled announcements and event reminders (a day and an hour before).
 Schedule::command('cng:comms-tick')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 Schedule::command('cng:api-tick')->everyFifteenMinutes()->withoutOverlapping()->onOneServer();
