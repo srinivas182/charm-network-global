@@ -26,6 +26,7 @@ import {
     ShoppingBag,
     UserPlus,
     Users,
+    X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
@@ -230,8 +231,19 @@ export default function Team({ me, levels, children, list, summary }: Props) {
                             <>
                                 <CardHeader className="gap-3">
                                     <CardTitle className="text-base">
-                                        {__('Level')} {list.level} · {list.total} {list.needsHelp ? 'dormant' : 'members'}
+                                        {list.needsHelp
+                                            ? __('Level :level · :count dormant members', { level: list.level, count: list.total })
+                                            : list.total === 1
+                                              ? __('Level :level · 1 member', { level: list.level })
+                                              : __('Level :level · :count members', { level: list.level, count: list.total })}
                                     </CardTitle>
+                                    {list.needsHelp && (
+                                        <p className="text-muted-foreground text-sm">
+                                            {__(
+                                                'Needs help shows members who have not been active this cycle, so you can reach out. Questions members send to CNG support go to the support team, not to you.',
+                                            )}
+                                        </p>
+                                    )}
                                     <div className="flex flex-col gap-2 sm:flex-row">
                                         <form
                                             className="relative flex-1"
@@ -244,10 +256,24 @@ export default function Team({ me, levels, children, list, summary }: Props) {
                                             <Input
                                                 aria-label={__('Search by name or ID')}
                                                 placeholder={__('Search by name or ID')}
-                                                className="pl-9"
+                                                className="pr-9 pl-9"
                                                 value={query}
                                                 onChange={(e) => setQuery(e.target.value)}
                                             />
+                                            {(query !== '' || list.q !== '') && (
+                                                <button
+                                                    type="button"
+                                                    aria-label={__('Clear search')}
+                                                    title={__('Clear search')}
+                                                    onClick={() => {
+                                                        setQuery('');
+                                                        visit({ q: '', page: 1 });
+                                                    }}
+                                                    className="text-muted-foreground hover:text-foreground absolute top-1.5 right-1.5 rounded-md p-1"
+                                                >
+                                                    <X className="size-4" aria-hidden="true" />
+                                                </button>
+                                            )}
                                         </form>
                                         <Button
                                             variant={list.needsHelp ? 'default' : 'outline'}

@@ -2124,5 +2124,10 @@
     "Annual, paid once": "Anual, en un solo pago",
     "Annual, in installments": "Anual, en cuotas",
     "Monthly membership": "Membresía mensual",
-    "Membership fee": "Cuota de membresía"
+    "Membership fee": "Cuota de membresía",
+    "Level :level · :count dormant members": "Nivel :level · :count miembros inactivos",
+    "Level :level · :count members": "Nivel :level · :count miembros",
+    "Needs help shows members who have not been active this cycle, so you can reach out. Questions members send to CNG support go to the support team, not to you.": "Necesita ayuda muestra a los miembros que no han estado activos este ciclo, para que puedas contactarlos. Las preguntas que los miembros envían al soporte de CNG van al equipo de soporte, no a ti.",
+    "Clear search": "Borrar búsqueda",
+    "Level :level · 1 member": "Nivel :level · 1 miembro"
 }
